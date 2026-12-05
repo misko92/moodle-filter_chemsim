@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intermolecular Forces</title>
+<style>
+:root { --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --card: #f8fafc; --accent: #1d4ed8; --hb: #16a34a; --dd: #ea580c; --ldf: #64748b; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); font-family: Arial, Helvetica, sans-serif; font-size: 15px; }
+body { padding: 12px 16px 24px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 6px; }
+h2 { font-size: 15px; margin: 0 0 4px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 10px; align-items: flex-end; }
+.tabs button[data-mode] { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 12px; color: var(--muted); font-weight: bold; margin-bottom: -2px; min-height: 0; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+canvas { display: block; width: 100%; height: auto; touch-action: manipulation; }
+button { font: inherit; font-size: 14px; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; min-height: 40px; }
+button:hover { background: #f1f5f9; }
+button.on, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+select { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1px solid #cbd5e1; min-height: 40px; background: #fff; max-width: 100%; }
+input[type=range] { flex: 1 1 180px; min-width: 150px; height: 32px; }
+.ctl { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; margin-top: 10px; }
+.ctl > b { font-size: 13px; color: var(--muted); font-weight: normal; text-align: right; }
+.ctl > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.val { min-width: 4.5em; font-size: 15px; font-weight: bold; }
+table.stats { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 4px; }
+table.stats td, table.stats th { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.stats th { font-size: 13px; }
+table.stats td:first-child { color: var(--muted); font-size: 13px; }
+.why { font-size: 14px; line-height: 1.55; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
+.note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+.ok { color: #047857; } .bad { color: #b91c1c; }
+.mode { display: none; } .mode.active { display: block; }
+.legend { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; align-items: center; }
+.lg { display: inline-block; width: 22px; height: 0; border-top: 3px dotted; vertical-align: middle; margin-right: 4px; }
+.imf { display: inline-block; font-size: 12px; font-weight: bold; padding: 2px 7px; border-radius: 10px; margin: 1px 2px 1px 0; color: #fff; }
+.imf.hb { background: var(--hb); } .imf.dd { background: var(--dd); } .imf.ldf { background: var(--ldf); }
+.gtabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 6px; }
+.gtabs button { font-size: 13px; padding: 6px 9px; min-height: 34px; }
+.rank { list-style: none; padding: 0; margin: 8px 0; }
+.rank li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; font-size: 16px; }
+.rank li .nm { flex: 1; } .rank li .pos { color: var(--muted); font-size: 13px; width: 5.5em; }
+.rank li button { min-height: 36px; width: 40px; padding: 0; }
+.tourbtn { margin-left: auto; align-self: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); background: #fff; font-weight: bold; font-size: 17px; }
+.tour-block { position: absolute; left: 0; top: 0; z-index: 900; }
+.tour-hole { position: absolute; z-index: 901; border: 3px solid #facc15; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(15, 23, 42, .55); pointer-events: none; transition: all .25s ease; }
+.tour-card { position: absolute; z-index: 902; width: 340px; max-width: calc(100vw - 32px); background: #fff; border-radius: 12px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: 15px; line-height: 1.45; }
+.tour-card .tstep { font-size: 12px; color: var(--muted); font-weight: bold; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
+.tour-card .tbtns { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.tour-card .tbtns .skip { margin-right: auto; border: none; background: none; color: var(--muted); padding: 8px 4px; text-decoration: underline; }
+</style>
+</head>
+<body>
+<h1 id="title">Intermolecular Forces</h1>
+<nav class="tabs" id="tabs">
+  <button data-mode="compare">Compare two substances</button>
+  <button data-mode="trends">Boiling point trends</button>
+  <button data-mode="rank">Rank them</button>
+  <button id="tour-btn" class="tourbtn" aria-label="Show how this page works" title="How this page works">?</button>
+</nav>
+
+<section class="mode" id="m-compare">
+<div class="row">
+  <div class="card" style="flex:1 1 520px" id="boxcard">
+    <canvas id="box" width="560" height="340" aria-label="Two substances side by side at the same temperature, drawn as molecules"></canvas>
+    <div class="legend" id="legend">
+      <span><span class="lg" style="border-color:var(--hb)"></span>hydrogen bond</span>
+      <span><span class="lg" style="border-top-style:dashed;border-color:var(--dd)"></span>dipole–dipole</span>
+      <span><span class="lg" style="border-top-style:solid;border-color:#cbd5e1;border-top-width:5px"></span>London dispersion</span>
+      <span><span class="dot" style="display:inline-block;width:11px;height:11px;border-radius:50%;background:rgba(220,38,38,.55);vertical-align:-1px"></span> δ−</span>
+      <span><span class="dot" style="display:inline-block;width:11px;height:11px;border-radius:50%;background:rgba(37,99,235,.55);vertical-align:-1px"></span> δ+</span>
+    </div>
+    <div class="ctl" id="ctl">
+      <b>Left</b>
+      <div><select id="sa"></select></div>
+      <b>Right</b>
+      <div><select id="sb"></select></div>
+      <b>Temperature</b>
+      <div><input type="range" id="temp" min="-270" max="200" step="1" value="-100" aria-label="Temperature in degrees Celsius"><span class="val" id="temp-v"></span></div>
+      <b></b>
+      <div><button id="b-heat">🔥 Heat slowly</button><button id="b-lines" class="on">Show attractions</button><button id="b-swap">Random pair</button></div>
+    </div>
+  </div>
+  <div class="card" style="flex:1 1 400px" id="infocard">
+    <div id="predict-row" style="margin-bottom:8px">
+      <h2>Predict: which has the higher boiling point?</h2>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button id="pa"></button><button id="pb"></button><button id="p-show">Just show me</button></div>
+    </div>
+    <table class="stats" id="info"></table>
+    <div class="why" id="why"></div>
+  </div>
+</div>
+</section>
+
+<section class="mode" id="m-trends">
+<div class="row">
+  <div class="card" style="flex:1 1 560px" id="trendcard">
+    <div class="gtabs" id="series"></div>
+    <canvas id="tg" width="560" height="360" aria-label="Boiling point graph; tap a point for details"></canvas>
+    <div class="note">Tap a point to see what it is and why it boils where it does.</div>
+  </div>
+  <div class="card" style="flex:1 1 360px" id="trendinfo">
+    <div id="tinfo"></div>
+    <div class="why" id="twhy"></div>
+  </div>
+</div>
+</section>
+
+<section class="mode" id="m-rank">
+<div class="row">
+  <div class="card" style="flex:1 1 460px" id="rankcard">
+    <h2>Put them in order of boiling point, lowest first</h2>
+    <ol class="rank" id="rlist"></ol>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="r-check" class="primary">Check</button><button id="r-new">New set</button></div>
+    <div class="why" id="rfb" style="display:none"></div>
+    <div class="note" id="rscore"></div>
+  </div>
+  <div class="card" style="flex:1 1 420px">
+    <canvas id="rg" width="420" height="300" aria-label="The three molecules"></canvas>
+    <div class="note">Space-filling models drawn to the same scale. δ+ and δ− shading is shown only on polar molecules.</div>
+  </div>
+</div>
+</section>
+
+<div class="note">Boiling and melting points at 1 atm. Molecules are drawn flat (2D) and to scale; in the box their motion is a cartoon, but which substance melts and boils first, and at what temperature, matches real data.</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+// ---------------------------------------------------------------- elements
+const AT = {
+  H: {z: 1, m: 1.008, rc: .31, rv: 1.2, en: 2.1, col: "#f8fafc"}, He: {z: 2, m: 4.003, rv: 1.4, col: "#a5f3fc"},
+  C: {z: 6, m: 12.011, rc: .76, rv: 1.7, en: 2.5, col: "#4b5563"}, N: {z: 7, m: 14.007, rc: .71, rv: 1.55, en: 3.0, col: "#3b82f6"},
+  O: {z: 8, m: 15.999, rc: .66, rv: 1.52, en: 3.5, col: "#ef4444"}, F: {z: 9, m: 18.998, rc: .57, rv: 1.47, en: 4.0, col: "#a3e635"},
+  Ne: {z: 10, m: 20.180, rv: 1.54, col: "#67e8f9"}, Si: {z: 14, m: 28.086, rc: 1.11, rv: 2.1, en: 1.8, col: "#d6b38a"},
+  P: {z: 15, m: 30.974, rc: 1.07, rv: 1.8, en: 2.1, col: "#fb923c"}, S: {z: 16, m: 32.06, rc: 1.05, rv: 1.8, en: 2.5, col: "#facc15"},
+  Cl: {z: 17, m: 35.45, rc: 1.02, rv: 1.75, en: 3.0, col: "#22c55e"}, Ar: {z: 18, m: 39.948, rv: 1.88, col: "#22d3ee"},
+  Ge: {z: 32, m: 72.63, rc: 1.20, rv: 2.1, en: 1.8, col: "#94a3b8"}, As: {z: 33, m: 74.922, rc: 1.19, rv: 1.85, en: 2.0, col: "#c084fc"},
+  Se: {z: 34, m: 78.971, rc: 1.20, rv: 1.9, en: 2.4, col: "#f59e0b"}, Br: {z: 35, m: 79.904, rc: 1.20, rv: 1.85, en: 2.8, col: "#b45309"},
+  Kr: {z: 36, m: 83.798, rv: 2.02, col: "#06b6d4"}, Sn: {z: 50, m: 118.71, rc: 1.39, rv: 2.17, en: 1.8, col: "#9ca3af"},
+  Sb: {z: 51, m: 121.76, rc: 1.39, rv: 2.06, en: 1.9, col: "#a78bfa"}, Te: {z: 52, m: 127.6, rc: 1.38, rv: 2.06, en: 2.1, col: "#d97706"},
+  I: {z: 53, m: 126.904, rc: 1.39, rv: 1.98, en: 2.5, col: "#7e22ce"}, Xe: {z: 54, m: 131.293, rv: 2.16, col: "#0891b2"}
+};
+// ---------------------------------------------------------------- substances
+// tree: [element, parent index (-1 = none), bond direction in degrees, number of H on this atom]
+const chain = (els, hs) => els.map((e, i) => [e, i - 1, i ? (i % 2 ? 30 : -30) : 0, hs[i]]);
+const alkane = n => n === 1 ? [["C", -1, 0, 4]] : chain(Array(n).fill("C"), Array.from({length: n}, (_, i) => i === 0 || i === n - 1 ? 3 : 2));
+const SP = {
+  He: {f: "He", name: "helium", t: [["He", -1, 0, 0]], mp: -272.2, bp: -268.9},
+  Ne: {f: "Ne", name: "neon", t: [["Ne", -1, 0, 0]], mp: -248.6, bp: -246.1},
+  Ar: {f: "Ar", name: "argon", t: [["Ar", -1, 0, 0]], mp: -189.3, bp: -185.8},
+  Kr: {f: "Kr", name: "krypton", t: [["Kr", -1, 0, 0]], mp: -157.4, bp: -153.4},
+  Xe: {f: "Xe", name: "xenon", t: [["Xe", -1, 0, 0]], mp: -111.8, bp: -108.1},
+  F2: {f: "F2", name: "fluorine", t: [["F", -1, 0, 0], ["F", 0, 0, 0]], mp: -219.7, bp: -188.1},
+  Cl2: {f: "Cl2", name: "chlorine", t: [["Cl", -1, 0, 0], ["Cl", 0, 0, 0]], mp: -101.5, bp: -34.0},
+  Br2: {f: "Br2", name: "bromine", t: [["Br", -1, 0, 0], ["Br", 0, 0, 0]], mp: -7.2, bp: 58.8},
+  I2: {f: "I2", name: "iodine", t: [["I", -1, 0, 0], ["I", 0, 0, 0]], mp: 113.7, bp: 184.4},
+  N2: {f: "N2", name: "nitrogen", t: [["N", -1, 0, 0], ["N", 0, 0, 0]], mp: -210.0, bp: -195.8},
+  O2: {f: "O2", name: "oxygen", t: [["O", -1, 0, 0], ["O", 0, 0, 0]], mp: -218.8, bp: -183.0},
+  CO: {f: "CO", name: "carbon monoxide", t: [["C", -1, 0, 0], ["O", 0, 0, 0]], mp: -205.0, bp: -191.5, polar: true, mu: 0.11},
+  CH4: {f: "CH4", name: "methane", t: alkane(1), mp: -182.5, bp: -161.5},
+  C2H6: {f: "C2H6", name: "ethane", t: alkane(2), mp: -182.8, bp: -88.6},
+  C3H8: {f: "C3H8", name: "propane", t: alkane(3), mp: -187.7, bp: -42.1},
+  C4H10: {f: "C4H10", name: "butane", t: alkane(4), mp: -138.3, bp: -0.5},
+  C5H12: {f: "C5H12", name: "pentane", t: alkane(5), mp: -129.7, bp: 36.1},
+  C6H14: {f: "C6H14", name: "hexane", t: alkane(6), mp: -95.3, bp: 68.7},
+  C7H16: {f: "C7H16", name: "heptane", t: alkane(7), mp: -90.6, bp: 98.4},
+  C8H18: {f: "C8H18", name: "octane", t: alkane(8), mp: -56.8, bp: 125.6},
+  iC5: {f: "C5H12", name: "isopentane (2-methylbutane)", t: [["C", -1, 0, 3], ["C", 0, 30, 1], ["C", 1, -30, 2], ["C", 2, 30, 3], ["C", 1, 90, 3]], mp: -159.9, bp: 27.8, iso: "C5H12"},
+  neoC5: {f: "C5H12", name: "neopentane (2,2-dimethylpropane)", t: [["C", -1, 0, 0], ["C", 0, 0, 3], ["C", 0, 90, 3], ["C", 0, 180, 3], ["C", 0, 270, 3]], mp: -16.6, bp: 9.5, iso: "C5H12"},
+  SiH4: {f: "SiH4", name: "silane", t: [["Si", -1, 0, 4]], mp: -185, bp: -111.9},
+  GeH4: {f: "GeH4", name: "germane", t: [["Ge", -1, 0, 4]], mp: -165, bp: -88.5},
+  SnH4: {f: "SnH4", name: "stannane", t: [["Sn", -1, 0, 4]], mp: -146, bp: -52},
+  NH3: {f: "NH3", name: "ammonia", t: [["N", -1, 0, 3]], mp: -77.7, bp: -33.3, polar: true, hb: true, mu: 1.47},
+  PH3: {f: "PH3", name: "phosphine", t: [["P", -1, 0, 3]], mp: -132.8, bp: -87.7, polar: true, mu: 0.58},
+  AsH3: {f: "AsH3", name: "arsine", t: [["As", -1, 0, 3]], mp: -116.9, bp: -62.5, polar: true, mu: 0.20},
+  SbH3: {f: "SbH3", name: "stibine", t: [["Sb", -1, 0, 3]], mp: -88, bp: -17, polar: true, mu: 0.12},
+  H2O: {f: "H2O", name: "water", t: [["O", -1, 0, 2]], mp: 0, bp: 100, polar: true, hb: true, mu: 1.85},
+  H2S: {f: "H2S", name: "hydrogen sulfide", t: [["S", -1, 0, 2]], mp: -85.5, bp: -60.3, polar: true, mu: 0.97},
+  H2Se: {f: "H2Se", name: "hydrogen selenide", t: [["Se", -1, 0, 2]], mp: -65.7, bp: -41.3, polar: true, mu: 0.62},
+  H2Te: {f: "H2Te", name: "hydrogen telluride", t: [["Te", -1, 0, 2]], mp: -49, bp: -2.2, polar: true, mu: 0.2},
+  HF: {f: "HF", name: "hydrogen fluoride", t: [["F", -1, 0, 1]], mp: -83.6, bp: 19.5, polar: true, hb: true, mu: 1.82},
+  HCl: {f: "HCl", name: "hydrogen chloride", t: [["Cl", -1, 0, 1]], mp: -114.2, bp: -85.1, polar: true, mu: 1.08},
+  HBr: {f: "HBr", name: "hydrogen bromide", t: [["Br", -1, 0, 1]], mp: -86.8, bp: -66.8, polar: true, mu: 0.82},
+  HI: {f: "HI", name: "hydrogen iodide", t: [["I", -1, 0, 1]], mp: -50.8, bp: -35.4, polar: true, mu: 0.44},
+  CH3F: {f: "CH3F", name: "fluoromethane", t: [["C", -1, 0, 3], ["F", 0, 0, 0]], mp: -137.8, bp: -78.4, polar: true, mu: 1.85},
+  CH3Cl: {f: "CH3Cl", name: "chloromethane", t: [["C", -1, 0, 3], ["Cl", 0, 0, 0]], mp: -97.4, bp: -24.2, polar: true, mu: 1.87},
+  CH2Cl2: {f: "CH2Cl2", name: "dichloromethane", t: [["C", -1, 0, 2], ["Cl", 0, 45, 0], ["Cl", 0, -45, 0]], mp: -96.7, bp: 39.6, polar: true, mu: 1.60},
+  CHCl3: {f: "CHCl3", name: "chloroform", t: [["C", -1, 0, 1], ["Cl", 0, 0, 0], ["Cl", 0, 180, 0], ["Cl", 0, 270, 0]], mp: -63.5, bp: 61.2, polar: true, mu: 1.04},
+  CCl4: {f: "CCl4", name: "carbon tetrachloride", t: [["C", -1, 0, 0], ["Cl", 0, 0, 0], ["Cl", 0, 90, 0], ["Cl", 0, 180, 0], ["Cl", 0, 270, 0]], mp: -22.9, bp: 76.7},
+  CH3OH: {f: "CH3OH", name: "methanol", t: [["C", -1, 0, 3], ["O", 0, 30, 1]], mp: -97.6, bp: 64.7, polar: true, hb: true, mu: 1.70},
+  C2H5OH: {f: "CH3CH2OH", name: "ethanol", t: chain(["C", "C", "O"], [3, 2, 1]), mp: -114.1, bp: 78.4, polar: true, hb: true, mu: 1.69, iso: "C2H6O"},
+  CH3OCH3: {f: "CH3OCH3", name: "dimethyl ether", t: chain(["C", "O", "C"], [3, 0, 3]), mp: -141.5, bp: -24.0, polar: true, mu: 1.30, iso: "C2H6O"},
+  CH3CHO: {f: "CH3CHO", name: "acetaldehyde (ethanal)", t: chain(["C", "C", "O"], [3, 1, 0]), mp: -123.4, bp: 20.2, polar: true, mu: 2.75},
+  acetone: {f: "CH3COCH3", name: "acetone (propanone)", t: [["C", -1, 0, 0], ["O", 0, 90, 0], ["C", 0, 210, 3], ["C", 0, 330, 3]], mp: -94.7, bp: 56.0, polar: true, mu: 2.88},
+  C3H7OH: {f: "CH3CH2CH2OH", name: "1-propanol", t: chain(["C", "C", "C", "O"], [3, 2, 2, 1]), mp: -126, bp: 97.2, polar: true, hb: true, mu: 1.68},
+  C4H9OH: {f: "CH3(CH2)3OH", name: "1-butanol", t: chain(["C", "C", "C", "C", "O"], [3, 2, 2, 2, 1]), mp: -89.8, bp: 117.7, polar: true, hb: true, mu: 1.66, iso: "C4H10O"},
+  Et2O: {f: "(CH3CH2)2O", name: "diethyl ether", t: chain(["C", "C", "O", "C", "C"], [3, 2, 0, 2, 3]), mp: -116.3, bp: 34.6, polar: true, mu: 1.15, iso: "C4H10O"}
+};
+const ORDER = ["He", "Ne", "Ar", "Kr", "Xe", "N2", "O2", "CO", "F2", "Cl2", "Br2", "I2", "CH4", "C2H6", "C3H8", "C4H10", "C5H12", "iC5", "neoC5", "C6H14", "C7H16", "C8H18",
+  "SiH4", "GeH4", "SnH4", "NH3", "PH3", "AsH3", "SbH3", "H2O", "H2S", "H2Se", "H2Te", "HF", "HCl", "HBr", "HI", "CH3F", "CH3Cl", "CH2Cl2", "CHCl3", "CCl4",
+  "CH3OH", "C2H5OH", "C3H7OH", "C4H9OH", "CH3OCH3", "Et2O", "CH3CHO", "acetone"];
+const SUB = s => s.replace(/(\d+)/g, m => [...m].map(d => "₀₁₂₃₄₅₆₇₈₉"[d]).join(""));
+// build 2D geometry (Å), mass, electrons, partial charges
+function build(k) {
+  const s = SP[k], A = [];
+  for (const [el, p, ang] of s.t) {
+    if (p < 0) A.push({el, x: 0, y: 0, nb: []});
+    else { const P = A[p], L = 0.92 * (AT[P.el].rc + AT[el].rc), a = ang * Math.PI / 180; const n = {el, x: P.x + L * Math.cos(a), y: P.y + L * Math.sin(a), nb: [p]}; P.nb.push(A.length); A.push(n); }
+  }
+  const heavy = A.length;
+  s.t.forEach(([el, , , nh], i) => {
+    if (!nh) return;
+    const P = A[i], dirs = P.nb.map(j => Math.atan2(A[j].y - P.y, A[j].x - P.x) * 180 / Math.PI);
+    let angs;
+    if (!dirs.length) angs = nh === 1 ? [0] : nh === 2 ? ([16, 34, 52].includes(AT[el].z) || el === "O" ? [270 - 52, 270 + 52] : [0, 180]) : nh === 3 ? [90, 210, 330] : [0, 90, 180, 270];
+    else if (dirs.length === 1) { const t = dirs[0]; angs = nh === 1 ? [t + (["O", "N", "S"].includes(el) ? 110 : 180)] : nh === 2 ? [t + 120, t + 240] : [t + 90, t + 180, t + 270]; }
+    else {
+      let sx = 0, sy = 0; for (const d of dirs) { sx += Math.cos(d * Math.PI / 180); sy += Math.sin(d * Math.PI / 180); }
+      let b = Math.hypot(sx, sy) < 0.1 ? dirs[0] + 90 : Math.atan2(-sy, -sx) * 180 / Math.PI;
+      angs = nh === 1 ? [b] : [b - 55, b + 55];
+    }
+    for (const a of angs) { const L = 0.92 * (AT[el].rc + AT.H.rc), r = a * Math.PI / 180; A.push({el: "H", x: P.x + L * Math.cos(r), y: P.y + L * Math.sin(r), nb: [i]}); P.nb.push(A.length - 1); }
+  });
+  // centre
+  let cx = 0, cy = 0; for (const a of A) { cx += a.x; cy += a.y; } cx /= A.length; cy /= A.length;
+  for (const a of A) { a.x -= cx; a.y -= cy; }
+  s.atoms = A; s.M = A.reduce((t, a) => t + AT[a.el].m, 0); s.e = A.reduce((t, a) => t + AT[a.el].z, 0);
+  // partial charges (drawn only for polar molecules): most electronegative heavy atom(s) δ−, their neighbours δ+
+  if (s.polar) {
+    const maxEn = Math.max(...A.slice(0, heavy).map(a => AT[a.el].en));
+    A.forEach((a, i) => { if (i < heavy && AT[a.el].en === maxEn) a.q = -1; });
+    if (k === "CO") { A[0].q = 1; A[1].q = -1; }
+    A.forEach(a => { if (a.q === -1) for (const j of a.nb) if (A[j].q !== -1) A[j].q = 1; });
+    if (s.hb) A.forEach(a => { if (a.el === "H" && ["N", "O", "F"].includes(A[a.nb[0]].el)) a.don = true; if (["N", "O", "F"].includes(a.el)) a.acc = true; });
+  }
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, R = 0;
+  for (const a of A) { const r = AT[a.el].rv * 0.75; x0 = Math.min(x0, a.x - r); x1 = Math.max(x1, a.x + r); y0 = Math.min(y0, a.y - r); y1 = Math.max(y1, a.y + r); R = Math.max(R, Math.hypot(a.x, a.y) + r); }
+  s.bw = x1 - x0; s.bh = y1 - y0; s.R = R;
+  s.Tb = s.bp + 273.15; s.Tm = s.mp + 273.15; s.dH = (s.hb ? 109 : 88) * s.Tb;
+}
+for (const k in SP) build(k);
+const imfs = s => [s.hb ? "hb" : null, s.polar ? "dd" : null, "ldf"].filter(Boolean);
+const IMFN = {hb: "hydrogen bonding", dd: "dipole–dipole", ldf: "London dispersion"};
+const imfTags = s => imfs(s).map(t => `<span class="imf ${t}">${IMFN[t]}</span>`).join(" ");
+
+// ---------------------------------------------------------------- drawing a molecule
+const SC = 6;    // px per Å
+function drawMol(g, s, x, y, ang, sc, opts = {}) {
+  const ca = Math.cos(ang), sa = Math.sin(ang), pts = [];
+  for (const a of s.atoms) pts.push([x + (a.x * ca - a.y * sa) * sc, y - (a.x * sa + a.y * ca) * sc, a]);
+  // draw back to front: heavy atoms first then H on top looks fine for space-filling
+  for (const [px, py, a] of pts) {
+    const r = AT[a.el].rv * 0.75 * sc;
+    g.fillStyle = AT[a.el].col; g.beginPath(); g.arc(px, py, r, 0, 6.283); g.fill();
+    g.strokeStyle = "rgba(15,23,42,.35)"; g.lineWidth = 0.8; g.stroke();
+    if (s.polar && a.q && opts.charges !== false) { g.fillStyle = a.q < 0 ? "rgba(220,38,38,.45)" : "rgba(37,99,235,.45)"; g.beginPath(); g.arc(px, py, r, 0, 6.283); g.fill(); }
+  }
+  return pts;
+}
+
+// ---------------------------------------------------------------- compare tab
+const W = 560, H = 340, TOP = 30, BOT = H - 8;
+const box = $("box"), bg = box.getContext("2d");
+function hiDPI(cv, w, h) { const r = Math.min(2, window.devicePixelRatio || 1); cv.width = w * r; cv.height = h * r; cv.getContext("2d").setTransform(r, 0, 0, r, 0, 0); }
+hiDPI(box, W, H);
+const C = {a: "CH3OCH3", b: "C2H5OH", T: -100, heat: false, lines: true, sides: [], revealed: false, guess: null};
+function setupSide(i) {
+  const k = i ? C.b : C.a, s = SP[k], x0 = i ? W / 2 + 6 : 6, x1 = i ? W - 6 : W / 2 - 6, w = x1 - x0;
+  const cw = s.bw * SC + 3, ch = s.bh * SC + 3, cols = Math.max(1, Math.floor((w - 6) / cw)), rows0 = Math.max(2, Math.round(105 / ch));
+  const N = Math.min(36, cols * rows0), rows = Math.ceil(N / cols);
+  const slots = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { if (slots.length >= N) break; const off = r % 2 ? cw / 2 : 0, xx = x0 + 3 + cw / 2 + c * cw + off; if (xx + cw / 2 > x1 + (r % 2 ? cw / 2 - 2 : 0)) continue; slots.push([Math.min(xx, x1 - cw / 2), BOT - ch / 2 - r * ch]); }
+  const mols = slots.map((p, j) => ({x: p[0], y: p[1], a: 0, a0: s.polar ? (Math.random() - 0.5) * 2.4 : (Math.random() - 0.5) * 0.4, st: "l", slot: j, vx: 0, vy: 0, va: 0, ph: Math.random() * 6.28}));
+  C.sides[i] = {k, s, x0, x1, slots, mols, cw, ch};
+}
+function phase(s, Tc) { return Tc < s.mp ? "solid" : Tc < s.bp ? "liquid" : "gas"; }
+function gasFrac(s, Tc) {
+  const T = Tc + 273.15; if (Tc >= s.bp) return 1; if (Tc < s.mp) return 0;
+  return Math.min(0.2, 0.2 * Math.exp(-s.dH / 8.314 * (1 / T - 1 / s.Tb)));
+}
+function stepSide(sd, dt) {
+  const s = sd.s, T = C.T + 273.15, ph = phase(s, C.T), want = Math.round(sd.mols.length * gasFrac(s, C.T));
+  const gas = sd.mols.filter(m => m.st === "g"), cond = sd.mols.filter(m => m.st !== "g");
+  const v = 18 * Math.sqrt(T / s.M) + 18;
+  if (gas.length < want && cond.length) {
+    // evaporate: the molecule in the highest slot leaves
+    const m = cond.reduce((b, q) => q.slot > b.slot ? q : b); m.st = "g"; const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.2; m.vx = v * Math.cos(a); m.vy = v * Math.sin(a); m.va = (Math.random() - 0.5) * 3; m.slot = -1;
+  } else if (gas.length > want && Math.random() < dt * 6) {
+    // condense: a gas molecule falls into the lowest free slot
+    const used = new Set(cond.map(m => m.slot)); let free = 0; while (used.has(free)) free++;
+    const m = gas.reduce((b, q) => q.y > b.y ? q : b); m.st = "c"; m.slot = free;
+  }
+  const liqTop = cond.length ? Math.min(...cond.map(m => sd.slots[m.slot] ? sd.slots[m.slot][1] : BOT)) - sd.ch / 2 : BOT;
+  for (const m of sd.mols) {
+    if (m.st === "g") {
+      const sp = Math.hypot(m.vx, m.vy) || 1; m.vx *= v / sp; m.vy *= v / sp;
+      m.x += m.vx * dt; m.y += m.vy * dt; m.a += m.va * dt;
+      const r = s.R * SC * 0.8;
+      if (m.x < sd.x0 + r) { m.x = sd.x0 + r; m.vx = Math.abs(m.vx); } if (m.x > sd.x1 - r) { m.x = sd.x1 - r; m.vx = -Math.abs(m.vx); }
+      if (m.y < TOP + r) { m.y = TOP + r; m.vy = Math.abs(m.vy); } if (m.y > liqTop - r * 0.6) { m.y = liqTop - r * 0.6; m.vy = -Math.abs(m.vy); }
+    } else {
+      const [tx, ty] = sd.slots[m.slot] || [m.x, m.y];
+      if (m.st === "c") { m.x += (tx - m.x) * Math.min(1, dt * 4); m.y += (ty - m.y) * Math.min(1, dt * 4); m.a *= 0.95; if (Math.hypot(tx - m.x, ty - m.y) < 1) m.st = "l"; continue; }
+      m.ph += dt * (2 + T / 60);
+      const amp = ph === "solid" ? 0.4 + 0.6 * T / s.Tm : 1.2 + 2.6 * T / s.Tb, aa = ph === "solid" ? 0.04 : 0.25;
+      m.x = tx + Math.sin(m.ph * 1.7) * amp; m.y = ty + Math.cos(m.ph * 1.3) * amp * 0.7; m.a = (ph === "solid" ? 0 : m.a0) + Math.sin(m.ph * 0.9) * aa;
+    }
+  }
+}
+function drawSide(sd) {
+  const g = bg, s = sd.s;
+  g.fillStyle = "#fff"; g.fillRect(sd.x0, TOP - 4, sd.x1 - sd.x0, BOT - TOP + 4);
+  g.strokeStyle = "#94a3b8"; g.lineWidth = 2; g.strokeRect(sd.x0, TOP - 4, sd.x1 - sd.x0, BOT - TOP + 4);
+  const ph = phase(s, C.T);
+  g.fillStyle = "#1f2937"; g.font = "bold 14px Arial"; g.textAlign = "left"; g.fillText(SUB(s.f), sd.x0 + 4, 18);
+  g.font = "bold 13px Arial"; g.textAlign = "right";
+  g.fillStyle = ph === "solid" ? "#1d4ed8" : ph === "liquid" ? "#0f766e" : "#b91c1c";
+  g.fillText(ph === "gas" ? "gas (boiled)" : ph, sd.x1 - 4, 18);
+  const P = sd.mols.map(m => ({m, pts: drawMol(g, s, m.x, m.y, m.a, SC)}));
+  if (C.lines) attractions(g, s, P.filter(p => p.m.st !== "g"));
+}
+function attractions(g, s, P) {
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    const A = P[i], B = P[j], d = Math.hypot(A.m.x - B.m.x, A.m.y - B.m.y);
+    if (d > 1.2 * Math.max(s.bw, s.bh) * SC + 4) continue;
+    if (s.hb) {
+      let best = null, bd = 26;
+      for (const [p, q] of [[A, B], [B, A]]) for (const [hx, hy, ha] of p.pts) if (ha.don) for (const [ax, ay, aa] of q.pts) if (aa.acc) { const dd = Math.hypot(hx - ax, hy - ay); if (dd < bd) { bd = dd; best = [hx, hy, ax, ay]; } }
+      if (best) { g.strokeStyle = "#16a34a"; g.lineWidth = 2.5; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(best[0], best[1]); g.lineTo(best[2], best[3]); g.stroke(); g.setLineDash([]); continue; }
+    }
+    if (s.polar && !s.hb) {
+      let best = null, bd = 28;
+      for (const [p, q] of [[A, B], [B, A]]) for (const [x1, y1, a1] of p.pts) if (a1.q === 1) for (const [x2, y2, a2] of q.pts) if (a2.q === -1) { const dd = Math.hypot(x1 - x2, y1 - y2); if (dd < bd) { bd = dd; best = [x1, y1, x2, y2]; } }
+      if (best) { g.strokeStyle = "#ea580c"; g.lineWidth = 2.2; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(best[0], best[1]); g.lineTo(best[2], best[3]); g.stroke(); g.setLineDash([]); continue; }
+    }
+    if (!s.polar) {
+      // London dispersion: soft band between the nearest atoms
+      let best = null, bd = 1e9;
+      for (const [x1, y1] of A.pts) for (const [x2, y2] of B.pts) { const dd = Math.hypot(x1 - x2, y1 - y2); if (dd < bd) { bd = dd; best = [x1, y1, x2, y2]; } }
+      if (best && bd < 16) { g.strokeStyle = "rgba(100,116,139,.28)"; g.lineWidth = 5; g.lineCap = "round"; g.beginPath(); g.moveTo(best[0], best[1]); g.lineTo(best[2], best[3]); g.stroke(); g.lineCap = "butt"; }
+    }
+  }
+}
+function drawBox() {
+  bg.clearRect(0, 0, W, H);
+  for (const sd of C.sides) drawSide(sd);
+}
+// explanation comparing two substances
+function compare(ka, kb) {
+  const a = SP[ka], b = SP[kb];
+  if (Math.abs(a.bp - b.bp) < 3) return `${SUB(a.f)} and ${SUB(b.f)} boil at almost the same temperature: their attractions are about equally strong.`;
+  const hi = a.bp > b.bp ? a : b, lo = hi === a ? b : a, N = x => x.f === (x === hi ? lo : hi).f ? `<b>${x.name.split(" (")[0]}</b>` : `<b>${SUB(x.f)}</b>`;
+  const close = hi.e <= lo.e * 1.35 && lo.e <= hi.e * 1.35;
+  if (hi.iso && hi.iso === lo.iso && hi.polar === lo.polar && !!hi.hb === !!lo.hb) return `${N(hi)} and ${N(lo)} are isomers: same formula, same number of electrons (${hi.e}). ${N(hi)} is longer and less branched, so its molecules touch over a larger surface area and have stronger London dispersion forces.`;
+  if (hi.f === "C5H12" && lo.f === "C5H12") return `${N(hi)} and ${N(lo)} are isomers with the same number of electrons (${hi.e}). ${N(hi)} is less branched (more chain-like), so its molecules can touch over a larger surface area: stronger London dispersion forces.`;
+  if (hi.hb && !lo.hb && close) return `${N(hi)} has <b>hydrogen bonding</b> (H bonded to ${hi.atoms.some(x => x.el === "F") ? "F" : hi.atoms.some(x => x.el === "O") ? "O" : "N"}), ${N(lo)} does not. With similar numbers of electrons (${hi.e} vs ${lo.e}) their dispersion forces are similar, so the hydrogen bonds make the difference.`;
+  if (hi.polar && !lo.polar && close) return `${N(hi)} is <b>polar</b>, so it has dipole–dipole attractions as well as dispersion forces. ${N(lo)} is nonpolar. They have similar numbers of electrons (${hi.e} vs ${lo.e}), so the dipole–dipole attractions make the difference.`;
+  if (hi.hb && lo.hb && close) return `Both have hydrogen bonding. ${hi === SP.H2O ? `Each water molecule has two H atoms and two lone pairs, so it can form up to <b>four</b> hydrogen bonds, more than ${N(lo)}.` : hi.e > lo.e ? `${N(hi)} also has more electrons (${hi.e} vs ${lo.e}), so stronger dispersion forces.` : `${N(hi)} forms more or stronger hydrogen bonds.`}`;
+  if (hi.e > lo.e) {
+    let t = `${N(hi)} has more electrons (${hi.e} vs ${lo.e}), so its electron cloud is more <b>polarizable</b> and its London dispersion forces are stronger.`;
+    if (lo.hb && !hi.hb) t += ` Here the larger dispersion forces outweigh the hydrogen bonding in ${N(lo)}.`;
+    else if (lo.polar && !hi.polar) t += ` That outweighs the dipole–dipole attractions in ${N(lo)}, even though ${N(hi)} is nonpolar.`;
+    else if (lo.polar && hi.polar && (lo.mu || 0) > (hi.mu || 0) && !lo.hb) t += ` ${N(lo)} is actually more polar, but dispersion forces matter more here.`;
+    else if (hi.polar && !lo.polar) t += ` ${N(hi)} is also polar, which adds dipole–dipole attractions.`;
+    return t;
+  }
+  if (hi.polar && lo.polar && !hi.hb && !lo.hb) return `Both are polar with similar sizes; ${N(hi)} is more polar (dipole moment ${hi.mu} D vs ${lo.mu} D), so its dipole–dipole attractions are stronger.`;
+  if (hi.hb && !lo.hb) return `${N(hi)} has <b>hydrogen bonding</b>, which is strong enough to beat the larger dispersion forces of ${N(lo)} (${lo.e} electrons, against ${hi.e} in ${N(hi)}).`;
+  if (hi.polar && !lo.polar) return `${N(hi)} is polar (dipole–dipole attractions); ${N(lo)} is nonpolar. That outweighs ${N(lo)}'s slightly larger electron count.`;
+  return `${N(hi)}'s molecules attract each other more strongly overall.`;
+}
+function info() {
+  const a = SP[C.a], b = SP[C.b], show = C.revealed;
+  const row = (l, f) => `<tr><td>${l}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`;
+  $("info").innerHTML = `<tr><th></th><th>${SUB(a.f)}<br><span style="font-weight:normal;font-size:12px;color:var(--muted)">${a.name}</span></th><th>${SUB(b.f)}<br><span style="font-weight:normal;font-size:12px;color:var(--muted)">${b.name}</span></th></tr>` +
+    row("Molar mass", s => s.M.toFixed(1) + " g/mol") + row("Electrons", s => s.e) + row("Polar?", s => s.polar ? `yes${s.mu ? ` (${s.mu} D)` : ""}` : "no") +
+    row("Attractions", imfTags) + row("Melting point", s => show ? s.mp.toFixed(1) + " °C" : "?") + row("Boiling point", s => show ? `<b>${s.bp.toFixed(1)} °C</b>` : "<b>?</b>") +
+    row(`At ${C.T} °C`, s => phase(s, C.T));
+  $("why").innerHTML = show ? compare(C.a, C.b) + (C.guess ? `<div class="${C.guess === (a.bp > b.bp ? "a" : "b") ? "ok" : "bad"}" style="margin-top:6px"><b>${C.guess === (a.bp > b.bp ? "a" : "b") ? "✓ Your prediction was right." : "✗ Your prediction was wrong."}</b></div>` : "")
+    : "Use the molecules, the number of electrons, and the polarity to predict which substance has the stronger attractions, and so the higher boiling point. Or heat both and watch.";
+  $("pa").textContent = SUB(a.f); $("pb").textContent = SUB(b.f);
+  for (const [id, v] of [["pa", "a"], ["pb", "b"]]) $(id).className = C.guess === v ? "on" : "";
+}
+function setPair(a, b) { C.a = a; C.b = b; C.revealed = false; C.guess = null; $("sa").value = a; $("sb").value = b; setupSide(0); setupSide(1); info(); }
+const opts = ORDER.map(k => `<option value="${k}">${SUB(SP[k].f)}: ${SP[k].name}</option>`).join("");
+$("sa").innerHTML = opts; $("sb").innerHTML = opts;
+$("sa").onchange = () => setPair($("sa").value, C.b);
+$("sb").onchange = () => setPair(C.a, $("sb").value);
+function tempSync() { $("temp").value = C.T; $("temp-v").textContent = `${C.T} °C`; }
+$("temp").oninput = () => { C.T = +$("temp").value; C.heat = false; $("b-heat").classList.remove("on"); tempSync(); if (C.T >= Math.max(SP[C.a].bp, SP[C.b].bp)) C.revealed = true; info(); };
+$("b-heat").onclick = () => { C.heat = !C.heat; $("b-heat").classList.toggle("on", C.heat); if (C.heat) { const lo = Math.min(SP[C.a].mp, SP[C.b].mp); if (C.T >= Math.max(SP[C.a].bp, SP[C.b].bp)) { C.T = Math.max(-270, Math.round(lo - 15)); tempSync(); } } };
+$("b-lines").onclick = () => { C.lines = !C.lines; $("b-lines").classList.toggle("on", C.lines); };
+const PAIRS = [["C3H8", "CH3OCH3"], ["CH3OCH3", "C2H5OH"], ["C4H10", "acetone"], ["acetone", "C3H7OH"], ["F2", "HCl"], ["N2", "CO"], ["H2O", "H2S"], ["HF", "HCl"], ["HCl", "HI"], ["CH4", "SiH4"], ["NH3", "PH3"], ["C5H12", "neoC5"], ["Et2O", "C4H9OH"], ["I2", "H2O"], ["CCl4", "CHCl3"], ["Cl2", "Br2"], ["CH3F", "CH3Cl"], ["Ar", "HCl"], ["C8H18", "H2O"], ["CH3CHO", "C2H5OH"]];
+$("b-swap").onclick = () => { let p; do { p = PAIRS[Math.floor(Math.random() * PAIRS.length)]; } while (p[0] === C.a && p[1] === C.b); if (Math.random() < 0.5) p = [p[1], p[0]]; setPair(p[0], p[1]); C.T = Math.max(-270, Math.round(Math.min(SP[p[0]].mp, SP[p[1]].mp) + 5)); tempSync(); info(); };
+$("pa").onclick = () => { C.guess = "a"; C.revealed = true; info(); };
+$("pb").onclick = () => { C.guess = "b"; C.revealed = true; info(); };
+$("p-show").onclick = () => { C.revealed = true; info(); };
+
+// ---------------------------------------------------------------- trends tab
+const tgc = $("tg"), tg = tgc.getContext("2d");
+hiDPI(tgc, 560, 360);
+const SERIES = {
+  hyd: {name: "Hydrides, groups 14–17", x: "Period", lines: [["Group 14", "#64748b", ["CH4", "SiH4", "GeH4", "SnH4"]], ["Group 15", "#2563eb", ["NH3", "PH3", "AsH3", "SbH3"]], ["Group 16", "#dc2626", ["H2O", "H2S", "H2Se", "H2Te"]], ["Group 17", "#16a34a", ["HF", "HCl", "HBr", "HI"]]], xs: [2, 3, 4, 5]},
+  ng: {name: "Noble gases and halogens", x: "Number of electrons", lines: [["Noble gases", "#0891b2", ["He", "Ne", "Ar", "Kr", "Xe"]], ["Halogens", "#7e22ce", ["F2", "Cl2", "Br2", "I2"]]], byE: true},
+  alk: {name: "Straight-chain alkanes", x: "Number of carbon atoms", lines: [["Alkanes", "#4b5563", ["CH4", "C2H6", "C3H8", "C4H10", "C5H12", "C6H14", "C7H16", "C8H18"]], ["Alcohols", "#16a34a", ["CH3OH", "C2H5OH", "C3H7OH", "C4H9OH"]]], byC: true},
+  same: {name: "Similar size, different attractions", x: "Molar mass (g/mol)", scatter: ["C3H8", "CH3CHO", "CH3OCH3", "C2H5OH", "C4H10", "acetone", "C3H7OH", "C5H12", "Et2O", "C4H9OH", "F2", "HCl", "Ar", "N2", "CO", "O2", "CH3OH", "C2H6"], byM: true},
+  iso: {name: "Isomers of C₅H₁₂", x: "", bars: ["neoC5", "iC5", "C5H12"]}
+};
+const T = {s: "hyd", pts: [], sel: null};
+$("series").innerHTML = Object.keys(SERIES).map(k => `<button data-s="${k}">${SERIES[k].name}</button>`).join("");
+$("series").onclick = ev => { const b = ev.target.closest("button"); if (!b) return; T.s = b.dataset.s; T.sel = null; trendSync(); };
+const nC = k => SP[k].atoms.filter(a => a.el === "C").length;
+function drawTrends() {
+  const g = tg, S = SERIES[T.s], X0 = 62, X1 = 545, Y0 = 16, Y1 = 310; g.clearRect(0, 0, 560, 360); T.pts = [];
+  let keys = S.lines ? S.lines.flatMap(l => l[2]) : S.scatter || S.bars;
+  let bmin = Math.min(...keys.map(k => SP[k].bp)), bmax = Math.max(...keys.map(k => SP[k].bp));
+  bmin = Math.floor((bmin - 10) / 50) * 50; bmax = Math.ceil((bmax + 10) / 50) * 50;
+  const xv = k => S.byE ? SP[k].e : S.byC ? nC(k) : S.byM ? SP[k].M : 0;
+  let xmin, xmax;
+  if (S.xs) { xmin = 1.5; xmax = 5.5; } else if (S.bars) { xmin = 0; xmax = S.bars.length; } else { const v = keys.map(xv); xmin = Math.floor(Math.min(...v) / 10) * 10 - (S.byC ? 9 : 0); xmax = Math.ceil(Math.max(...v) / 10) * 10; if (S.byC) { xmin = 0.5; xmax = 8.5; } }
+  const X = v => X0 + (v - xmin) / (xmax - xmin) * (X1 - X0), Y = v => Y1 - (v - bmin) / (bmax - bmin) * (Y1 - Y0);
+  g.strokeStyle = "#e2e8f0"; g.lineWidth = 1; g.fillStyle = "#6b7280"; g.font = "11px Arial"; g.textAlign = "right";
+  const step = bmax - bmin > 300 ? 50 : 25;
+  for (let v = bmin; v <= bmax; v += step) { g.beginPath(); g.moveTo(X0, Y(v)); g.lineTo(X1, Y(v)); g.stroke(); g.fillText(v, X0 - 5, Y(v) + 4); }
+  g.textAlign = "center";
+  if (S.xs) S.xs.forEach(v => g.fillText(v, X(v), Y1 + 15));
+  else if (!S.bars) { const st = S.byC ? 1 : (xmax - xmin) > 100 ? 20 : 10; for (let v = Math.ceil(xmin / st) * st; v <= xmax; v += st) g.fillText(v, X(v), Y1 + 15); }
+  g.strokeStyle = "#475569"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X0, Y0); g.lineTo(X0, Y1); g.lineTo(X1, Y1); g.stroke();
+  if (bmin < 0 && bmax > 0) { g.strokeStyle = "#94a3b8"; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X0, Y(0)); g.lineTo(X1, Y(0)); g.stroke(); g.setLineDash([]); }
+  g.fillStyle = "#1f2937"; g.font = "bold 12px Arial"; g.fillText(S.x, (X0 + X1) / 2, Y1 + 34);
+  g.save(); g.translate(14, (Y0 + Y1) / 2); g.rotate(-Math.PI / 2); g.fillText("Boiling point (°C)", 0, 0); g.restore();
+  const dot = (k, x, y, col) => { T.pts.push([x, y, k]); g.fillStyle = col; g.beginPath(); g.arc(x, y, T.sel === k ? 8 : 6, 0, 6.283); g.fill(); if (T.sel === k) { g.strokeStyle = "#facc15"; g.lineWidth = 3; g.stroke(); } };
+  if (S.lines) {
+    let ly = Y0 + 6;
+    for (const [nm, col, ks] of S.lines) {
+      g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath();
+      ks.forEach((k, i) => { const x = X(S.xs ? S.xs[i] : xv(k)), y = Y(SP[k].bp); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+      ks.forEach((k, i) => { const x = X(S.xs ? S.xs[i] : xv(k)), y = Y(SP[k].bp); dot(k, x, y, col); g.fillStyle = col; g.font = "bold 11px Arial"; g.textAlign = "left"; g.fillText(SUB(SP[k].f), x + 8, y - 6); });
+      g.fillStyle = col; g.font = "bold 12px Arial"; g.textAlign = "right"; g.fillText(nm, X1 - 4, ly + 6); ly += 16;
+    }
+  } else if (S.scatter) {
+    for (const k of S.scatter) { const s = SP[k], col = s.hb ? "#16a34a" : s.polar ? "#ea580c" : "#64748b", x = X(xv(k)), y = Y(s.bp); dot(k, x, y, col); g.fillStyle = col; g.font = "bold 11px Arial"; g.textAlign = "left"; g.fillText(SUB(s.f), x + 8, y + 4); }
+    g.font = "bold 12px Arial"; g.textAlign = "left";
+    [["hydrogen bonding", "#16a34a"], ["dipole–dipole (polar)", "#ea580c"], ["London dispersion only", "#64748b"]].forEach(([t, c], i) => { g.fillStyle = c; g.fillText("● " + t, X0 + 8, Y0 + 12 + i * 16); });
+  } else {
+    S.bars.forEach((k, i) => {
+      const x = X(i + 0.5), y = Y(SP[k].bp), y0 = Y(Math.max(bmin, 0));
+      g.fillStyle = "#94a3b8"; g.fillRect(x - 40, Math.min(y, y0), 80, Math.abs(y0 - y)); T.pts.push([x, y, k]);
+      if (T.sel === k) { g.strokeStyle = "#facc15"; g.lineWidth = 3; g.strokeRect(x - 40, Math.min(y, y0), 80, Math.abs(y0 - y)); }
+      g.fillStyle = "#1f2937"; g.font = "bold 12px Arial"; g.textAlign = "center"; g.fillText(SP[k].bp + " °C", x, y - 6);
+      g.font = "11px Arial"; g.fillText(SP[k].name.split(" (")[0], x, Y1 + 15);
+      drawMol(g, SP[k], x, Y1 - 50, 0, 4.2);
+    });
+  }
+}
+function trendWhy() {
+  const s = SERIES[T.s];
+  const gen = {
+    hyd: "Down each group the molecules get bigger with more electrons, so dispersion forces and boiling points rise. <b>NH₃, H₂O and HF break the pattern</b>: they boil far higher than the trend predicts because they form hydrogen bonds. CH₄ has no hydrogen bonds and follows the trend. Tap a point.",
+    ng: "Noble gases and halogens are nonpolar, so London dispersion is their only attraction. More electrons → more polarizable electron cloud → stronger dispersion → higher boiling point.",
+    alk: "Each CH₂ adds 8 electrons and more surface contact, so boiling points climb steadily. Alcohols boil much higher than alkanes of similar size because of hydrogen bonding, but the gap shrinks as the chain gets longer and dispersion forces take over.",
+    same: "Molecules of similar molar mass have similar dispersion forces, so the type of attraction decides: hydrogen bonding (green) > dipole–dipole (orange) > dispersion only (grey).",
+    iso: "Same formula, same 42 electrons, but branching makes the molecule more compact (closer to a sphere), with less surface to touch its neighbours. Less contact → weaker dispersion → lower boiling point."
+  }[T.s];
+  if (!T.sel) { $("tinfo").innerHTML = `<h2>${s.name}</h2>`; $("twhy").innerHTML = gen; return; }
+  const k = T.sel, p = SP[k];
+  $("tinfo").innerHTML = `<h2>${SUB(p.f)}: ${p.name}</h2><canvas id="tmol" width="300" height="120"></canvas>
+    <table class="stats"><tr><td>Boiling point</td><td><b>${p.bp} °C</b></td></tr><tr><td>Electrons</td><td>${p.e}</td></tr><tr><td>Molar mass</td><td>${p.M.toFixed(1)} g/mol</td></tr><tr><td>Polar?</td><td>${p.polar ? "yes" : "no"}</td></tr><tr><td>Attractions</td><td>${imfTags(p)}</td></tr></table>`;
+  const c = $("tmol"); hiDPI(c, 300, 120); drawMol(c.getContext("2d"), p, 150, 60, 0, Math.min(9, 95 / Math.max(p.bw, p.bh * 2)));
+  let extra = "";
+  if (["NH3", "H2O", "HF"].includes(k)) extra = `<b>Anomaly:</b> ${SUB(p.f)} has the fewest electrons in its group but the highest boiling point, because of <b>hydrogen bonding</b> (H bonded to ${k === "NH3" ? "N" : k === "H2O" ? "O" : "F"}).${k === "H2O" ? " Water boils highest of all: each molecule can form up to four hydrogen bonds." : ""}`;
+  else if (p.hb) extra = "Hydrogen bonding (an O–H group) plus dispersion forces that grow with the chain.";
+  else if (p.polar) extra = "Polar: dipole–dipole attractions plus dispersion forces.";
+  else extra = "Nonpolar: London dispersion forces only.";
+  $("twhy").innerHTML = extra + "<br><br>" + gen;
+}
+function trendSync() { for (const b of $("series").children) b.classList.toggle("on", b.dataset.s === T.s); drawTrends(); trendWhy(); }
+tgc.addEventListener("pointerdown", ev => {
+  const r = tgc.getBoundingClientRect(), x = (ev.clientX - r.left) * 560 / r.width, y = (ev.clientY - r.top) * 360 / r.height;
+  let best = null, bd = 26; for (const [px, py, k] of T.pts) { const d = Math.hypot(px - x, py - y); if (d < bd || (SERIES[T.s].bars && Math.abs(px - x) < 40)) { bd = d; best = k; } }
+  T.sel = best; drawTrends(); trendWhy();
+});
+
+// ---------------------------------------------------------------- rank tab
+const rgc = $("rg"), rg = rgc.getContext("2d"); hiDPI(rgc, 420, 300);
+const SETS = [["C3H8", "CH3OCH3", "C2H5OH"], ["C4H10", "acetone", "C3H7OH"], ["HCl", "HBr", "HI"], ["H2O", "H2S", "H2Te"], ["F2", "Cl2", "Br2"], ["CH4", "NH3", "H2O"],
+  ["neoC5", "C5H12", "C6H14"], ["Ne", "Ar", "Kr"], ["CH4", "CH3Cl", "CH2Cl2"], ["C2H6", "CH3OH", "CH3F"], ["F2", "HCl", "HF"], ["C4H10", "Et2O", "C4H9OH"], ["CH3CHO", "C2H5OH", "C3H8"], ["SiH4", "PH3", "H2S"], ["I2", "Br2", "H2O"], ["CO", "N2", "C2H6"]];
+const R = {set: null, order: [], tries: 0, right: 0, checked: false};
+function newSet() {
+  let s;
+  if (Math.random() < 0.7) s = SETS[Math.floor(Math.random() * SETS.length)].slice();
+  else { const pool = ORDER.slice(); do { s = []; while (s.length < 3) { const k = pool[Math.floor(Math.random() * pool.length)]; if (!s.includes(k)) s.push(k); } } while (Math.min(Math.abs(SP[s[0]].bp - SP[s[1]].bp), Math.abs(SP[s[1]].bp - SP[s[2]].bp), Math.abs(SP[s[0]].bp - SP[s[2]].bp)) < 15); }
+  s.sort(() => Math.random() - 0.5);
+  if ([...s].sort((a, b) => SP[a].bp - SP[b].bp).every((k, i) => k === s[i])) s.reverse();
+  R.set = s; R.order = s.slice(); R.checked = false; $("rfb").style.display = "none"; rankList(); drawRank();
+}
+function rankList() {
+  $("rlist").innerHTML = R.order.map((k, i) => `<li><span class="pos">${["lowest", "middle", "highest"][i]}</span><span class="nm"><b>${SUB(SP[k].f)}</b> <span style="color:var(--muted);font-size:13px">${SP[k].name}</span>${R.checked ? ` <b style="margin-left:6px">${SP[k].bp} °C</b>` : ""}</span><button data-u="${i}" aria-label="Move up" ${i === 0 ? "disabled" : ""}>▲</button><button data-d="${i}" aria-label="Move down" ${i === 2 ? "disabled" : ""}>▼</button></li>`).join("");
+}
+$("rlist").onclick = ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const i = +(b.dataset.u ?? b.dataset.d), j = b.dataset.u !== undefined ? i - 1 : i + 1;
+  [R.order[i], R.order[j]] = [R.order[j], R.order[i]]; R.checked = false; $("rfb").style.display = "none"; rankList(); drawRank();
+};
+function drawRank() {
+  const g = rg; g.clearRect(0, 0, 420, 300);
+  const sc = Math.min(14, ...R.order.map(k => Math.min(250 / SP[k].bw, 84 / SP[k].bh)));
+  R.order.forEach((k, i) => {
+    const s = SP[k], y = 52 + i * 96;
+    drawMol(g, s, 250, y, 0, sc);
+    const dup = R.order.filter(x => SP[x].f === s.f).length > 1; g.fillStyle = "#1f2937"; g.font = "bold 14px Arial"; g.textAlign = "left"; g.fillText(dup ? s.name.split(" (")[0] : SUB(s.f), 8, y - 4);
+    g.font = "12px Arial"; g.fillStyle = "#6b7280"; g.fillText(`${s.e} e⁻, ${s.polar ? "polar" : "nonpolar"}`, 8, y + 14);
+  });
+}
+$("r-check").onclick = () => {
+  const right = R.order.slice().sort((a, b) => SP[a].bp - SP[b].bp), ok = right.every((k, i) => k === R.order[i]);
+  if (!R.checked) { R.tries++; if (ok) R.right++; }
+  R.checked = true; rankList();
+  $("rfb").style.display = "";
+  $("rfb").innerHTML = `<div class="${ok ? "ok" : "bad"}"><b>${ok ? "✓ Correct order." : "✗ Not quite. The correct order is " + right.map(k => SUB(SP[k].f)).join(" < ") + "."}</b></div>` +
+    `<div style="margin-top:6px">${compare(right[0], right[1])}</div><div style="margin-top:6px">${compare(right[1], right[2])}</div>`;
+  $("rscore").textContent = `Score this visit: ${R.right} of ${R.tries} sets.`;
+};
+$("r-new").onclick = newSet;
+
+// ---------------------------------------------------------------- tabs
+function setMode(m) {
+  C.mode = m;
+  for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m ? "true" : "false");
+  for (const s of document.querySelectorAll(".mode")) s.classList.toggle("active", s.id === "m-" + m);
+  if (m === "trends") trendSync();
+  if (m === "rank" && !R.set) newSet();
+  if (tour.els && tour.mode !== m) tourEnd(false);
+  if (tour.auto && !tourSeen(m)) setTimeout(() => tourStart(m), 500);
+}
+for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.onclick = () => setMode(b.dataset.mode);
+
+// ---------------------------------------------------------------- first-visit tours
+const TOURS = {
+  compare: [
+    ["#box", "Two substances at the same temperature, drawn as real-shaped molecules. Dotted and dashed lines show the attractions between neighbouring molecules."],
+    ["#ctl", "Choose two substances, then change the temperature or press <b>Heat slowly</b>. Watch which one melts and boils first."],
+    ["#predict-row", "Before heating, predict which has the higher boiling point. The data and the explanation appear after you choose."]
+  ],
+  trends: [
+    ["#series", "Choose a set of substances."],
+    ["#tg", "Tap any point to see the molecule and why it boils where it does."]
+  ],
+  rank: [
+    ["#rankcard", "Use the arrows to put the three substances in order of boiling point, lowest first, then press <b>Check</b>."]
+  ]
+};
+const tour = {mode: null, i: 0, els: null, auto: true};
+const seenKey = m => "chemsim-imf-tour-" + m;
+function tourSeen(m) { try { return localStorage.getItem(seenKey(m)) === "1"; } catch (e) { return false; } }
+function tourMark(m) { try { localStorage.setItem(seenKey(m), "1"); } catch (e) { /* private mode */ } }
+function tourStart(m) {
+  tourEnd(false); if (!TOURS[m]) return;
+  tour.mode = m; tour.i = 0;
+  const block = document.createElement("div"); block.className = "tour-block";
+  const hole = document.createElement("div"); hole.className = "tour-hole";
+  const card = document.createElement("div"); card.className = "tour-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-live", "polite");
+  document.body.append(block, hole, card);
+  tour.els = {block, hole, card};
+  card.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.t === "next") { if (tour.i < TOURS[m].length - 1) { tour.i++; tourShow(true); } else tourEnd(true); }
+    if (b.dataset.t === "back" && tour.i > 0) { tour.i--; tourShow(true); }
+    if (b.dataset.t === "skip") tourEnd(true);
+  });
+  tourShow(true);
+}
+function tourShow(scroll) {
+  if (!tour.els) return;
+  const steps = TOURS[tour.mode], [sel, text] = steps[tour.i], n = steps.length;
+  const {block, hole, card} = tour.els, de = document.documentElement;
+  block.style.width = de.scrollWidth + "px"; block.style.height = de.scrollHeight + "px";
+  const r = document.querySelector(sel).getBoundingClientRect(), sx = window.scrollX, sy = window.scrollY, pad = 6;
+  const hx = r.left + sx - pad, hy = r.top + sy - pad, hw = r.width + 2 * pad, hh = r.height + 2 * pad;
+  Object.assign(hole.style, {left: hx + "px", top: hy + "px", width: hw + "px", height: hh + "px"});
+  const names = {compare: "Compare", trends: "Trends", rank: "Rank them"};
+  card.innerHTML = `<div class="tstep">${names[tour.mode]} · ${tour.i + 1} of ${n}</div><div>${text}</div>
+    <div class="tbtns"><button class="skip" data-t="skip">Skip tour</button>${tour.i ? '<button data-t="back">Back</button>' : ""}
+    <button class="primary" data-t="next">${tour.i < n - 1 ? "Next" : "Got it"}</button></div>`;
+  const cw = card.offsetWidth, ch = card.offsetHeight, docH = de.scrollHeight;
+  let cy = hy + hh + 12;
+  if (cy + ch > docH - 8 && hy - ch - 12 > 0) cy = hy - ch - 12;
+  const cx = Math.max(16 + sx, Math.min(hx, sx + de.clientWidth - cw - 16));
+  Object.assign(card.style, {left: cx + "px", top: cy + "px"});
+  if (scroll) {
+    const top = Math.min(hy, cy), hgt = Math.max(hy + hh, cy + ch) - top;
+    let f = document.getElementById("tour-focus");
+    if (!f) { f = document.createElement("div"); f.id = "tour-focus"; f.style.cssText = "position:absolute;left:0;width:1px;pointer-events:none"; document.body.appendChild(f); }
+    f.style.top = top + "px"; f.style.height = hgt + "px";
+    f.scrollIntoView({block: hgt < window.innerHeight * 0.9 ? "center" : "start", behavior: "smooth"});
+    card.querySelector('[data-t="next"]').focus({preventScroll: true});
+  }
+}
+function tourEnd(markSeen) {
+  if (!tour.els) return;
+  if (markSeen) tourMark(tour.mode);
+  for (const e of Object.values(tour.els)) e.remove();
+  tour.els = null; tour.mode = null;
+}
+window.addEventListener("resize", () => tourShow(false));
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && tour.els) tourEnd(true); });
+
+// ---------------------------------------------------------------- run
+let last = performance.now(), tick = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (C.mode === "compare") {
+    if (C.heat) {
+      C.T = Math.min(200, C.T + dt * 12); const Ti = Math.round(C.T);
+      if (Ti >= Math.max(SP[C.a].bp, SP[C.b].bp) + 10 || Ti >= 200) { C.heat = false; $("b-heat").classList.remove("on"); C.revealed = true; }
+      $("temp").value = Ti; $("temp-v").textContent = `${Ti} °C`;
+      if (++tick % 10 === 0) { const keep = C.T; C.T = Ti; info(); C.T = keep; }
+    }
+    const keep = C.T; C.T = Math.round(C.T);
+    for (const sd of C.sides) stepSide(sd, dt);
+    drawBox(); C.T = keep;
+  }
+  requestAnimationFrame(frame);
+}
+(function init() {
+  const q = new URLSearchParams(location.search);
+  if (q.get("title") === "0") $("title").style.display = "none";
+  if (q.get("tour") === "0") tour.auto = false;
+  const a = q.get("a"), b = q.get("b");
+  setPair(a && SP[a] ? a : C.a, b && SP[b] ? b : C.b);
+  if (q.get("series") && SERIES[q.get("series")]) T.s = q.get("series");
+  tempSync();
+  $("tour-btn").onclick = () => tourStart(C.mode);
+  setMode(["trends", "rank"].includes(q.get("mode")) ? q.get("mode") : "compare");
+  requestAnimationFrame(frame);
+})();
+// tell an embedding page (filter_chemsim) how tall we are
+(function () {
+  if (window.parent === window) return;
+  const send = () => window.parent.postMessage({chemsim: "height", h: document.documentElement.scrollHeight}, "*");
+  new ResizeObserver(send).observe(document.body); window.addEventListener("load", send);
+})();
+</script>
+<script>
+// Full-screen view (opened from Moodle with ?back=...): show a bar that leads back to the course page.
+(function () {
+  if (window.parent !== window) return;
+  var b = new URLSearchParams(location.search).get("back"), u;
+  if (!b) return;
+  try { u = new URL(b, location.href); } catch (e) { return; }
+  if (u.origin !== location.origin) return;   // only ever lead back into this site
+  var bar = document.createElement("div");
+  bar.setAttribute("style", "position:sticky;top:0;z-index:50;background:#1e293b;margin:-12px -16px 12px;padding:8px 16px;display:flex;align-items:center;gap:12px");
+  var a = document.createElement("a");
+  a.href = u.href; a.textContent = "\u2190 Back to Moodle";
+  a.setAttribute("style", "color:#fff;font:bold 15px Arial,sans-serif;text-decoration:none;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#334155");
+  bar.appendChild(a);
+  document.body.insertBefore(bar, document.body.firstChild);
+})();
+</script>
+<script>
+// − / + buttons on every slider (also sliders added later): one step per tap, hold to repeat.
+(function () {
+  var css = document.createElement("style");
+  css.textContent = ".rng{display:flex;align-items:center;gap:4px;flex:1 1 220px;min-width:210px}" +
+    ".rng>input[type=range]{flex:1 1 auto;min-width:90px;width:auto}" +
+    ".rng>button.nudge{flex:0 0 auto;min-width:38px;width:38px;min-height:38px;padding:0;font-size:20px;line-height:1;font-weight:bold;touch-action:manipulation;-webkit-user-select:none;user-select:none}" +
+    ".rng>button.nudge:disabled{opacity:.35}";
+  document.head.appendChild(css);
+  function dec(x) { var s = String(x); return s.indexOf(".") < 0 ? 0 : s.length - s.indexOf(".") - 1; }
+  function bump(r, dir) {
+    if (r.disabled) return false;
+    var step = parseFloat(r.step) || 1, min = parseFloat(r.min), max = parseFloat(r.max), v = parseFloat(r.value);
+    if (isNaN(min)) min = 0; if (isNaN(max)) max = 100;
+    var n = Math.round((v - min) / step + dir) * step + min;
+    n = Math.max(min, Math.min(max, +n.toFixed(Math.max(dec(step), dec(min)))));
+    if (n === v) return false;
+    r.value = n;
+    r.dispatchEvent(new Event("input", {bubbles: true}));
+    r.dispatchEvent(new Event("change", {bubbles: true}));
+    return true;
+  }
+  function button(r, dir) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "nudge"; b.textContent = dir < 0 ? "−" : "+";
+    b.setAttribute("aria-label", (dir < 0 ? "Decrease " : "Increase ") + (r.getAttribute("aria-label") || "value"));
+    var t1 = null, t2 = null;
+    function stop() { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
+    b.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); stop(); bump(r, dir);
+      t1 = setTimeout(function () { t2 = setInterval(function () { if (!bump(r, dir)) stop(); }, 70); }, 400);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, stop); });
+    b.addEventListener("click", function (e) { if (e.detail === 0) bump(r, dir); });   // keyboard
+    return b;
+  }
+  function wrap(r) {
+    if (r.dataset.nudge || !r.parentNode) return;
+    r.dataset.nudge = "1";
+    var w = document.createElement("span"); w.className = "rng";
+    r.parentNode.insertBefore(w, r);
+    var minus = button(r, -1), plus = button(r, 1);
+    w.appendChild(minus); w.appendChild(r); w.appendChild(plus);
+    r._nudge = [minus, plus];
+  }
+  function sync() {
+    var all = document.querySelectorAll('input[type=range]');
+    for (var i = 0; i < all.length; i++) {
+      wrap(all[i]);
+      var r = all[i]; if (r._nudge) { r._nudge[0].disabled = r._nudge[1].disabled = r.disabled; }
+    }
+  }
+  sync();
+  var busy = false;
+  new MutationObserver(function () { if (busy) return; busy = true; requestAnimationFrame(function () { sync(); busy = false; }); })
+    .observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"]});
+})();
+</script>
+</body>
+</html>

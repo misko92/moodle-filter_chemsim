@@ -529,5 +529,63 @@ function frame(now) {
   document.body.insertBefore(bar, document.body.firstChild);
 })();
 </script>
+<script>
+// − / + buttons on every slider (also sliders added later): one step per tap, hold to repeat.
+(function () {
+  var css = document.createElement("style");
+  css.textContent = ".rng{display:flex;align-items:center;gap:4px;flex:1 1 220px;min-width:210px}" +
+    ".rng>input[type=range]{flex:1 1 auto;min-width:90px;width:auto}" +
+    ".rng>button.nudge{flex:0 0 auto;min-width:38px;width:38px;min-height:38px;padding:0;font-size:20px;line-height:1;font-weight:bold;touch-action:manipulation;-webkit-user-select:none;user-select:none}" +
+    ".rng>button.nudge:disabled{opacity:.35}";
+  document.head.appendChild(css);
+  function dec(x) { var s = String(x); return s.indexOf(".") < 0 ? 0 : s.length - s.indexOf(".") - 1; }
+  function bump(r, dir) {
+    if (r.disabled) return false;
+    var step = parseFloat(r.step) || 1, min = parseFloat(r.min), max = parseFloat(r.max), v = parseFloat(r.value);
+    if (isNaN(min)) min = 0; if (isNaN(max)) max = 100;
+    var n = Math.round((v - min) / step + dir) * step + min;
+    n = Math.max(min, Math.min(max, +n.toFixed(Math.max(dec(step), dec(min)))));
+    if (n === v) return false;
+    r.value = n;
+    r.dispatchEvent(new Event("input", {bubbles: true}));
+    r.dispatchEvent(new Event("change", {bubbles: true}));
+    return true;
+  }
+  function button(r, dir) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "nudge"; b.textContent = dir < 0 ? "−" : "+";
+    b.setAttribute("aria-label", (dir < 0 ? "Decrease " : "Increase ") + (r.getAttribute("aria-label") || "value"));
+    var t1 = null, t2 = null;
+    function stop() { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
+    b.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); stop(); bump(r, dir);
+      t1 = setTimeout(function () { t2 = setInterval(function () { if (!bump(r, dir)) stop(); }, 70); }, 400);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, stop); });
+    b.addEventListener("click", function (e) { if (e.detail === 0) bump(r, dir); });   // keyboard
+    return b;
+  }
+  function wrap(r) {
+    if (r.dataset.nudge || !r.parentNode) return;
+    r.dataset.nudge = "1";
+    var w = document.createElement("span"); w.className = "rng";
+    r.parentNode.insertBefore(w, r);
+    var minus = button(r, -1), plus = button(r, 1);
+    w.appendChild(minus); w.appendChild(r); w.appendChild(plus);
+    r._nudge = [minus, plus];
+  }
+  function sync() {
+    var all = document.querySelectorAll('input[type=range]');
+    for (var i = 0; i < all.length; i++) {
+      wrap(all[i]);
+      var r = all[i]; if (r._nudge) { r._nudge[0].disabled = r._nudge[1].disabled = r.disabled; }
+    }
+  }
+  sync();
+  var busy = false;
+  new MutationObserver(function () { if (busy) return; busy = true; requestAnimationFrame(function () { sync(); busy = false; }); })
+    .observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"]});
+})();
+</script>
 </body>
 </html>

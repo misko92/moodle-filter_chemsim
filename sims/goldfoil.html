@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rutherford's Gold Foil Experiment</title>
+<style>
+:root { --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --card: #f8fafc; --accent: #1d4ed8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); font-family: Arial, Helvetica, sans-serif; font-size: 15px; }
+body { padding: 12px 16px 24px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 6px; }
+h2 { font-size: 15px; margin: 0 0 4px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 10px; align-items: flex-end; }
+.tabs button[data-mode] { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 12px; color: var(--muted); font-weight: bold; margin-bottom: -2px; min-height: 0; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+canvas { display: block; width: 100%; height: auto; touch-action: none; }
+button { font: inherit; font-size: 14px; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; min-height: 40px; }
+button:hover { background: #f1f5f9; }
+button.on, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+select { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1px solid #cbd5e1; min-height: 40px; background: #fff; }
+.ctl { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; margin-top: 10px; }
+.ctl > b { font-size: 13px; color: var(--muted); font-weight: normal; text-align: right; }
+.ctl > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ctl > .seg { justify-self: start; gap: 0; flex-wrap: nowrap; }
+.seg { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
+.seg button { border: none; border-radius: 0; min-height: 38px; }
+.seg button + button { border-left: 1px solid #cbd5e1; }
+table.stats { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 4px; }
+table.stats td, table.stats th { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+table.stats td + td { text-align: right; font-variant-numeric: tabular-nums; }
+table.stats th { font-size: 12px; color: var(--muted); font-weight: normal; }
+table.stats th + th { text-align: right; }
+.why { font-size: 14px; line-height: 1.5; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
+.note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+.ok { color: #047857; } .bad { color: #b91c1c; }
+.mode { display: none; } .mode.active { display: block; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.choices button.picked { background: #dbeafe; border-color: var(--accent); color: var(--accent); font-weight: bold; }
+.choices button.right { background: #d1fae5; border-color: #047857; color: #065f46; }
+.choices button.wrong { background: #fee2e2; border-color: #b91c1c; color: #991b1b; }
+.scen { font-size: 15px; line-height: 1.5; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+.tourbtn { margin-left: auto; align-self: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); background: #fff; font-weight: bold; font-size: 17px; }
+.tour-block { position: absolute; left: 0; top: 0; z-index: 900; }
+.tour-hole { position: absolute; z-index: 901; border: 3px solid #facc15; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(15, 23, 42, .55); pointer-events: none; transition: all .25s ease; }
+.tour-card { position: absolute; z-index: 902; width: 340px; max-width: calc(100vw - 32px); background: #fff; border-radius: 12px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: 15px; line-height: 1.45; }
+.tour-card .tstep { font-size: 12px; color: var(--muted); font-weight: bold; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
+.tour-card .tbtns { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.tour-card .tbtns .skip { margin-right: auto; border: none; background: none; color: var(--muted); padding: 8px 4px; text-decoration: underline; }
+</style>
+</head>
+<body>
+<h1 id="title">Rutherford's Gold Foil Experiment</h1>
+<nav class="tabs" id="tabs">
+  <button data-mode="experiment">Experiment</button>
+  <button data-mode="atom">Inside the atom</button>
+  <button data-mode="predict">Predict</button>
+  <button id="tour-btn" class="tourbtn" aria-label="Show how this page works" title="How this page works">?</button>
+</nav>
+
+<div class="row">
+  <div class="card" style="flex:1 1 560px" id="leftcard">
+    <canvas id="cv" width="560" height="380" aria-label="Alpha particles fired at a thin metal foil"></canvas>
+    <div class="ctl" id="ctl">
+      <b>Atom model</b>
+      <div class="seg" id="model"><button data-v="nuclear" class="on">Nuclear atom (real)</button><button data-v="plum">Plum pudding</button></div>
+      <b>Foil</b>
+      <div><select id="metal"></select></div>
+      <b>Alpha energy</b>
+      <div class="seg" id="energy"><button data-v="4.8">4.8 MeV</button><button data-v="5.3" class="on">5.3 MeV</button><button data-v="7.7">7.7 MeV</button></div>
+      <b class="xo">Foil thickness</b>
+      <div class="seg xo" id="thick"><button data-v="1" class="on">1×</button><button data-v="2">2×</button><button data-v="4">4×</button></div>
+      <b class="xo">Alphas per second</b>
+      <div class="seg xo" id="rate"><button data-v="10">10</button><button data-v="1000">1,000</button><button data-v="100000" class="on">100,000</button></div>
+      <b class="xo"></b>
+      <div class="xo"><button id="b-run" class="primary">▶ Start</button><button id="b-reset">Reset counts</button></div>
+      <b class="ao">View</b>
+      <div class="seg ao" id="zoom"><button data-v="atom" class="on">Whole atom</button><button data-v="nuc">Zoom in 1000×</button></div>
+      <b class="ao"></b>
+      <div class="ao"><button id="b-one" class="primary">Fire one</button><button id="b-stream">Stream</button><button id="b-aim">Aim at the centre</button><button id="b-clear">Clear</button></div>
+    </div>
+    <section class="mode" id="m-predict">
+      <div id="p-box" style="margin-top:10px">
+        <div class="scen" id="p-scen"></div>
+        <div class="choices" id="p-c"></div>
+        <div><button id="p-start" class="primary">▶ Start</button> <button id="p-go" class="primary" disabled>Make the change</button> <button id="p-next">Next question</button></div>
+        <div class="why" id="p-fb" style="display:none"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="card" style="flex:1 1 400px" id="side">
+    <table class="stats" id="readout"></table>
+    <div id="hwrap" style="margin-top:10px">
+      <canvas id="hist" width="420" height="250" aria-label="Number of alpha particles detected at each angle, on a logarithmic scale"></canvas>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button id="b-theory">Show Rutherford's formula</button></div>
+    </div>
+    <div class="why" id="why"></div>
+  </div>
+</div>
+<div class="note" id="foot">Foils are compared with the same number of atoms per square centimetre. Counts are scaled so that the standard gold foil with 5.3 MeV alphas turns back about 1 alpha in 8000, the famous result; a real foil's number depends on its thickness. Rutherford's formula: the number scattered beyond an angle θ is proportional to Z<sup>2</sup> × thickness / E<sup>2</sup> × cot<sup>2</sup>(θ/2).</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const MET = {
+  Au: {name: "gold", Z: 79, A: 197, r: 144},
+  Pt: {name: "platinum", Z: 78, A: 195, r: 139},
+  Ag: {name: "silver", Z: 47, A: 108, r: 144},
+  Cu: {name: "copper", Z: 29, A: 64, r: 128},
+  Al: {name: "aluminum", Z: 13, A: 27, r: 143}
+};
+const S = {mode: "experiment", model: "nuclear", metal: "Au", E: 5.3, t: 1, rate: 100000, run: false, zoom: "atom", theory: false,
+  n: 0, bins: new Array(18).fill(0), vis: [], flashes: [], acc: 0, visAcc: 0,
+  shots: [], cur: null, stream: false, streamT: 0, aN: 0, aBig: 0, aBack: 0};
+const d0 = () => 1.44 * 2 * MET[S.metal].Z / S.E;                 // closest approach head-on, fm
+const Rnuc = m => 1.2 * Math.cbrt(MET[m].A);                      // nuclear radius, fm
+const pc = (o = S) => o.model === "plum" ? 0 : (1 / 8000) * o.t * Math.pow(MET[o.metal].Z / 79, 2) * Math.pow(5.3 / o.E, 2);
+const sigma = (o = S) => (Math.PI / 180) * 1.0 * (MET[o.metal].Z / 79) * Math.sqrt(o.t) * (5.3 / o.E);
+const cot2 = a => { const t = Math.tan(a); return 1 / (t * t); };
+const DEG = 180 / Math.PI;
+function sample(o = S) {
+  // single (Rutherford) scattering tail above ~4 degrees, multiple small-angle scattering below
+  const p = pc(o), u = Math.random();
+  if (p > 0) { const th = 2 * Math.atan(Math.sqrt(p / u)); if (th > 4 / DEG) return th; }
+  return Math.min(Math.PI, sigma(o) * Math.sqrt(-2 * Math.log(1 - Math.random())));
+}
+// expected fraction in [a, b] radians, nuclear model
+function frac(a, b, o = S) {
+  const p = pc(o), P = x => x <= 0 ? 1 : x >= Math.PI ? 0 : Math.min(1, p * cot2(x / 2));
+  return P(a) - P(b);
+}
+
+// ------------------------------------------------------------- canvas set-up
+const W = 560, H = 380, cv = $("cv"), g = cv.getContext("2d"), hc = $("hist"), hg = hc.getContext("2d");
+function hiDPI(c, w, h) { const r = Math.min(2, window.devicePixelRatio || 1); c.width = w * r; c.height = h * r; c.getContext("2d").setTransform(r, 0, 0, r, 0, 0); }
+hiDPI(cv, W, H); hiDPI(hc, 420, 250);
+const FX = 300, FY = 190, RING = 150;
+
+// ------------------------------------------------------------- experiment view
+function stepExperiment(dt) {
+  if (!S.run) return;
+  S.acc += S.rate * dt;
+  let k = Math.floor(S.acc); S.acc -= k;
+  const visRate = Math.min(S.rate, 14);
+  S.visAcc += visRate * dt; S.wideTok = Math.min(4, (S.wideTok || 0) + 4 * dt);
+  while (k-- > 0) {
+    const th = sample();
+    S.n++; S.bins[Math.min(17, Math.floor(th * DEG / 10))]++;
+    // show every wide-angle alpha (up to a limit) and a few of the rest
+    // draw a fair sample of ordinary alphas, plus wide-angle ones (at most a few per second)
+    const wide = th > 10 / DEG && S.wideTok >= 1;
+    if (wide) S.wideTok--;
+    if ((wide || S.visAcc >= 1) && S.vis.length < 60) { if (!wide) S.visAcc--; S.vis.push({th, side: Math.random() < 0.5 ? -1 : 1, d: 0}); }
+  }
+  for (const a of S.vis) a.d += dt * 340;
+  for (const a of S.vis) if (!a.done && a.d > (FX - 80) + RING) { a.done = true; const ang = a.th * a.side; S.flashes.push({x: FX + RING * Math.cos(ang), y: FY - RING * Math.sin(ang), t: 1, big: a.th > 10 / DEG}); }
+  S.vis = S.vis.filter(a => !a.done);
+  for (const f of S.flashes) f.t -= dt * (f.big ? 0.35 : 1.2);
+  S.flashes = S.flashes.filter(f => f.t > 0);
+}
+function drawExperiment() {
+  g.clearRect(0, 0, W, H);
+  // detector ring (zinc sulfide screen) with an opening for the beam
+  g.strokeStyle = "#86efac"; g.lineWidth = 9; g.beginPath(); g.arc(FX, FY, RING, Math.PI + 0.12, Math.PI - 0.12 + 2 * Math.PI); g.stroke();
+  g.fillStyle = "#475569"; g.font = "11px Arial"; g.textAlign = "center";
+  for (const a of [0, 30, 60, 90, 120, 150]) for (const s of a ? [1, -1] : [1]) {
+    const r = a * s / DEG; g.fillText(a + "°", FX + (RING + 22) * Math.cos(r), FY - (RING + 22) * Math.sin(r) + 4);
+  }
+  g.fillStyle = "#166534"; g.font = "bold 11px Arial"; g.textAlign = "left"; g.fillText("green ring: zinc sulfide screen,", 10, H - 22); g.fillText("glows where an alpha hits", 10, H - 8); g.textAlign = "center";
+  // source
+  g.fillStyle = "#64748b"; g.fillRect(14, FY - 30, 58, 60); g.fillStyle = "#f8fafc"; g.fillRect(40, FY - 4, 32, 8);
+  g.fillStyle = "#facc15"; g.beginPath(); g.arc(34, FY, 6, 0, 6.283); g.fill();
+  g.fillStyle = "#1f2937"; g.font = "bold 11px Arial"; g.fillText("lead box", 43, FY - 38); g.font = "10px Arial"; g.fillText("alpha source", 43, FY + 44);
+  // beam line + foil
+  if (S.run) { g.strokeStyle = "rgba(220,38,38,.18)"; g.lineWidth = 6; g.beginPath(); g.moveTo(72, FY); g.lineTo(FX, FY); g.stroke(); }
+  g.fillStyle = "#d4a017"; g.fillRect(FX - 2, FY - 46, 4, 92);
+  g.fillStyle = "#1f2937"; g.font = "bold 11px Arial"; g.fillText(MET[S.metal].name + " foil", FX, FY - 54);
+  // with many alphas per second the undeflected ones form a steady beam
+  if (S.run && S.rate >= 1000) {
+    const a = S.rate >= 100000 ? 0.35 : 0.18;
+    g.strokeStyle = `rgba(220,38,38,${a})`; g.lineWidth = 4; g.beginPath(); g.moveTo(FX, FY); g.lineTo(FX + RING, FY); g.stroke();
+    const gr = g.createRadialGradient(FX + RING, FY, 0, FX + RING, FY, 16); gr.addColorStop(0, `rgba(250,204,21,${a + 0.4})`); gr.addColorStop(1, "rgba(250,204,21,0)");
+    g.fillStyle = gr; g.beginPath(); g.arc(FX + RING, FY, 16, 0, 6.283); g.fill();
+  }
+  // alphas
+  g.fillStyle = "#dc2626";
+  for (const a of S.vis) {
+    let x, y; const L1 = FX - 80;
+    if (a.d < L1) { x = 80 + a.d; y = FY; } else { const r = a.d - L1, ang = a.th * a.side; x = FX + r * Math.cos(ang); y = FY - r * Math.sin(ang); }
+    g.beginPath(); g.arc(x, y, 3, 0, 6.283); g.fill();
+  }
+  for (const f of S.flashes) { g.fillStyle = `rgba(250,204,21,${f.t})`; g.beginPath(); g.arc(f.x, f.y, f.big ? 7 : 5, 0, 6.283); g.fill(); }
+  if (S.model === "plum") { g.fillStyle = "#9f1239"; g.font = "bold 13px Arial"; g.textAlign = "left"; g.fillText("Prediction if the plum", 10, 20); g.fillText("pudding model were right", 10, 37); }
+  if (!S.run) { g.fillStyle = "#475569"; g.font = "bold 13px Arial"; g.textAlign = "right"; g.fillText(S.n ? "paused" : S.mode === "predict" ? "Press ▶ Start below to run it" : "Set things up, then press ▶ Start", W - 10, H - 8); g.textAlign = "center"; }
+}
+function drawHist() {
+  const gg = hg, X0 = 52, X1 = 398, Y0 = 12, Y1 = 206; gg.clearRect(0, 0, 420, 250);
+  const top = Math.max(2, Math.ceil(Math.log10(Math.max(10, ...S.bins, S.theory ? S.n : 0))));
+  const Y = v => v <= 0 ? Y1 : Y1 - Math.log10(v + 1) / top * (Y1 - Y0);
+  gg.strokeStyle = "#e2e8f0"; gg.lineWidth = 1; gg.fillStyle = "#6b7280"; gg.font = "11px Arial"; gg.textAlign = "right";
+  for (let e = 0; e <= top; e++) { const y = Y1 - e / top * (Y1 - Y0); gg.beginPath(); gg.moveTo(X0, y); gg.lineTo(X1, y); gg.stroke(); gg.fillText(e === 0 ? "0" : e < 4 ? String(Math.pow(10, e)) : "10" + "⁰¹²³⁴⁵⁶⁷⁸⁹"[e], X0 - 5, y + 4); }
+  const bw = (X1 - X0) / 18;
+  for (let i = 0; i < 18; i++) {
+    const c = S.bins[i]; if (!c) continue;
+    gg.fillStyle = i >= 9 ? "#dc2626" : i >= 1 ? "#f59e0b" : "#3b82f6";
+    gg.fillRect(X0 + i * bw + 2, Y(c), bw - 4, Y1 - Y(c));
+  }
+  gg.textAlign = "center"; gg.fillStyle = "#6b7280";
+  for (let a = 0; a <= 180; a += 30) gg.fillText(a + "°", X0 + a / 10 * bw, Y1 + 15);
+  gg.strokeStyle = "#475569"; gg.lineWidth = 1.5; gg.beginPath(); gg.moveTo(X0, Y0); gg.lineTo(X0, Y1); gg.lineTo(X1, Y1); gg.stroke();
+  gg.fillStyle = "#1f2937"; gg.font = "bold 12px Arial"; gg.fillText("Scattering angle", (X0 + X1) / 2, Y1 + 34);
+  gg.save(); gg.translate(13, (Y0 + Y1) / 2); gg.rotate(-Math.PI / 2); gg.fillText("Number counted (log scale)", 0, 0); gg.restore();
+  if (S.theory && S.n > 0) {
+    gg.strokeStyle = "#111827"; gg.lineWidth = 2; gg.beginPath(); let first = true;
+    for (let i = 0; i < 18; i++) {
+      let f;
+      if (S.model === "plum") f = i === 0 ? 1 : 0;
+      else f = i === 0 ? 1 - frac(10 / DEG, Math.PI) : frac(i * 10 / DEG, (i + 1) * 10 / DEG);
+      const y = Y(S.n * f), x = X0 + (i + 0.5) * bw;
+      if (first) { gg.moveTo(x, y); first = false; } else gg.lineTo(x, y);
+    }
+    gg.stroke();
+    gg.fillStyle = "#111827"; gg.font = "11px Arial"; gg.textAlign = "right";
+    gg.fillText(S.model === "plum" ? "line: plum pudding prediction" : "line: Rutherford's formula", X1, Y0 + 10);
+  }
+}
+const oneIn = (k, n) => k ? (n / k >= 10 ? `1 in ${Math.round(n / k).toLocaleString("en-US")}` : (100 * k / n).toFixed(1) + "%") : "none";
+function readoutExperiment() {
+  const n = S.n, a = S.bins[0], b = S.bins.slice(1, 9).reduce((x, y) => x + y, 0), c = S.bins.slice(9).reduce((x, y) => x + y, 0);
+  $("readout").innerHTML = `<tr><th>Alphas fired</th><th>${n.toLocaleString("en-US")}</th><th></th></tr>
+    <tr><td><span style="color:#3b82f6">■</span> Almost straight through (under 10°)</td><td>${a.toLocaleString("en-US")}</td><td>${n ? (100 * a / n).toFixed(2) + "%" : ""}</td></tr>
+    <tr><td><span style="color:#f59e0b">■</span> Turned through 10° to 90°</td><td>${b.toLocaleString("en-US")}</td><td>${n ? oneIn(b, n) : ""}</td></tr>
+    <tr><td><span style="color:#dc2626">■</span> <b>Bounced back (over 90°)</b></td><td><b>${c.toLocaleString("en-US")}</b></td><td><b>${n ? oneIn(c, n) : ""}</b></td></tr>`;
+  let w;
+  if (S.model === "plum") w = `In Thomson's <b>plum pudding</b> model the positive charge is spread thinly through the whole atom, with the electrons dotted through it. Its push on an alpha is always weak, so every alpha would be turned through at most a degree or two. <b>None would bounce back.</b> Switch to the real atom to see what Geiger and Marsden found.`;
+  else if (!n) w = S.mode === "predict" ? "Press <b>▶ Start</b> to run the experiment." : "Choose the model, foil, alpha energy, thickness and rate, then press <b>▶ Start</b>.";
+  else if (n < 20000) w = "Watch the screen. Most flashes are straight ahead, but now and then an alpha is thrown out to the side, or even straight back.";
+  else w = `Almost all the alphas go nearly straight through: <b>the atom is mostly empty space</b>. But about ${oneIn(c, n)} bounce back. Something tiny, heavy and strongly positive must be inside each atom: <b>the nucleus</b>. Rutherford: "It was as if you fired a 15-inch shell at a piece of tissue paper and it came back and hit you."`;
+  $("why").innerHTML = w;
+}
+
+// ------------------------------------------------------------- inside the atom
+// whole-atom view: 1 px = 0.857 pm; zoom view: 1 px = 0.536 fm (300 fm across)
+const CX = 280, CY = 190;
+const pxPerFm = () => S.zoom === "atom" ? (560 / 480) / 1000 : 560 / 300;
+const ELEC = Array.from({length: 79}, () => { const r = Math.sqrt(Math.random()) * 0.92, a = Math.random() * 6.283; return [r * Math.cos(a), r * Math.sin(a), Math.random() * 6.283]; });
+function fire(aim) {
+  const k = pxPerFm(), half = S.zoom === "atom" ? 190 : 120;
+  let bpx;
+  if (aim) bpx = S.zoom === "atom" ? (Math.random() * 2 - 1) * 60 * k : (Math.random() * 2 - 1) * 40 * k;
+  else bpx = (Math.random() * 2 - 1) * half;
+  const b = bpx / k;                                   // impact parameter in fm, + = below the centre
+  const shot = makeShot(b);
+  shot.zoom = S.zoom; S.cur = shot; S.shots.push(shot); if (S.shots.length > 20) S.shots.shift();
+  S.aN++; if (shot.th > 10 / DEG) S.aBig++; if (shot.th > Math.PI / 2) S.aBack++;
+}
+function makeShot(b) {
+  const k = pxPerFm(), dd = d0(), Ratom = MET[S.metal].r * 1000;
+  const pts = []; let th, rmin;
+  if (S.model === "plum") {
+    const ab = Math.abs(b), s = ab < Ratom ? Math.sqrt(Ratom * Ratom - ab * ab) : 0;
+    th = ab < Ratom ? dd * ab * s / Math.pow(Ratom, 3) : 0; rmin = ab;
+  } else if (S.zoom === "atom" || Math.abs(b) > 400) {
+    th = 2 * Math.atan(dd / (2 * Math.max(Math.abs(b), 1e-6))); rmin = dd / 2 * (1 + Math.sqrt(1 + Math.pow(2 * b / dd, 2)));
+  }
+  if (th !== undefined) {
+    // straight in, turn at the closest point, straight out (the bend happens in a region far smaller than a pixel)
+    const sgn = b >= 0 ? 1 : -1, yb = CY + b * k;
+    pts.push([-10, yb], [CX, yb]);
+    const L = 700; pts.push([CX + L * Math.cos(th), yb + sgn * L * Math.sin(th)]);
+    return {pts: clip(pts), b, th, rmin, f: 0};
+  }
+  // zoomed-in nuclear view: integrate the path (units: fm, speed 1 far away)
+  // start far away, with the speed that gives the same total energy as an alpha coming from infinity
+  let x = -3000, y = b, vx = Math.sqrt(1 - dd / Math.hypot(x, y)), vy = 0, seen = false, out = false; rmin = 1e9;
+  const acc = (x, y) => { const r2 = x * x + y * y, r = Math.sqrt(r2), a = dd / (2 * r2); return [a * x / r, a * y / r]; };
+  let [ax, ay] = acc(x, y);
+  for (let n = 0; n < 60000; n++) {
+    const r = Math.hypot(x, y), dt = Math.max(0.02, Math.min(2, 0.01 * r));
+    vx += ax * dt / 2; vy += ay * dt / 2; x += vx * dt; y += vy * dt; [ax, ay] = acc(x, y); vx += ax * dt / 2; vy += ay * dt / 2;
+    rmin = Math.min(rmin, Math.hypot(x, y));
+    const inView = Math.abs(x) <= 175 && Math.abs(y) <= 130;
+    if (inView) { seen = true; if (n % 2 === 0) pts.push([CX + x * k, CY + y * k]); }
+    else if (seen && !out) { out = true; pts.push([CX + x * k, CY + y * k]); }
+    if (out && Math.hypot(x, y) > 3000) break;       // keep going (unrecorded) to get the final direction
+  }
+  th = Math.acos(Math.max(-1, Math.min(1, vx / Math.hypot(vx, vy))));
+  return {pts, b, th, rmin, f: 0};
+}
+function clip(pts) {
+  // shorten the last segment to the edge of the canvas
+  const [x0, y0] = pts[pts.length - 2], [x1, y1] = pts[pts.length - 1];
+  let t = 1;
+  if (x1 > W + 10) t = Math.min(t, (W + 10 - x0) / (x1 - x0)); if (x1 < -10) t = Math.min(t, (-10 - x0) / (x1 - x0));
+  if (y1 > H + 10) t = Math.min(t, (H + 10 - y0) / (y1 - y0)); if (y1 < -10) t = Math.min(t, (-10 - y0) / (y1 - y0));
+  pts[pts.length - 1] = [x0 + t * (x1 - x0), y0 + t * (y1 - y0)];
+  return pts;
+}
+function along(pts, d) {
+  for (let i = 1; i < pts.length; i++) { const s = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d <= s) { const a = s ? d / s : 0; return [pts[i - 1][0] + a * (pts[i][0] - pts[i - 1][0]), pts[i - 1][1] + a * (pts[i][1] - pts[i - 1][1]), false]; } d -= s; }
+  const p = pts[pts.length - 1]; return [p[0], p[1], true];
+}
+function stepAtom(dt) {
+  if (S.stream) { S.streamT -= dt; if (S.streamT <= 0) { S.streamT = 0.35; fire(false); } }
+  for (const s of S.shots) s.f += dt * 380;
+}
+function drawAtom() {
+  g.clearRect(0, 0, W, H);
+  const m = MET[S.metal], zoomed = S.zoom === "nuc", plum = S.model === "plum";
+  if (!zoomed) {
+    const R = m.r * 1000 * pxPerFm();
+    if (plum) {
+      const gr = g.createRadialGradient(CX, CY, 0, CX, CY, R); gr.addColorStop(0, "rgba(251,113,133,.45)"); gr.addColorStop(1, "rgba(251,113,133,.25)");
+      g.fillStyle = gr; g.beginPath(); g.arc(CX, CY, R, 0, 6.283); g.fill(); g.strokeStyle = "rgba(225,29,72,.5)"; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = "#9f1239"; g.font = "bold 12px Arial"; g.textAlign = "center"; g.fillText(`positive charge (+${m.Z}) spread through the whole atom`, CX, CY - R - 10);
+    } else {
+      const gr = g.createRadialGradient(CX, CY, 0, CX, CY, R); gr.addColorStop(0, "rgba(147,197,253,.35)"); gr.addColorStop(1, "rgba(147,197,253,0)");
+      g.fillStyle = gr; g.beginPath(); g.arc(CX, CY, R, 0, 6.283); g.fill();
+      g.fillStyle = "#1e40af"; g.font = "bold 12px Arial"; g.textAlign = "center"; g.fillText(`${m.name} atom, about ${2 * m.r} pm across: ${m.Z} electrons in mostly empty space`, CX, CY - R - 10);
+    }
+    const t = performance.now() / 1000;
+    g.fillStyle = "#2563eb";
+    for (const [ex, ey, ph] of ELEC.slice(0, Math.min(79, m.Z))) {
+      const jx = plum ? 0 : 3 * Math.sin(t * 2 + ph), jy = plum ? 0 : 3 * Math.cos(t * 1.7 + ph);
+      g.beginPath(); g.arc(CX + ex * R + jx, CY + ey * R + jy, 2.2, 0, 6.283); g.fill();
+    }
+    if (!plum) {
+      g.fillStyle = "#dc2626"; g.beginPath(); g.arc(CX, CY, 2, 0, 6.283); g.fill();
+      g.fillStyle = "#7f1d1d"; g.font = "11px Arial"; g.textAlign = "left"; g.fillText("nucleus (even this dot is far too big:", CX + 8, CY + 22); g.fillText("to scale it would be under 1/50 of a pixel)", CX + 8, CY + 36);
+    }
+    // scale bar: 100 pm
+    const sb = 100 * 1000 * pxPerFm(); g.strokeStyle = "#1f2937"; g.lineWidth = 2; g.beginPath(); g.moveTo(16, H - 16); g.lineTo(16 + sb, H - 16); g.stroke();
+    g.fillStyle = "#1f2937"; g.font = "11px Arial"; g.textAlign = "left"; g.fillText("100 pm", 16, H - 22);
+  } else {
+    const k = pxPerFm();
+    if (plum) {
+      g.fillStyle = "rgba(251,113,133,.14)"; g.fillRect(0, 0, W, H);
+      g.fillStyle = "#9f1239"; g.font = "bold 12px Arial"; g.textAlign = "center";
+      g.fillText("Plum pudding: the centre of the atom holds almost none of the positive charge,", CX, 22);
+      g.fillText("so nothing here can push an alpha hard.", CX, 38);
+    } else {
+      const rn = Rnuc(S.metal) * k, dd = d0() * k;
+      g.setLineDash([4, 4]); g.strokeStyle = "rgba(220,38,38,.35)"; g.lineWidth = 1; g.beginPath(); g.arc(CX, CY, dd, 0, 6.283); g.stroke(); g.setLineDash([]);
+      g.fillStyle = "#dc2626"; g.beginPath(); g.arc(CX, CY, rn, 0, 6.283); g.fill();
+      g.fillStyle = "#fff"; g.font = "bold 10px Arial"; g.textAlign = "center"; g.fillText("+" + m.Z, CX, CY + 4);
+      g.fillStyle = "#7f1d1d"; g.font = "11px Arial"; g.fillText(`dashed circle: closest a head-on ${S.E} MeV alpha can get (${d0().toFixed(0)} fm)`, CX, CY + dd + 16);
+      g.fillStyle = "#1f2937"; g.font = "bold 12px Arial"; g.fillText(`${m.name} nucleus, radius about ${Rnuc(S.metal).toFixed(0)} fm`, CX, 22);
+    }
+    const sb = 50 * k; g.strokeStyle = "#1f2937"; g.lineWidth = 2; g.beginPath(); g.moveTo(16, H - 16); g.lineTo(16 + sb, H - 16); g.stroke();
+    g.fillStyle = "#1f2937"; g.font = "11px Arial"; g.textAlign = "left"; g.fillText("50 fm = 0.00005 pm", 16, H - 22);
+  }
+  // trails and the moving alphas
+  S.shots.forEach((s, i) => {
+    if (s.zoom !== S.zoom) return;
+    const [x, y, end] = along(s.pts, s.f), fade = 0.25 + 0.75 * (i + 1) / S.shots.length;
+    g.strokeStyle = s.th > Math.PI / 2 ? `rgba(220,38,38,${0.8 * fade})` : s.th > 10 / DEG ? `rgba(245,158,11,${0.8 * fade})` : `rgba(100,116,139,${0.4 * fade})`; g.lineWidth = 1.5; g.beginPath();
+    let d = 0; g.moveTo(s.pts[0][0], s.pts[0][1]);
+    for (let i = 1; i < s.pts.length; i++) { const sl = Math.hypot(s.pts[i][0] - s.pts[i - 1][0], s.pts[i][1] - s.pts[i - 1][1]); if (d + sl >= s.f) { g.lineTo(x, y); break; } d += sl; g.lineTo(s.pts[i][0], s.pts[i][1]); }
+    g.stroke();
+    if (!end) { g.fillStyle = "#dc2626"; g.beginPath(); g.arc(x, y, 4, 0, 6.283); g.fill(); }
+  });
+}
+function fmtLen(fm) { return fm >= 1000 ? `${(fm / 1000).toFixed(fm >= 10000 ? 0 : 1)} pm` : `${fm.toFixed(fm < 10 ? 1 : 0)} fm`; }
+function fmtDeg(th) { const d = th * DEG; return d >= 1 ? d.toFixed(1) + "°" : d >= 0.001 ? d.toFixed(3) + "°" : d > 0 ? "less than 0.001°" : "0°"; }
+function readoutAtom() {
+  const s = S.cur;
+  let r = `<tr><th>Last alpha</th><th></th></tr>`;
+  if (s) r += `<tr><td>Aimed this far from the centre</td><td>${fmtLen(Math.abs(s.b))}</td></tr>
+    <tr><td>Closest it got to the centre</td><td>${fmtLen(s.rmin)}</td></tr>
+    <tr><td><b>Turned through</b></td><td><b>${fmtDeg(s.th)}</b></td></tr>`;
+  else r += `<tr><td colspan="2">Press <b>Fire one</b> or <b>Stream</b>.</td></tr>`;
+  r += `<tr><td>Fired so far</td><td>${S.aN}</td></tr><tr><td>Turned more than 10°</td><td>${S.aBig}</td></tr><tr><td>Bounced back</td><td>${S.aBack}</td></tr>`;
+  $("readout").innerHTML = r;
+  const plum = S.model === "plum", zoomed = S.zoom === "nuc";
+  let w;
+  if (plum) w = "In the plum pudding atom the +" + MET[S.metal].Z + " charge is spread through the whole atom. Wherever an alpha goes, only a little of that charge is near it, so the push is weak: every alpha goes almost straight through. Even <b>Aim at the centre</b> cannot turn one back.";
+  else if (!zoomed) w = "Almost every alpha passes through the empty space between electrons and goes straight on. The electrons are about 7300 times lighter than an alpha, so they cannot deflect it. Only an alpha aimed almost exactly at the tiny nucleus is turned. Try <b>Aim at the centre</b>, then <b>Zoom in 1000×</b>.";
+  else w = "Zoomed in 1000 times. The nucleus holds all the positive charge in a tiny space, so close to it the push is enormous. An alpha aimed straight at it stops and comes back; one that passes farther out is only bent a little. Since the nucleus is so small compared with the atom, very few alphas ever come this close.";
+  if (s && !plum && zoomed && s.rmin < Rnuc(S.metal) + 2) w += "<br><b>This alpha nearly touches the nucleus.</b> Here the strong nuclear force joins in and the simple electric-force model stops working, which Rutherford noticed with light elements such as aluminum.";
+  $("why").innerHTML = w;
+}
+
+// ------------------------------------------------------------- controls
+function seg(id, key, conv, after) {
+  $(id).onclick = ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    S[key] = conv(b.dataset.v); for (const x of $(id).children) x.classList.toggle("on", x === b);
+    if (after) after();
+  };
+}
+function setSeg(id, v) { for (const x of $(id).children) x.classList.toggle("on", x.dataset.v === String(v)); }
+function resetCounts() { S.n = 0; S.bins.fill(0); S.vis = []; S.flashes = []; S.acc = 0; runBtn(); }
+function resetAtom() { S.shots = []; S.cur = null; S.aN = S.aBig = S.aBack = 0; }
+const changed = () => { resetCounts(); resetAtom(); };
+seg("model", "model", v => v, changed); seg("energy", "E", v => +v, changed); seg("thick", "t", v => +v, resetCounts);
+seg("rate", "rate", v => +v); seg("zoom", "zoom", v => v, resetAtom);
+$("metal").innerHTML = Object.entries(MET).map(([k, m]) => `<option value="${k}">${m.name} (nucleus +${m.Z})</option>`).join("");
+$("metal").onchange = () => { S.metal = $("metal").value; changed(); };
+function runBtn() { $("b-run").textContent = S.run ? "⏸ Pause" : S.n ? "▶ Run" : "▶ Start"; $("b-run").className = S.run ? "" : "primary"; }
+$("b-run").onclick = () => { S.run = !S.run; runBtn(); };
+$("b-reset").onclick = () => { resetCounts(); runBtn(); };
+$("b-theory").onclick = () => { S.theory = !S.theory; $("b-theory").textContent = S.theory ? "Hide the formula line" : "Show Rutherford's formula"; };
+$("b-one").onclick = () => fire(false);
+$("b-aim").onclick = () => fire(true);
+$("b-stream").onclick = () => { S.stream = !S.stream; $("b-stream").classList.toggle("on", S.stream); };
+$("b-clear").onclick = resetAtom;
+function syncCtl() { setSeg("model", S.model); setSeg("energy", S.E); setSeg("thick", S.t); setSeg("rate", S.rate); setSeg("zoom", S.zoom); $("metal").value = S.metal; }
+
+// ------------------------------------------------------------- predict tab
+const COPT = [["more", "A larger fraction bounce back"], ["fewer", "A smaller fraction bounce back"], ["same", "About the same fraction"], ["none", "None bounce back"]];
+const SCEN = [
+  {a: {}, b: {metal: "Al"}, txt: "Gold foil, 5.3 MeV alphas. The gold foil is replaced with <b>aluminum</b> foil (same number of atoms per cm<sup>2</sup>).",
+    why: "An alpha only bounces back if it comes very close to a strongly charged nucleus. Aluminum's nucleus is +13 instead of +79, so its push is about 6 times weaker, and about 37 times fewer alphas bounce back (the number goes as Z<sup>2</sup>)."},
+  {a: {}, b: {metal: "Pt"}, txt: "Gold foil, 5.3 MeV alphas. The gold foil is replaced with <b>platinum</b> foil (same number of atoms per cm<sup>2</sup>).",
+    why: "Platinum's nucleus is +78, almost the same as gold's +79, so about the same fraction bounce back. Geiger and Marsden's first result in 1909 was with platinum."},
+  {a: {}, b: {t: 2}, txt: "Gold foil, 5.3 MeV alphas. The foil is made <b>twice as thick</b>.",
+    why: "Twice as many nuclei lie in the path, so twice the chance that an alpha passes very close to one: about twice the fraction bounce back."},
+  {a: {E: 4.8}, b: {E: 7.7}, txt: "Gold foil, 4.8 MeV alphas. The alphas are replaced with <b>faster</b> ones (7.7 MeV).",
+    why: "A faster alpha needs a much closer approach before the nucleus can stop it and turn it round. Fewer alphas come that close, so a smaller fraction bounce back (the number goes as 1/E<sup>2</sup>)."},
+  {a: {E: 7.7}, b: {E: 4.8}, txt: "Gold foil, 7.7 MeV alphas. The alphas are replaced with <b>slower</b> ones (4.8 MeV).",
+    why: "A slower alpha is turned back more easily, even when it passes the nucleus at a larger distance, so a larger fraction bounce back."},
+  {a: {}, b: {metal: "Ag"}, txt: "Gold foil, 5.3 MeV alphas. The gold is replaced with <b>silver</b> foil (same number of atoms per cm<sup>2</sup>).",
+    why: "Silver's nucleus is +47 instead of +79, so its push is weaker and a smaller fraction bounce back, roughly a third as many (47<sup>2</sup>/79<sup>2</sup>)."},
+  {a: {}, b: {time: 2}, txt: "Gold foil, 5.3 MeV alphas. The experiment runs for <b>twice as long</b>.",
+    why: "Twice as many alphas are fired, so twice as many bounce back, but the <b>fraction</b> (about 1 in 8000) stays the same. Each alpha has the same chance."},
+  {a: {}, b: {model: "plum"}, txt: "Gold foil, 5.3 MeV alphas. Suppose Thomson's <b>plum pudding</b> model were right instead.",
+    why: "With the positive charge spread thinly through the whole atom, the push on an alpha is never strong enough to turn it much: <b>none bounce back</b>. That is why the real result was such a shock."},
+  {concl: true, txt: "Almost all the alpha particles went <b>straight through</b> the foil. What does this tell you?",
+    opts: ["Most of the atom is empty space", "The positive charge is spread through the atom", "Gold atoms are smaller than alpha particles", "Alpha particles have no charge"],
+    why: "If the alphas meet nothing that can stop or turn them, there is nothing much in the way: <b>most of an atom is empty space</b>. (The electrons are there, but they are about 7300 times lighter than an alpha.)"},
+  {concl: true, txt: "A few alpha particles were turned through <b>large angles</b>. What does this tell you?",
+    opts: ["The positive charge is packed into a tiny, dense centre", "The alphas bounced off electrons", "The foil had holes in it", "The alpha particles were negative"],
+    why: "Only a large charge packed into a tiny space can push hard enough to turn a fast alpha sharply: <b>the positive charge and nearly all the mass are in a tiny nucleus</b>. Electrons are far too light to do it."},
+  {concl: true, txt: "Only about <b>1 alpha in 8000</b> bounced back. Why so few?",
+    opts: ["The nucleus is tiny, so very few alphas pass close to one", "Most alphas are absorbed by the electrons", "The nucleus is negative and pulls alphas in", "Most alphas miss the foil"],
+    why: "An alpha bounces back only if it heads almost straight at a nucleus. A gold nucleus is about 1/20,000 of the atom's width, so that almost never happens."},
+  {concl: true, txt: "Why could a <b>plum pudding</b> atom never turn an alpha straight back?",
+    opts: ["Its positive charge is spread out, so the push on an alpha is always weak", "It has no positive charge", "Its electrons would catch the alphas", "Its atoms are too far apart"],
+    why: "Spread through the whole atom, the positive charge can only ever give an alpha a gentle push, turning it through a tiny angle. A strong push needs the charge concentrated in one small place."},
+  {concl: true, txt: "The alphas pass right through the cloud of electrons in each atom. Why don't the <b>electrons</b> deflect them?",
+    opts: ["An alpha is about 7300 times heavier than an electron", "Electrons have no charge", "The electrons are outside the foil", "Alphas and electrons repel each other equally from all sides"],
+    why: "A heavy, fast alpha brushes light electrons aside, like a bowling ball through ping-pong balls. Only the massive nucleus can turn it."}
+];
+const P = {i: -1, pick: null, done: false, order: []};
+const BASE = {model: "nuclear", metal: "Au", E: 5.3, t: 1};
+function answerFor(sc) {
+  if (sc.concl) return {c: "0"};
+  const s1 = Object.assign({}, BASE, sc.a), s2 = Object.assign({}, s1, sc.b), p1 = pc(s1), p2 = pc(s2), r = p2 / p1;
+  return {c: p2 === 0 ? "none" : r > 1.15 ? "more" : r < 0.87 ? "fewer" : "same", s1, s2, r};
+}
+function applyExp(s, run) { Object.assign(S, {model: s.model, metal: s.metal, E: s.E, t: s.t, rate: 100000, run: !!run}); syncCtl(); resetCounts(); $("p-start").style.display = run ? "none" : ""; }
+function newScenario() {
+  if (!P.order.length) { P.order = SCEN.map((_, i) => i).sort(() => Math.random() - 0.5); if (P.order[0] === P.i) P.order.push(P.order.shift()); }
+  P.i = P.order.shift(); P.pick = null; P.done = false;
+  const sc = SCEN[P.i];
+  applyExp(Object.assign({}, BASE, sc.concl ? {} : sc.a));
+  $("p-scen").innerHTML = sc.txt + `<br><span style='color:var(--muted);font-size:13px'>${sc.concl ? "Press <b>▶ Start</b> to run the experiment if you like, choose, then press <b>Check</b>." : "Press <b>▶ Start</b> to see the experiment now, predict, then press <b>Make the change</b>."}</span>`;
+  let opts = sc.concl ? sc.opts.map((t, i) => [String(i), t]).sort(() => Math.random() - 0.5) : COPT;
+  $("p-c").innerHTML = opts.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join("");
+  $("p-go").textContent = sc.concl ? "Check" : "Make the change";
+  $("p-fb").style.display = "none"; $("p-go").disabled = true; $("p-go").style.display = "";
+}
+$("p-c").onclick = ev => {
+  const b = ev.target.closest("button"); if (!b || P.done) return;
+  P.pick = b.dataset.v; for (const x of $("p-c").children) x.classList.toggle("picked", x === b);
+  $("p-go").disabled = false;
+};
+$("p-go").onclick = () => {
+  const sc = SCEN[P.i], ans = answerFor(sc); P.done = true;
+  if (!sc.concl) applyExp(ans.s2, true);
+  for (const x of $("p-c").children) { if (x.dataset.v === ans.c) x.classList.add("right"); else if (x.dataset.v === P.pick) x.classList.add("wrong"); }
+  const ok = P.pick === ans.c;
+  const ratio = !sc.concl && ans.c !== "none" && sc.b.time === undefined ? `<div class="note" style="margin-top:4px">Fraction bouncing back: 1 in ${Math.round(1 / pc(ans.s1)).toLocaleString("en-US")} → 1 in ${Math.round(1 / pc(ans.s2)).toLocaleString("en-US")}.${!sc.concl ? " The experiment above now runs with the change." : ""}</div>` : "";
+  $("p-fb").style.display = ""; $("p-fb").innerHTML = `<div class="${ok ? "ok" : "bad"}"><b>${ok ? "✓ Right." : "✗ Not this time."}</b></div>${sc.why}${ratio}`;
+  $("p-go").style.display = "none";
+};
+$("p-next").onclick = newScenario;
+$("p-start").onclick = () => { S.run = true; $("p-start").style.display = "none"; };
+
+// ------------------------------------------------------------- tabs
+function setMode(m) {
+  if (S.mode === "predict" && m !== "predict") { Object.assign(S, BASE); syncCtl(); }
+  S.mode = m;
+  for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m ? "true" : "false");
+  for (const s of document.querySelectorAll(".mode")) s.classList.toggle("active", s.id === "m-" + m);
+  $("ctl").style.display = m === "predict" ? "none" : "";
+  for (const e of document.querySelectorAll(".xo")) e.style.display = m === "experiment" ? "" : "none";
+  for (const e of document.querySelectorAll(".ao")) e.style.display = m === "atom" ? "" : "none";
+  $("hwrap").style.display = m === "atom" ? "none" : "";
+  S.stream = false; $("b-stream").classList.remove("on");
+  if (m === "predict") newScenario();
+  else if (m === "atom") { resetAtom(); }
+  else { resetCounts(); S.run = false; runBtn(); }
+  if (tour.els && tour.mode !== m) tourEnd(false);
+  if (tour.auto && !tourSeen(m)) setTimeout(() => tourStart(m), 500);
+}
+for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.onclick = () => setMode(b.dataset.mode);
+
+// ------------------------------------------------------------- first-visit tours
+const TOURS = {
+  experiment: [
+    ["#cv", "Alpha particles (helium nuclei, charge 2+) shoot out of a lead box and hit a very thin metal foil. A zinc sulfide screen all round the foil flashes wherever an alpha lands."],
+    ["#ctl", "Choose the atom model, the foil metal, the alpha energy, the foil thickness and how many alphas per second, then press <b>▶ Start</b>. Compare the real atom with the plum pudding prediction."],
+    ["#side", "The counts at each angle. The graph uses a log scale, so each line up is 10 times more. Turn on Rutherford's formula to compare."]
+  ],
+  atom: [
+    ["#cv", "One atom, seen close up. Fire alphas at it and see what they hit."],
+    ["#ctl", "Switch between the nuclear atom and the plum pudding atom, and zoom in 1000 times on the centre. <b>Aim at the centre</b> fires an alpha almost straight at the middle."],
+    ["#side", "How close each alpha came to the centre and how far it was turned."]
+  ],
+  predict: [
+    ["#p-box", "Read the question and choose an answer. For a change to the experiment, the screen above then runs with the change."]
+  ]
+};
+const tour = {mode: null, i: 0, els: null, auto: true};
+const seenKey = m => "chemsim-gold-tour-" + m;
+function tourSeen(m) { try { return localStorage.getItem(seenKey(m)) === "1"; } catch (e) { return false; } }
+function tourMark(m) { try { localStorage.setItem(seenKey(m), "1"); } catch (e) { /* private mode */ } }
+function tourStart(m) {
+  tourEnd(false); if (!TOURS[m]) return;
+  tour.mode = m; tour.i = 0;
+  const block = document.createElement("div"); block.className = "tour-block";
+  const hole = document.createElement("div"); hole.className = "tour-hole";
+  const card = document.createElement("div"); card.className = "tour-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-live", "polite");
+  document.body.append(block, hole, card);
+  tour.els = {block, hole, card};
+  card.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.t === "next") { if (tour.i < TOURS[m].length - 1) { tour.i++; tourShow(true); } else tourEnd(true); }
+    if (b.dataset.t === "back" && tour.i > 0) { tour.i--; tourShow(true); }
+    if (b.dataset.t === "skip") tourEnd(true);
+  });
+  tourShow(true);
+}
+function tourShow(scroll) {
+  if (!tour.els) return;
+  const steps = TOURS[tour.mode], [sel, text] = steps[tour.i], n = steps.length;
+  const {block, hole, card} = tour.els, de = document.documentElement;
+  block.style.width = de.scrollWidth + "px"; block.style.height = de.scrollHeight + "px";
+  const r = document.querySelector(sel).getBoundingClientRect(), sx = window.scrollX, sy = window.scrollY, pad = 6;
+  const hx = r.left + sx - pad, hy = r.top + sy - pad, hw = r.width + 2 * pad, hh = r.height + 2 * pad;
+  Object.assign(hole.style, {left: hx + "px", top: hy + "px", width: hw + "px", height: hh + "px"});
+  const names = {experiment: "Experiment", atom: "Inside the atom", predict: "Predict"};
+  card.innerHTML = `<div class="tstep">${names[tour.mode]} · ${tour.i + 1} of ${n}</div><div>${text}</div>
+    <div class="tbtns"><button class="skip" data-t="skip">Skip tour</button>${tour.i ? '<button data-t="back">Back</button>' : ""}
+    <button class="primary" data-t="next">${tour.i < n - 1 ? "Next" : "Got it"}</button></div>`;
+  const cw = card.offsetWidth, ch = card.offsetHeight, docH = de.scrollHeight;
+  let cy = hy + hh + 12;
+  if (cy + ch > docH - 8 && hy - ch - 12 > 0) cy = hy - ch - 12;
+  const cx = Math.max(16 + sx, Math.min(hx, sx + de.clientWidth - cw - 16));
+  Object.assign(card.style, {left: cx + "px", top: cy + "px"});
+  if (scroll) {
+    const top = Math.min(hy, cy), hgt = Math.max(hy + hh, cy + ch) - top;
+    let f = document.getElementById("tour-focus");
+    if (!f) { f = document.createElement("div"); f.id = "tour-focus"; f.style.cssText = "position:absolute;left:0;width:1px;pointer-events:none"; document.body.appendChild(f); }
+    f.style.top = top + "px"; f.style.height = hgt + "px";
+    f.scrollIntoView({block: hgt < window.innerHeight * 0.9 ? "center" : "start", behavior: "smooth"});
+    card.querySelector('[data-t="next"]').focus({preventScroll: true});
+  }
+}
+function tourEnd(markSeen) {
+  if (!tour.els) return;
+  if (markSeen) tourMark(tour.mode);
+  for (const e of Object.values(tour.els)) e.remove();
+  tour.els = null; tour.mode = null;
+}
+window.addEventListener("resize", () => tourShow(false));
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && tour.els) tourEnd(true); });
+
+// ------------------------------------------------------------- run
+let last = performance.now(), tick = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (S.mode === "atom") { stepAtom(dt); drawAtom(); if (++tick % 6 === 0) readoutAtom(); }
+  else { stepExperiment(dt); drawExperiment(); drawHist(); if (++tick % 10 === 0) readoutExperiment(); }
+  requestAnimationFrame(frame);
+}
+(function init() {
+  const q = new URLSearchParams(location.search);
+  if (q.get("title") === "0") $("title").style.display = "none";
+  if (q.get("tour") === "0") tour.auto = false;
+  const m = q.get("metal"); if (m && MET[m]) S.metal = m;
+  if (q.get("model") === "plum") S.model = "plum";
+  syncCtl();
+  $("tour-btn").onclick = () => tourStart(S.mode);
+  setMode(["atom", "predict"].includes(q.get("mode")) ? q.get("mode") : "experiment");
+  requestAnimationFrame(frame);
+})();
+// tell an embedding page (filter_chemsim) how tall we are
+(function () {
+  if (window.parent === window) return;
+  const send = () => window.parent.postMessage({chemsim: "height", h: document.documentElement.scrollHeight}, "*");
+  new ResizeObserver(send).observe(document.body); window.addEventListener("load", send);
+})();
+</script>
+<script>
+// Full-screen view (opened from Moodle with ?back=...): show a bar that leads back to the course page.
+(function () {
+  if (window.parent !== window) return;
+  var b = new URLSearchParams(location.search).get("back"), u;
+  if (!b) return;
+  try { u = new URL(b, location.href); } catch (e) { return; }
+  if (u.origin !== location.origin) return;   // only ever lead back into this site
+  var bar = document.createElement("div");
+  bar.setAttribute("style", "position:sticky;top:0;z-index:50;background:#1e293b;margin:-12px -16px 12px;padding:8px 16px;display:flex;align-items:center;gap:12px");
+  var a = document.createElement("a");
+  a.href = u.href; a.textContent = "\u2190 Back to Moodle";
+  a.setAttribute("style", "color:#fff;font:bold 15px Arial,sans-serif;text-decoration:none;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#334155");
+  bar.appendChild(a);
+  document.body.insertBefore(bar, document.body.firstChild);
+})();
+</script>
+</body>
+</html>

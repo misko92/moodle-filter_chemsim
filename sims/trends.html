@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Periodic Trends</title>
+<style>
+:root { --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --card: #f8fafc; --accent: #1d4ed8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); font-family: Arial, Helvetica, sans-serif; font-size: 15px; }
+body { padding: 12px 16px 24px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 6px; }
+h2 { font-size: 15px; margin: 0 0 6px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 10px; align-items: flex-end; }
+.tabs button[data-mode] { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 12px; color: var(--muted); font-weight: bold; margin-bottom: -2px; min-height: 0; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+canvas { display: block; width: 100%; height: auto; }
+button { font: inherit; font-size: 14px; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; min-height: 40px; }
+button:hover { background: #f1f5f9; }
+button.on, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: .4; cursor: default; }
+select { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1px solid #cbd5e1; min-height: 40px; background: #fff; }
+.mode { display: none; } .mode.active { display: block; }
+.btns { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.why { font-size: 14px; line-height: 1.5; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
+.note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+.ok { color: #047857; } .bad { color: #b91c1c; }
+table.stats { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.stats td, table.stats th { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+table.stats th { font-size: 12px; color: var(--muted); font-weight: normal; }
+table.stats td + td, table.stats th + th { text-align: right; font-variant-numeric: tabular-nums; }
+/* periodic table */
+#ptable { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 2px; margin-top: 10px; position: relative; }
+.cell { min-height: 46px; padding: 2px 1px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; line-height: 1.15; cursor: pointer; color: #111827; min-width: 0; }
+.cell b { font-size: 14px; }
+.cell .v { font-size: 9.5px; color: #1f2937; }
+.cell.tm { opacity: .55; }
+.cell.sel { outline: 3px solid #111827; outline-offset: -1px; z-index: 1; }
+.cell.gap { background: repeating-linear-gradient(45deg, #f1f5f9, #f1f5f9 4px, #e2e8f0 4px, #e2e8f0 8px); cursor: default; color: var(--muted); font-size: 10px; text-align: center; }
+.cell.empty { visibility: hidden; }
+.legendbar { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.legendbar .grad { flex: 0 1 220px; height: 12px; border-radius: 3px; border: 1px solid #cbd5e1; }
+.arrows { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; margin-top: 8px; padding: 8px 10px; background: #fff; border: 1px dashed #94a3b8; border-radius: 8px; }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
+.seg button { border: none; border-radius: 0; min-height: 38px; }
+.seg button + button { border-left: 1px solid #cbd5e1; }
+.rk { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.rk button { min-width: 96px; min-height: 64px; font-size: 18px; font-weight: bold; position: relative; }
+.rk button .no { position: absolute; top: 3px; left: 6px; font-size: 13px; color: var(--accent); }
+.rk button.done { border-color: var(--accent); background: #dbeafe; }
+.tourbtn { margin-left: auto; align-self: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); background: #fff; font-weight: bold; font-size: 17px; }
+.tour-block { position: absolute; left: 0; top: 0; z-index: 900; }
+.tour-hole { position: absolute; z-index: 901; border: 3px solid #facc15; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(15, 23, 42, .55); pointer-events: none; transition: all .25s ease; }
+.tour-card { position: absolute; z-index: 902; width: 340px; max-width: calc(100vw - 32px); background: #fff; border-radius: 12px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: 15px; line-height: 1.45; }
+.tour-card .tstep { font-size: 12px; color: var(--muted); font-weight: bold; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
+.tour-card .tbtns { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.tour-card .tbtns .skip { margin-right: auto; border: none; background: none; color: var(--muted); padding: 8px 4px; text-decoration: underline; }
+</style>
+</head>
+<body>
+<h1 id="title">Periodic Trends</h1>
+<nav class="tabs" id="tabs">
+  <button data-mode="map">Trend map</button>
+  <button data-mode="why">Why? The two tools</button>
+  <button data-mode="ions">Ions and ionization energies</button>
+  <button data-mode="rank">Rank them</button>
+  <button id="tour-btn" class="tourbtn" aria-label="Show how this page works" title="How this page works">?</button>
+</nav>
+
+<!-- ================================================================ trend map -->
+<section class="mode" id="m-map">
+  <div class="row">
+    <div class="card" style="flex:1 1 640px" id="mapcard">
+      <div class="btns" id="props"></div>
+      <div id="ptable"></div>
+      <div class="legendbar" id="legend"></div>
+      <div class="btns" style="margin-top:8px"><button id="b-arrows">Show the trend arrows</button><button id="b-vals" class="on">Values on</button></div>
+      <div class="arrows" id="arrows" style="display:none"></div>
+    </div>
+    <div class="card" style="flex:1 1 380px" id="elcard">
+      <table class="stats" id="el-info"></table>
+      <div class="why" id="el-why"></div>
+      <h2 style="margin-top:12px" id="g-title"></h2>
+      <canvas id="graph" width="420" height="230" aria-label="Graph of the property against atomic number"></canvas>
+      <div class="note">Tap a point or an element to select it. The gap after Ba (Z = 56) skips the lanthanides and the period 6 transition metals.</div>
+    </div>
+  </div>
+  <div class="note" id="srcnote">Atomic radii: calculated values (Clementi, Raimondi and Reinhardt, 1967); measured radii differ slightly but show the same trends. Electronegativities: Pauling scale as in the course notes. Electron affinity: energy released when a gaseous atom gains an electron ("none" = the anion is not stable). Transition metals are shown faded: their trends are much smaller and less regular.</div>
+</section>
+
+<!-- ================================================================ why -->
+<section class="mode" id="m-why">
+  <div class="row">
+    <div class="card" style="flex:1 1 600px" id="whycard">
+      <div class="btns"><span style="font-size:13px;color:var(--muted)">Compare</span><select id="w-a"></select><span>with</span><select id="w-b"></select><button id="w-pick">🎲 Random pair</button></div>
+      <canvas id="atoms" width="600" height="330" aria-label="The two atoms drawn with their shells, core electrons and valence electrons"></canvas>
+      <div class="note">Shells are spaced evenly for clarity; the outer circle is drawn to scale with the atomic radius. Grey dots are core electrons, colored dots are valence electrons.</div>
+    </div>
+    <div class="card" style="flex:1 1 380px" id="toolcard">
+      <h2>Tool 1: effective nuclear charge (Z<sub>eff</sub>)</h2>
+      <div style="font-size:14px;line-height:1.5">The valence electrons feel the nucleus's protons <b>minus</b> the shielding of the core electrons below them: Z<sub>eff</sub> ≈ protons − core electrons.</div>
+      <h2 style="margin-top:10px">Tool 2: distance (the shell n)</h2>
+      <div style="font-size:14px;line-height:1.5">Each new shell is farther from the nucleus. By Coulomb's law the attraction falls off with distance: F ∝ (Z<sub>eff</sub> × charge of e<sup>−</sup>) / r<sup>2</sup>.</div>
+      <table class="stats" id="w-table" style="margin-top:10px"></table>
+      <div class="why" id="w-why"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ ions + successive IE -->
+<section class="mode" id="m-ions">
+  <div class="btns" style="margin-bottom:8px"><div class="seg" id="i-sub"><button data-v="ion" class="on">Atom vs ion</button><button data-v="iso">Isoelectronic ions</button><button data-v="sie">Successive ionization energies</button></div></div>
+  <div class="row">
+    <div class="card" style="flex:1 1 600px" id="ioncard">
+      <div class="btns" id="i-pick"></div>
+      <canvas id="ionc" width="600" height="330" aria-label="Sizes of atoms and ions, or a bar graph of successive ionization energies"></canvas>
+      <div class="btns" id="i-extra" style="margin-top:6px"></div>
+    </div>
+    <div class="card" style="flex:1 1 380px" id="ionside">
+      <table class="stats" id="i-table"></table>
+      <div class="why" id="i-why"></div>
+      <div id="i-quiz"></div>
+    </div>
+  </div>
+  <div class="note" id="i-note"></div>
+</section>
+
+<!-- ================================================================ rank -->
+<section class="mode" id="m-rank">
+  <div class="row">
+    <div class="card" style="flex:1 1 560px" id="rankcard">
+      <h2 id="r-q"></h2>
+      <div style="font-size:14px;color:var(--muted)">Tap them in order. Tap again to undo.</div>
+      <div class="rk" id="r-items"></div>
+      <div class="btns"><button id="r-check" class="primary" disabled>Check</button><button id="r-clear">Start again</button><button id="r-next">Next set</button></div>
+      <div class="why" id="r-fb" style="display:none"></div>
+      <div class="note" id="r-score"></div>
+    </div>
+    <div class="card" style="flex:1 1 380px">
+      <h2>Hints</h2>
+      <div style="font-size:14px;line-height:1.55">
+        <b>Across a period</b> (left → right): same shell, Z<sub>eff</sub> goes up, so atoms get <b>smaller</b>; ionization energy and electronegativity go <b>up</b>.<br>
+        <b>Down a group:</b> one more shell each time, so atoms get <b>bigger</b>; ionization energy and electronegativity go <b>down</b>.<br>
+        <b>Ions:</b> cations are smaller than their atoms, anions are bigger. In an isoelectronic series, more protons = smaller.<br>
+        <b>Exceptions in ionization energy:</b> group 13 is lower than group 2 (a p electron is easier to remove than an s electron), and group 16 is lower than group 15 (the first paired p electron is pushed out by repulsion).
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+// Z, symbol, name, period, group, radius (pm, calculated), IE1 (kJ/mol), EN (Pauling), EA (kJ/mol released, null = none), type
+const RAW = [
+ [1,"H","hydrogen",1,1,53,1312,2.1,73,"nm"],[2,"He","helium",1,18,31,2372,null,null,"ng"],
+ [3,"Li","lithium",2,1,167,520,1.0,60,"m"],[4,"Be","beryllium",2,2,112,900,1.5,null,"m"],[5,"B","boron",2,13,87,801,2.0,27,"ml"],[6,"C","carbon",2,14,67,1086,2.5,122,"nm"],
+ [7,"N","nitrogen",2,15,56,1402,3.0,0,"nm"],[8,"O","oxygen",2,16,48,1314,3.5,141,"nm"],[9,"F","fluorine",2,17,42,1681,4.0,328,"nm"],[10,"Ne","neon",2,18,38,2081,null,null,"ng"],
+ [11,"Na","sodium",3,1,190,496,0.9,53,"m"],[12,"Mg","magnesium",3,2,145,738,1.2,null,"m"],[13,"Al","aluminum",3,13,118,578,1.5,42,"m"],[14,"Si","silicon",3,14,111,787,1.8,134,"ml"],
+ [15,"P","phosphorus",3,15,98,1012,2.1,72,"nm"],[16,"S","sulfur",3,16,88,1000,2.5,200,"nm"],[17,"Cl","chlorine",3,17,79,1251,3.0,349,"nm"],[18,"Ar","argon",3,18,71,1521,null,null,"ng"],
+ [19,"K","potassium",4,1,243,419,0.8,48,"m"],[20,"Ca","calcium",4,2,194,590,1.0,2,"m"],
+ [21,"Sc","scandium",4,3,184,633,1.3,null,"t"],[22,"Ti","titanium",4,4,176,659,1.5,null,"t"],[23,"V","vanadium",4,5,171,651,1.6,null,"t"],[24,"Cr","chromium",4,6,166,653,1.6,null,"t"],
+ [25,"Mn","manganese",4,7,161,717,1.5,null,"t"],[26,"Fe","iron",4,8,156,763,1.8,null,"t"],[27,"Co","cobalt",4,9,152,760,1.8,null,"t"],[28,"Ni","nickel",4,10,149,737,1.8,null,"t"],
+ [29,"Cu","copper",4,11,145,746,1.9,null,"t"],[30,"Zn","zinc",4,12,142,906,1.6,null,"t"],
+ [31,"Ga","gallium",4,13,136,579,1.6,41,"m"],[32,"Ge","germanium",4,14,125,762,1.8,119,"ml"],[33,"As","arsenic",4,15,114,947,2.0,78,"ml"],[34,"Se","selenium",4,16,103,941,2.4,195,"nm"],
+ [35,"Br","bromine",4,17,94,1140,2.8,325,"nm"],[36,"Kr","krypton",4,18,88,1351,3.0,null,"ng"],
+ [37,"Rb","rubidium",5,1,265,403,0.8,47,"m"],[38,"Sr","strontium",5,2,219,550,1.0,5,"m"],
+ [39,"Y","yttrium",5,3,212,600,1.2,null,"t"],[40,"Zr","zirconium",5,4,206,640,1.4,null,"t"],[41,"Nb","niobium",5,5,198,652,1.6,null,"t"],[42,"Mo","molybdenum",5,6,190,684,1.8,null,"t"],
+ [43,"Tc","technetium",5,7,183,702,1.9,null,"t"],[44,"Ru","ruthenium",5,8,178,710,2.2,null,"t"],[45,"Rh","rhodium",5,9,173,720,2.2,null,"t"],[46,"Pd","palladium",5,10,169,804,2.2,null,"t"],
+ [47,"Ag","silver",5,11,165,731,1.9,null,"t"],[48,"Cd","cadmium",5,12,161,868,1.7,null,"t"],
+ [49,"In","indium",5,13,156,558,1.7,37,"m"],[50,"Sn","tin",5,14,145,709,1.8,107,"m"],[51,"Sb","antimony",5,15,133,834,1.9,101,"ml"],[52,"Te","tellurium",5,16,123,869,2.1,190,"ml"],
+ [53,"I","iodine",5,17,115,1008,2.5,295,"nm"],[54,"Xe","xenon",5,18,108,1170,2.6,null,"ng"],
+ [55,"Cs","cesium",6,1,298,376,0.7,46,"m"],[56,"Ba","barium",6,2,253,503,0.9,14,"m"],
+ [81,"Tl","thallium",6,13,156,589,1.8,31,"m"],[82,"Pb","lead",6,14,154,716,1.8,35,"m"],[83,"Bi","bismuth",6,15,143,703,1.9,91,"m"],[84,"Po","polonium",6,16,135,812,2.0,136,"m"],
+ [85,"At","astatine",6,17,127,899,2.2,233,"nm"],[86,"Rn","radon",6,18,120,1037,null,null,"ng"]
+];
+const E = {}, LIST = [];
+for (const r of RAW) { const e = {Z: r[0], s: r[1], name: r[2], p: r[3], g: r[4], rad: r[5], ie: r[6], en: r[7], ea: r[8], type: r[9]}; E[e.s] = e; LIST.push(e); }
+const MAIN = LIST.filter(e => e.type !== "t");
+const valence = e => e.g <= 2 ? e.g : e.g >= 13 ? (e.s === "He" ? 2 : e.g - 10) : null;
+const core = e => e.Z - valence(e);
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const PROPS = {
+  rad: {name: "Atomic radius", unit: "pm", get: e => e.rad, fmt: v => String(v), dir: ["decreases", "increases"], col: [[219, 234, 254], [30, 64, 175]]},
+  ie: {name: "First ionization energy", unit: "kJ/mol", get: e => e.ie, fmt: v => String(v), dir: ["increases", "decreases"], col: [[254, 243, 199], [180, 83, 9]]},
+  en: {name: "Electronegativity", unit: "", get: e => e.en, fmt: v => v.toFixed(1), dir: ["increases", "decreases"], col: [[220, 252, 231], [21, 128, 61]]},
+  ea: {name: "Electron affinity", unit: "kJ/mol", get: e => e.type === "t" ? undefined : e.ea, fmt: v => v === 0 ? "≈0" : String(v), dir: ["generally increases", "generally decreases"], col: [[243, 232, 255], [109, 40, 217]]},
+  met: {name: "Metallic character", unit: "", get: e => e.type, fmt: v => "", cat: true}
+};
+const S = {mode: "map", prop: "rad", sel: "Na", arrows: false, vals: true, wa: "Na", wb: "Cl", isub: "ion", ion: "Na", iso: "ne", sie: "Mg", myst: null};
+
+// ================================================================= trend map
+function colorFor(p, v) {
+  const P = PROPS[p];
+  if (P.cat) return {m: "#bfdbfe", ml: "#fde68a", nm: "#bbf7d0", ng: "#e9d5ff", t: "#bfdbfe"}[v];
+  if (v === null || v === undefined) return "#fff";
+  const vals = LIST.map(P.get).filter(x => x !== null && x !== undefined), lo = Math.min(...vals), hi = Math.max(...vals);
+  let f = (v - lo) / (hi - lo); if (p === "ie" || p === "ea") f = Math.sqrt(Math.max(0, f));
+  const c = P.col[0].map((a, i) => Math.round(a + f * (P.col[1][i] - a)));
+  return `rgb(${c})`;
+}
+function textCol(p, v) {
+  if (PROPS[p].cat || v === null || v === undefined) return "#111827";
+  const vals = LIST.map(PROPS[p].get).filter(x => x !== null && x !== undefined), f = (v - Math.min(...vals)) / (Math.max(...vals) - Math.min(...vals));
+  return (p === "ie" || p === "ea" ? Math.sqrt(Math.max(0, f)) : f) > 0.6 ? "#fff" : "#111827";
+}
+function drawTable() {
+  const P = PROPS[S.prop];
+  $("props").innerHTML = Object.entries(PROPS).map(([k, q]) => `<button data-p="${k}" class="${k === S.prop ? "on" : ""}">${q.name}</button>`).join("");
+  let h = "";
+  for (let per = 1; per <= 6; per++) for (let g = 1; g <= 18; g++) {
+    const e = LIST.find(x => x.p === per && x.g === g);
+    if (!e) {
+      if (per === 6 && g === 3) h += `<div class="cell gap" style="grid-column: span 10">57–80: lanthanides and transition metals (not shown)</div>`;
+      else if (!(per === 6 && g > 3 && g <= 12)) h += `<div class="cell empty"></div>`;
+      continue;
+    }
+    const v = P.get(e), shown = P.cat ? "" : v === null || v === undefined ? (S.prop === "en" || S.prop === "ea" ? (e.type === "t" ? "" : "none") : "") : P.fmt(v);
+    h += `<button class="cell${e.type === "t" ? " tm" : ""}${e.s === S.sel ? " sel" : ""}" data-s="${e.s}" style="background:${colorFor(S.prop, v)};color:${textCol(S.prop, v)}" aria-label="${e.name}"><span>${e.Z}</span><b>${e.s}</b>${S.vals && shown ? `<span class="v" style="color:inherit">${shown}</span>` : ""}</button>`;
+  }
+  $("ptable").innerHTML = h;
+  if (P.cat) $("legend").innerHTML = `<span style="background:#bfdbfe;padding:2px 6px;border-radius:3px;color:#111">metal</span><span style="background:#fde68a;padding:2px 6px;border-radius:3px;color:#111">metalloid</span><span style="background:#bbf7d0;padding:2px 6px;border-radius:3px;color:#111">nonmetal</span><span style="background:#e9d5ff;padding:2px 6px;border-radius:3px;color:#111">noble gas</span>`;
+  else { const vals = LIST.map(P.get).filter(x => x !== null && x !== undefined); $("legend").innerHTML = `<span>${P.fmt(Math.min(...vals))}</span><span class="grad" style="background:linear-gradient(90deg, rgb(${P.col[0]}), rgb(${P.col[1]}))"></span><span>${P.fmt(Math.max(...vals))} ${P.unit}</span>`; }
+  const A = {
+    rad: ["→ Across a period: <b>decreases</b> (Z<sub>eff</sub> rises, same shell)", "↓ Down a group: <b>increases</b> (more shells)"],
+    ie: ["→ Across a period: <b>increases</b> (higher Z<sub>eff</sub>, smaller atom)", "↓ Down a group: <b>decreases</b> (valence electron farther away)"],
+    en: ["→ Across a period: <b>increases</b>", "↓ Down a group: <b>decreases</b>", "Most electronegative: F (top right, noble gases aside)"],
+    ea: ["→ Across a period: generally <b>increases</b> (more energy released)", "↓ Down a group: generally <b>decreases</b>, but with many exceptions", "Halogens release the most; groups 2 and 18 form no stable anions"],
+    met: ["← Metallic character increases to the <b>left</b>", "↓ and <b>down</b> a group: metals lose electrons easily (low ionization energy)", "Metalloids form a staircase between the metals and nonmetals"]
+  }[S.prop];
+  $("arrows").innerHTML = A.map(t => `<span>${t}</span>`).join("");
+  $("arrows").style.display = S.arrows ? "" : "none";
+  $("b-arrows").textContent = S.arrows ? "Hide the trend arrows" : "Show the trend arrows";
+  $("b-vals").textContent = S.vals ? "Values on" : "Values off"; $("b-vals").classList.toggle("on", S.vals);
+  elInfo(); drawGraph();
+}
+$("props").onclick = ev => { const b = ev.target.closest("button"); if (!b) return; S.prop = b.dataset.p; drawTable(); };
+$("ptable").onclick = ev => { const b = ev.target.closest("button.cell"); if (!b) return; S.sel = b.dataset.s; drawTable(); };
+$("b-arrows").onclick = () => { S.arrows = !S.arrows; drawTable(); };
+$("b-vals").onclick = () => { S.vals = !S.vals; drawTable(); };
+const TYPE = {m: "metal", ml: "metalloid", nm: "nonmetal", ng: "noble gas", t: "transition metal"};
+function neighbors(e) {
+  const left = MAIN.find(x => x.p === e.p && x.g === (e.g === 13 ? 2 : e.g - 1)), up = MAIN.find(x => x.g === e.g && x.p === e.p - 1 && !(e.g === 18 && x.s === "He" && false));
+  return {left, up};
+}
+function elInfo() {
+  const e = E[S.sel];
+  $("el-info").innerHTML = `<tr><th colspan="2"><b style="font-size:17px;color:var(--ink)">${e.s}, ${e.name}</b> &nbsp; Z = ${e.Z}, period ${e.p}, group ${e.g} · ${TYPE[e.type]}</th></tr>
+    <tr><td>Atomic radius</td><td>${e.rad} pm</td></tr>
+    <tr><td>First ionization energy</td><td>${e.ie} kJ/mol</td></tr>
+    <tr><td>Electronegativity</td><td>${e.en === null ? "none" : e.en.toFixed(1)}</td></tr>
+    <tr><td>Electron affinity (energy released)</td><td>${e.type === "t" ? "not shown" : e.ea === null ? "none (no stable anion)" : e.ea === 0 ? "about 0 kJ/mol" : e.ea + " kJ/mol"}</td></tr>
+    ${valence(e) !== null ? `<tr><td>Valence electrons; Z<sub>eff</sub> ≈ ${e.Z} − ${core(e)}</td><td>${valence(e)}; +${valence(e)}</td></tr>` : ""}`;
+  $("el-why").innerHTML = mapWhy(e);
+}
+function mapWhy(e) {
+  const p = S.prop;
+  if (e.type === "t") return `${cap(e.name)} is a transition metal. Across the transition metals the new electrons go into an <b>inner</b> (n − 1)d subshell, so the outer electrons hardly change: radius and ionization energy change only a little.`;
+  const {left, up} = neighbors(e);
+  const out = [];
+  if (p === "ie") {
+    if ([5, 13, 31, 49, 81].includes(e.Z)) out.push(`<b>Exception:</b> ${e.name}'s ionization energy (${e.ie}) is <b>lower</b> than ${left.name}'s (${left.ie}). Its outermost electron is in a <b>p</b> orbital, which is higher in energy (and a little farther out) than the filled s orbital, so it is easier to remove.`);
+    else if ([8, 16, 34].includes(e.Z)) out.push(`<b>Exception:</b> ${e.name}'s ionization energy (${e.ie}) is <b>lower</b> than ${left.name}'s (${left.ie}). ${cap(e.name)} has 4 p electrons, so one p orbital holds a <b>pair</b>. Repulsion between the paired electrons makes one of them easier to remove.`);
+    else if (e.g === 18) out.push(`Noble gases have the highest ionization energy in each period: the highest Z<sub>eff</sub> (+8, or +2 for He) on the smallest atom in the period.`);
+    else if (e.g === 1) out.push(`Alkali metals have the lowest ionization energy in each period: a single valence electron, Z<sub>eff</sub> only +1, in a new, far-out shell.`);
+  }
+  if (p === "rad" && e.g === 1 && e.p > 1) out.push(`${cap(e.name)} starts a new shell (n = ${e.p}), so it is much bigger than ${MAIN.find(x => x.p === e.p - 1 && x.g === 18).name} just before it.`);
+  if (p === "ea" && (e.ea === null)) out.push(e.g === 18 ? "A noble gas has a full valence shell, so an added electron would have to start a new shell farther out: no stable anion forms." : `${cap(e.name)} has a full s subshell, so an added electron would have to go into a higher-energy p orbital: no stable anion forms.`);
+  if (p === "ea" && e.s === "N") out.push("Nitrogen's half-filled 2p subshell is extra stable, so adding an electron (and making a pair) releases almost no energy.");
+  if (p === "met") out.push(e.type === "m" ? `${cap(e.name)} is a metal: it loses electrons easily (low ionization energy).` : e.type === "ml" ? `${cap(e.name)} is a metalloid, with properties between metals and nonmetals.` : e.type === "ng" ? "Noble gases hardly react at all." : `${cap(e.name)} is a nonmetal: it tends to gain or share electrons (high ionization energy and electronegativity).`);
+  if (!out.length) {
+    const P = PROPS[p];
+    out.push(`Across period ${e.p}, ${P.name.toLowerCase()} ${P.dir[0]}; down group ${e.g}, it ${P.dir[1]}. Open <b>Why? The two tools</b> to compare ${e.name} with its neighbours.`);
+  }
+  return out.join("<br>");
+}
+// graph of the property against Z
+const GW = 420, GH = 230, gc = $("graph"), gg = gc.getContext("2d");
+function hiDPI(c, w, h) { const r = Math.min(2, window.devicePixelRatio || 1); c.width = w * r; c.height = h * r; c.getContext("2d").setTransform(r, 0, 0, r, 0, 0); }
+hiDPI(gc, GW, GH);
+const xPos = Z => Z <= 56 ? Z : Z - 24;
+let GPTS = [];
+function drawGraph() {
+  const g = gg, P = PROPS[S.prop], X0 = 48, X1 = 410, Y0 = 12, Y1 = 186; g.clearRect(0, 0, GW, GH);
+  if (P.cat) { $("g-title").textContent = "Metals, metalloids and nonmetals"; g.fillStyle = "#6b7280"; g.font = "13px Arial"; g.textAlign = "center"; g.fillText("(no graph for this property)", GW / 2, GH / 2); GPTS = []; return; }
+  $("g-title").textContent = `${P.name} vs atomic number`;
+  const pts = LIST.map(e => ({e, v: P.get(e)})).filter(o => o.v !== null && o.v !== undefined);
+  const vmax = Math.max(...pts.map(o => o.v)) * 1.08, X = Z => X0 + (xPos(Z) - 1) / 61 * (X1 - X0), Y = v => Y1 - Math.max(0, v) / vmax * (Y1 - Y0);
+  g.strokeStyle = "#e5e7eb"; g.lineWidth = 1; g.fillStyle = "#6b7280"; g.font = "11px Arial"; g.textAlign = "right";
+  const step = S.prop === "en" ? 1 : S.prop === "rad" ? 50 : 500;
+  for (let v = 0; v <= vmax; v += step) { g.beginPath(); g.moveTo(X0, Y(v)); g.lineTo(X1, Y(v)); g.stroke(); g.fillText(String(v), X0 - 4, Y(v) + 4); }
+  g.textAlign = "center"; for (const z of [2, 10, 18, 36, 54, 86]) { g.fillText(E[LIST.find(e => e.Z === z).s].s, X(z), Y1 + 13); }
+  g.strokeStyle = "#475569"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X0, Y0); g.lineTo(X0, Y1); g.lineTo(X1, Y1); g.stroke();
+  // break mark
+  const xb = (X(56) + X(81)) / 2; g.strokeStyle = "#475569"; g.beginPath(); g.moveTo(xb - 4, Y1 + 5); g.lineTo(xb, Y1 - 5); g.moveTo(xb, Y1 + 5); g.lineTo(xb + 4, Y1 - 5); g.stroke();
+  g.fillStyle = "#1f2937"; g.font = "bold 12px Arial"; g.fillText("Atomic number (noble gases labelled)", (X0 + X1) / 2, Y1 + 32);
+  g.save(); g.translate(13, (Y0 + Y1) / 2); g.rotate(-Math.PI / 2); g.fillText(P.unit ? `${P.name.split(" ").pop()} (${P.unit})` : P.name, 0, 0); g.restore();
+  g.strokeStyle = PROPS[S.prop].col ? `rgb(${P.col[1]})` : "#1d4ed8"; g.lineWidth = 1.5; g.beginPath();
+  let prev = null;
+  for (const o of pts) { const x = X(o.e.Z), y = Y(o.v); if (prev && o.e.Z - prev <= 1 || prev && prev === 56 && o.e.Z === 81 && false) g.lineTo(x, y); else g.moveTo(x, y); prev = o.e.Z; }
+  g.stroke();
+  GPTS = [];
+  for (const o of pts) {
+    const x = X(o.e.Z), y = Y(o.v), sel = o.e.s === S.sel;
+    g.fillStyle = o.e.type === "t" ? "#cbd5e1" : o.e.g === 1 ? "#dc2626" : o.e.g === 18 ? "#7c3aed" : `rgb(${P.col[1]})`;
+    g.beginPath(); g.arc(x, y, sel ? 6 : 3, 0, 6.283); g.fill();
+    if (sel) { g.strokeStyle = "#111827"; g.lineWidth = 2; g.stroke(); g.fillStyle = "#111827"; g.font = "bold 12px Arial"; g.fillText(o.e.s, x, y - 10); }
+    GPTS.push([x, y, o.e.s]);
+  }
+  g.font = "11px Arial"; g.textAlign = "left"; g.fillStyle = "#dc2626"; g.fillText("● group 1", X1 - 120, Y0 + 4); g.fillStyle = "#7c3aed"; g.fillText("● group 18", X1 - 60, Y0 + 4);
+}
+gc.addEventListener("click", ev => {
+  const r = gc.getBoundingClientRect(), x = (ev.clientX - r.left) * GW / r.width, y = (ev.clientY - r.top) * GH / r.height;
+  let best = null, bd = 14; for (const [px, py, s] of GPTS) { const d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = s; } }
+  if (best) { S.sel = best; drawTable(); }
+});
+
+// ================================================================= why: two tools
+const AC = $("atoms"), ag = AC.getContext("2d"); hiDPI(AC, 600, 330);
+const SHELLS = e => { // electrons per shell
+  const order = [[1, 2], [2, 2], [2, 6], [3, 2], [3, 6], [4, 2], [3, 10], [4, 6], [5, 2], [4, 10], [5, 6], [6, 2], [4, 14], [5, 10], [6, 6]];
+  const sh = [0, 0, 0, 0, 0, 0, 0]; let left = e.Z; for (const [n, c] of order) { const k = Math.min(left, c); sh[n] += k; left -= k; if (!left) break; }
+  return sh.slice(1, e.p + 1);
+};
+const WCOL = "#2563eb";
+function drawAtom(g, e, cx, cy, R, colr) {
+  const sh = SHELLS(e), n = sh.length;
+  g.fillStyle = "rgba(186,230,253,.25)"; g.beginPath(); g.arc(cx, cy, R, 0, 6.283); g.fill();
+  for (let k = 0; k < n; k++) {
+    const r = R * (k + 1) / n, outer = k === n - 1;
+    g.strokeStyle = outer ? colr : "#cbd5e1"; g.lineWidth = outer ? 2 : 1; g.setLineDash(outer ? [] : [3, 3]); g.beginPath(); g.arc(cx, cy, r, 0, 6.283); g.stroke(); g.setLineDash([]);
+    const m = sh[k];
+    for (let j = 0; j < m; j++) { const a = -Math.PI / 2 + j * 6.283 / m; g.fillStyle = outer ? colr : "#94a3b8"; g.beginPath(); g.arc(cx + r * Math.cos(a), cy + r * Math.sin(a), outer ? 4.5 : (m > 12 ? 1.8 : 2.6), 0, 6.283); g.fill(); }
+  }
+  const nr = Math.max(9, Math.min(16, R * 0.16)); g.fillStyle = "#dc2626"; g.beginPath(); g.arc(cx, cy, nr, 0, 6.283); g.fill();
+  g.fillStyle = "#fff"; g.font = `bold ${nr > 12 ? 11 : 9}px Arial`; g.textAlign = "center"; g.fillText("+" + e.Z, cx, cy + 4);
+}
+function drawWhy() {
+  const a = E[S.wa], b = E[S.wb], g = ag; g.clearRect(0, 0, 600, 330); $("w-a").value = S.wa; $("w-b").value = S.wb;
+  const sc = 118 / 298;
+  [[a, 150, "#2563eb"], [b, 450, "#ea580c"]].forEach(([e, cx, col]) => {
+    const R = Math.max(16, e.rad * sc);
+    drawAtom(g, e, cx, 160, R, col);
+    g.fillStyle = "#111827"; g.font = "bold 16px Arial"; g.textAlign = "center"; g.fillText(`${e.s} (${e.name})`, cx, 24);
+    g.font = "13px Arial"; g.fillStyle = "#334155";
+    g.fillText(`${e.Z} protons, ${core(e)} core e⁻, ${valence(e)} valence e⁻`, cx, 296);
+    g.fillStyle = col; g.font = "bold 13px Arial"; g.fillText(`Z_eff ≈ +${valence(e)}   ·   radius ${e.rad} pm`.replace("Z_eff", "Zeff"), cx, 316);
+  });
+  // table
+  const pull = e => valence(e) / Math.pow(e.rad, 2);
+  const row = (lab, f) => `<tr><td>${lab}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`;
+  $("w-table").innerHTML = `<tr><th></th><th style="color:#2563eb">${a.s}</th><th style="color:#ea580c">${b.s}</th></tr>` +
+    row("Z<sub>eff</sub> (protons − core e<sup>−</sup>)", e => "+" + valence(e)) + row("Valence shell n", e => e.p) + row("Atomic radius (pm)", e => e.rad) +
+    row("Pull on a valence e<sup>−</sup> (Z<sub>eff</sub>/r<sup>2</sup>, relative)", e => (pull(e) / Math.min(pull(a), pull(b))).toFixed(1) + "×") +
+    row("First ionization energy (kJ/mol)", e => e.ie) + row("Electronegativity", e => e.en === null ? "none" : e.en.toFixed(1));
+  $("w-why").innerHTML = compareWhy(a, b);
+}
+function compareWhy(a, b) {
+  if (a === b) return "Choose two different elements.";
+  const big = a.rad > b.rad ? a : b, small = big === a ? b : a;
+  let w = "";
+  if (a.p === b.p) {
+    const hi = valence(a) > valence(b) ? a : b, lo = hi === a ? b : a;
+    const exc = (lo.g === 2 && hi.g === 13) || (lo.g === 15 && hi.g === 16);
+    w = `<b>Same period (n = ${a.p}):</b> the valence electrons of both are in the same shell${core(a) === core(b) ? `, shielded by the same ${core(a)} core electrons` : ` (the extra ${Math.abs(core(a) - core(b))} core electrons of ${(core(a) > core(b) ? a : b).name} are ${a.p === 4 ? "3d" : a.p === 5 ? "4d" : "4f and 5d"} electrons, which cancel its extra protons)`}. ${cap(hi.name)} has the larger effective pull on that shell: Z<sub>eff</sub> +${valence(hi)} vs +${valence(lo)}. The stronger pull draws the electrons in, so <b>${hi.name} is smaller</b>${hi.g === 18 ? "" : `, holds its electrons more tightly (${exc ? "usually a " : ""}higher ionization energy) and attracts bonding electrons more strongly (higher electronegativity)`}.`;
+    if (lo.g === 2 && hi.g === 13) w += `<br><b>But</b> ${hi.name}'s ionization energy is lower than ${lo.name}'s: its outer electron is in a p orbital, which is higher in energy than the s orbital.`;
+    if (lo.g === 15 && hi.g === 16) w += `<br><b>But</b> ${hi.name}'s ionization energy is lower than ${lo.name}'s: its fourth p electron is paired, and the repulsion makes it easier to remove.`;
+  } else if (a.g === b.g) {
+    const top = a.p < b.p ? a : b, bot = top === a ? b : a;
+    w = `<b>Same group:</b> both have Z<sub>eff</sub> ≈ +${valence(a)}, so Tool 1 is a tie. Tool 2 decides: ${bot.name}'s valence electrons are in shell n = ${bot.p}, ${bot.p - top.p > 1 ? (bot.p - top.p) + " shells" : "one shell"} farther out than ${top.name}'s (n = ${top.p}). Farther away means a weaker Coulomb attraction, so <b>${bot.name} is bigger</b>, loses its outer electron more easily (lower ionization energy) and attracts bonding electrons less (lower electronegativity).`;
+  } else {
+    const ur = (a.p < b.p && valence(a) > valence(b)) ? a : (b.p < a.p && valence(b) > valence(a)) ? b : null;
+    if (ur) { const o = ur === a ? b : a; w = `<b>Both tools agree:</b> ${ur.name} has the higher Z<sub>eff</sub> (+${valence(ur)} vs +${valence(o)}) <b>and</b> its valence shell is closer (n = ${ur.p} vs ${o.p}). So ${ur.name} is smaller, with a higher ionization energy and electronegativity.`; }
+    else { const hz = valence(a) > valence(b) ? a : b, o = hz === a ? b : a; w = `<b>The tools disagree:</b> ${hz.name} has the higher Z<sub>eff</sub> (+${valence(hz)} vs +${valence(o)}), but its valence shell is farther out (n = ${hz.p} vs ${o.p}). You can't predict this pair from the trends alone; the data say ${big.name} is bigger (${big.rad} vs ${small.rad} pm).`; }
+  }
+  if (a.g === 18 || b.g === 18) w += `<br><span style="color:var(--muted)">Noble gases have no electronegativity value: they rarely form bonds.</span>`;
+  return w;
+}
+const MAINOPTS = MAIN.map(e => `<option value="${e.s}">${e.s}, ${e.name}</option>`).join("");
+$("w-a").innerHTML = MAINOPTS; $("w-b").innerHTML = MAINOPTS;
+$("w-a").onchange = () => { S.wa = $("w-a").value; drawWhy(); };
+$("w-b").onchange = () => { S.wb = $("w-b").value; drawWhy(); };
+const PAIRS = [["Na", "Cl"], ["Li", "Cs"], ["F", "I"], ["Mg", "Al"], ["N", "O"], ["Be", "B"], ["K", "Br"], ["O", "S"], ["Na", "K"], ["C", "Si"], ["Li", "F"], ["Ca", "Ba"], ["P", "S"], ["Al", "Ga"], ["Rb", "I"], ["S", "Cl"]];
+$("w-pick").onclick = () => { let p; do { p = PAIRS[Math.floor(Math.random() * PAIRS.length)]; } while (p[0] === S.wa && p[1] === S.wb); S.wa = p[0]; S.wb = p[1]; $("w-a").value = p[0]; $("w-b").value = p[1]; drawWhy(); };
+
+// ================================================================= ions and successive IE
+const IONS = {Li: ["Li+", 76, 1], Na: ["Na+", 102, 1], K: ["K+", 138, 1], Rb: ["Rb+", 152, 1], Mg: ["Mg2+", 72, 2], Ca: ["Ca2+", 100, 2], Sr: ["Sr2+", 118, 2], Al: ["Al3+", 54, 3],
+  N: ["N3−", 146, -3], O: ["O2−", 140, -2], S: ["S2−", 184, -2], F: ["F−", 133, -1], Cl: ["Cl−", 181, -1], Br: ["Br−", 196, -1], I: ["I−", 220, -1]};
+const ISO = {ne: {name: "10 electrons (like Ne)", list: [["N3−", 7, 146], ["O2−", 8, 140], ["F−", 9, 133], ["Na+", 11, 102], ["Mg2+", 12, 72], ["Al3+", 13, 54]]},
+  ar: {name: "18 electrons (like Ar)", list: [["S2−", 16, 184], ["Cl−", 17, 181], ["K+", 19, 138], ["Ca2+", 20, 100]]}};
+const SIE = {H: [1312], He: [2372, 5251], Li: [520, 7298, 11815], Be: [900, 1757, 14849, 21007], B: [801, 2427, 3660, 25026, 32827], C: [1086, 2353, 4621, 6223, 37831, 47277],
+  N: [1402, 2856, 4578, 7475, 9445, 53267, 64360], O: [1314, 3388, 5300, 7469, 10990, 13327, 71330, 84078], F: [1681, 3374, 6147, 8408, 11023, 15164, 17868, 92038, 106434],
+  Ne: [2081, 3952, 6122, 9371, 12177, 15238, 19999, 23069, 115379, 131432], Na: [496, 4562, 6910, 9543, 13354, 16613, 20117, 25496, 28932, 141362],
+  Mg: [738, 1451, 7733, 10543, 13630, 18020, 21711, 25661, 31653, 35458], Al: [578, 1817, 2745, 11577, 14842, 18379, 23326, 27465, 31853, 38473],
+  Si: [787, 1577, 3232, 4356, 16091, 19805, 23780, 29287, 33878, 38726], P: [1012, 1907, 2914, 4964, 6274, 21267, 25431, 29872, 35905, 40950],
+  S: [1000, 2252, 3357, 4556, 7004, 8496, 27107, 31719, 36621, 43177], Cl: [1251, 2298, 3822, 5159, 6540, 9362, 11018, 33604, 38600, 43961],
+  Ar: [1521, 2666, 3931, 5771, 7238, 8781, 11995, 13842, 40760, 46186], K: [419, 3052, 4420, 5877, 7976, 9649, 11343, 14944, 16963, 48610],
+  Ca: [590, 1145, 4912, 6491, 8153, 10496, 12270, 14206, 18191, 20385]};
+const IC = $("ionc"), ig = IC.getContext("2d"); hiDPI(IC, 600, 330);
+const sup = s => s.replace(/(\d?[+−])$/, "<sup>$1</sup>");
+const ionTxt = s => s.replace(/(\d?[+−])$/, m => m.replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]).replace("+", "⁺").replace("−", "⁻"));
+function drawIons() {
+  const g = ig; g.clearRect(0, 0, 600, 330);
+  for (const b of $("i-sub").children) b.classList.toggle("on", b.dataset.v === S.isub);
+  $("i-quiz").innerHTML = ""; $("i-extra").innerHTML = "";
+  if (S.isub === "ion") {
+    $("i-pick").innerHTML = Object.keys(IONS).map(k => `<button data-v="${k}" class="${k === S.ion ? "on" : ""}">${k} → ${sup(IONS[k][0])}</button>`).join("");
+    const e = E[S.ion], [is, ir, q] = IONS[S.ion], sc = 105 / 265, ra = e.rad * sc, ri = ir * sc;   // Rb (265 pm) is the largest: every circle fits beside the middle label
+    const ne = e.Z - q;
+    for (const [cx, r, lab, sub, col] of [[140, ra, e.s + " atom", `${e.Z} p⁺, ${e.Z} e⁻ · ${e.rad} pm`, "#2563eb"], [460, ri, ionTxt(is) + " ion", `${e.Z} p⁺, ${ne} e⁻ · ${ir} pm`, q > 0 ? "#dc2626" : "#16a34a"]]) {
+      g.fillStyle = col + "33"; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(cx, 165, r, 0, 6.283); g.fill(); g.stroke();
+      g.fillStyle = "#111827"; g.font = "bold 16px Arial"; g.textAlign = "center"; g.fillText(lab, cx, 26); g.font = "13px Arial"; g.fillStyle = "#334155"; g.fillText(sub, cx, 312);
+    }
+    g.fillStyle = "#475569"; g.font = "bold 20px Arial"; g.fillText(q > 0 ? `− ${q} e⁻ →` : `+ ${-q} e⁻ →`, 300, 170);
+    $("i-table").innerHTML = `<tr><th></th><th>Atom</th><th>Ion</th></tr><tr><td>Protons</td><td>${e.Z}</td><td>${e.Z}</td></tr><tr><td>Electrons</td><td>${e.Z}</td><td>${ne}</td></tr><tr><td>Radius (pm)</td><td>${e.rad}</td><td>${ir}</td></tr>`;
+    $("i-why").innerHTML = q > 0
+      ? `<b>Cations are smaller than their atoms.</b> ${cap(e.name)} loses its ${q === 1 ? "single valence electron" : q + " valence electrons"}, which empties the whole n = ${e.p} shell. The ion's outer electrons are now in shell n = ${e.p - 1}, much closer to the nucleus. Also the same ${e.Z} protons now pull on fewer electrons, so each is held more tightly.`
+      : `<b>Anions are bigger than their atoms.</b> ${cap(e.name)} gains ${-q} electron${q < -1 ? "s" : ""} in the same shell (n = ${e.p}). The protons stay at ${e.Z}, but there are more electrons repelling each other, and the pull per electron is weaker, so the electron cloud spreads out.`;
+    $("i-note").innerHTML = "Atom sizes are calculated radii; ion sizes are measured in crystals (Shannon radii, 6 neighbours; N<sup>3−</sup> has 4). The two are measured differently, so look at the direction of the change more than the exact numbers.";
+  } else if (S.isub === "iso") {
+    $("i-pick").innerHTML = Object.entries(ISO).map(([k, v]) => `<button data-v="${k}" class="${k === S.iso ? "on" : ""}">${v.name}</button>`).join("");
+    const L = ISO[S.iso].list, sc = 110 / 220, w = 600 / L.length;
+    L.forEach(([s, z, r], i) => {
+      const cx = w * (i + 0.5), R = r * sc, col = s.includes("+") ? "#dc2626" : "#16a34a";
+      g.fillStyle = col + "33"; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(cx, 160, R, 0, 6.283); g.fill(); g.stroke();
+      g.fillStyle = "#111827"; g.font = "bold 16px Arial"; g.textAlign = "center"; g.fillText(ionTxt(s), cx, 30);
+      g.font = "12px Arial"; g.fillStyle = "#334155"; g.fillText(`${z} p⁺`, cx, 296); g.fillText(`${r} pm`, cx, 314);
+    });
+    const ne = S.iso === "ne" ? 10 : 18;
+    $("i-table").innerHTML = `<tr><th>Ion</th><th>Protons</th><th>Electrons</th><th>Radius (pm)</th></tr>` + L.map(([s, z, r]) => `<tr><td>${sup(s)}</td><td>${z}</td><td>${ne}</td><td>${r}</td></tr>`).join("");
+    $("i-why").innerHTML = `These ions are <b>isoelectronic</b>: they all have ${ne} electrons arranged the same way (${S.iso === "ne" ? "1s<sup>2</sup> 2s<sup>2</sup> 2p<sup>6</sup>" : "[Ne] 3s<sup>2</sup> 3p<sup>6</sup>"}). The only difference is the number of protons. <b>More protons pull the same electrons in tighter</b>, so the size drops steadily from ${sup(L[0][0])} (${L[0][1]} protons) to ${sup(L[L.length - 1][0])} (${L[L.length - 1][1]} protons).`;
+    $("i-note").innerHTML = "Shannon ionic radii (6 neighbours; N<sup>3−</sup> has 4).";
+  } else {
+    const keys = Object.keys(SIE).filter(k => k !== "H");
+    $("i-pick").innerHTML = `<select id="i-sel">${keys.map(k => `<option value="${k}">${k}, ${E[k].name}</option>`).join("")}</select>`;
+    $("i-sel").value = S.myst ? "" : S.sie; $("i-sel").disabled = !!S.myst;
+    $("i-sel").onchange = () => { S.sie = $("i-sel").value; drawIons(); };
+    $("i-extra").innerHTML = `<button id="i-myst" class="${S.myst ? "on" : ""}">${S.myst ? "Show a known element" : "🔍 Mystery element"}</button>`;
+    $("i-myst").onclick = () => { if (S.myst) { S.myst = null; } else { const pool = keys.filter(k => k !== "He"); S.myst = pool[Math.floor(Math.random() * pool.length)]; } drawIons(); };
+    const k = S.myst || S.sie, d = SIE[k], e = E[k], v = valence(e), n = d.length;
+    const X0 = 60, X1 = 585, Y0 = 20, Y1 = 280, lmax = Math.log10(200000), lmin = Math.log10(200);
+    const Y = val => Y1 - (Math.log10(val) - lmin) / (lmax - lmin) * (Y1 - Y0), bw = (X1 - X0) / 10;
+    g.strokeStyle = "#e5e7eb"; g.fillStyle = "#6b7280"; g.font = "11px Arial"; g.textAlign = "right";
+    for (const t of [500, 1000, 2000, 5000, 10000, 20000, 50000, 100000]) { g.beginPath(); g.moveTo(X0, Y(t)); g.lineTo(X1, Y(t)); g.stroke(); g.fillText(t.toLocaleString("en-US"), X0 - 4, Y(t) + 4); }
+    d.forEach((val, i) => {
+      const x = X0 + i * bw + 6, jump = !S.myst && i === v;
+      g.fillStyle = S.myst ? "#64748b" : i < v ? "#2563eb" : "#94a3b8";
+      g.fillRect(x, Y(val), bw - 12, Y1 - Y(val));
+      g.fillStyle = "#111827"; g.textAlign = "center"; g.font = "11px Arial"; g.fillText(val.toLocaleString("en-US"), x + (bw - 12) / 2, Y(val) - 4);
+      g.fillStyle = "#475569"; g.fillText(["1st", "2nd", "3rd"][i] || (i + 1) + "th", x + (bw - 12) / 2, Y1 + 14);
+      if (jump) { g.strokeStyle = "#dc2626"; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x - 6, Y0); g.lineTo(x - 6, Y1); g.stroke(); g.setLineDash([]); g.fillStyle = "#dc2626"; g.font = "bold 12px Arial"; g.fillText("big jump", x - 6, Y0 + 2); }
+    });
+    g.strokeStyle = "#475569"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X0, Y0); g.lineTo(X0, Y1); g.lineTo(X1, Y1); g.stroke();
+    g.fillStyle = "#1f2937"; g.font = "bold 12px Arial"; g.textAlign = "center"; g.fillText(`Ionization energies of ${S.myst ? "the mystery element" : e.name} (kJ/mol, log scale)${n < e.Z ? `: first ${n} of ${e.Z}` : ""}`, (X0 + X1) / 2, Y1 + 34);
+    $("i-table").innerHTML = `<tr><th>Removing electron</th><th>Energy (kJ/mol)</th><th>× previous</th></tr>` + d.map((val, i) => `<tr${!S.myst && i === v ? ' style="background:#fee2e2"' : ""}><td>${i + 1}</td><td>${val.toLocaleString("en-US")}</td><td>${i ? (val / d[i - 1]).toFixed(1) + "×" : ""}</td></tr>`).join("");
+    if (S.myst) {
+      $("i-why").innerHTML = "Find the biggest jump between one ionization energy and the next. The electrons before the jump are the <b>valence electrons</b>. Which group is the element in?";
+      const groups = [1, 2, 13, 14, 15, 16, 17, 18];
+      $("i-quiz").innerHTML = `<div class="btns" style="margin-top:8px">${groups.map(gp => `<button data-g="${gp}">Group ${gp}</button>`).join("")}</div><div id="i-qfb" style="margin-top:8px;font-size:14px;line-height:1.5"></div>`;
+      $("i-quiz").querySelector(".btns").onclick = ev => {
+        const b = ev.target.closest("button"); if (!b) return; const ok = +b.dataset.g === e.g;
+        $("i-qfb").innerHTML = ok ? `<span class="ok"><b>✓ Right.</b></span> The jump comes after electron ${v}, so it has ${v} valence electron${v > 1 ? "s" : ""}: group ${e.g}. It is <b>${e.name}</b>. Press <b>🔍 Mystery element</b> twice for another.` : `<span class="bad"><b>✗ Not quite.</b></span> Look for the ratio (× previous) that is much bigger than the others.`;
+      };
+    } else {
+      $("i-why").innerHTML = v === n ? `${cap(e.name)} has ${n} electrons, all of them in the first shell; the second one is harder to remove because it is pulled by the same nucleus with nothing to share the pull.` :
+        `Each electron is harder to remove than the last (the ion left behind is more positive). After the <b>${v}${v === 1 ? "st" : v === 2 ? "nd" : v === 3 ? "rd" : "th"}</b> electron the energy jumps by about ${(d[v] / d[v - 1]).toFixed(0)}×: the next electron comes from the <b>core</b>, a full shell much closer to the nucleus that feels a much larger Z<sub>eff</sub>. So ${e.name} has <b>${v} valence electron${v > 1 ? "s" : ""}</b> (group ${e.g}) and forms ${E[k].g <= 2 || k === "Al" ? `the ion ${ionTxt(k + (v > 1 ? v : "") + "+")}` : "bonds using those valence electrons"}.`;
+    }
+    $("i-note").innerHTML = "Successive ionization energies from the NIST database, rounded to kJ/mol. Only the first 10 are shown.";
+  }
+}
+$("i-sub").onclick = ev => { const b = ev.target.closest("button"); if (!b) return; S.isub = b.dataset.v; drawIons(); };
+$("i-pick").onclick = ev => { const b = ev.target.closest("button"); if (!b) return; if (S.isub === "ion") S.ion = b.dataset.v; else if (S.isub === "iso") S.iso = b.dataset.v; drawIons(); };
+
+// ================================================================= rank
+const RK = {set: null, order: [], done: false, right: 0, tot: 0};
+const RPROP = {rad: ["atomic radius", "largest", "smallest", e => e.rad, 8], ie: ["first ionization energy", "highest", "lowest", e => e.ie, 40], en: ["electronegativity", "highest", "lowest", e => e.en, 0.2], ion: ["radius", "largest", "smallest", null, 5]};
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+function shuffle(a) { return a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]); }
+function newRank() {
+  for (let tries = 0; tries < 500; tries++) {
+    const prop = pick(["rad", "rad", "ie", "ie", "en", "ion"]);
+    let items;
+    if (prop === "ion") {
+      const kind = Math.random() < 0.5 ? "iso" : "pair";
+      if (kind === "iso") { const L = ISO[pick(["ne", "ar"])].list; items = shuffle(L).slice(0, 3 + (Math.random() < 0.4 ? 1 : 0)).map(([s, z, r]) => ({lab: s, v: r, z, kind: "iso"})); }
+      else { const k = pick(Object.keys(IONS)); const e = E[k], [s, r] = IONS[k]; const other = pick(Object.keys(IONS).filter(x => x !== k && E[x].g === e.g)); if (!other) continue; items = [{lab: k, v: e.rad, kind: "atom", e}, {lab: s, v: r, kind: "ion", e}, {lab: IONS[other][0], v: IONS[other][1], kind: "ion", e: E[other]}]; }
+    } else {
+      const pool = MAIN.filter(e => RPROP[prop][3](e) !== null && e.s !== "H" && !(prop === "rad" && e.g === 18));
+      const how = pick(["period", "group", "mix"]);
+      let els;
+      if (how === "period") { const p = pick([2, 3, 4, 5]); els = shuffle(pool.filter(e => e.p === p)).slice(0, pick([3, 4])); }
+      else if (how === "group") { const gp = pick([1, 2, 13, 14, 15, 16, 17]); els = shuffle(pool.filter(e => e.g === gp)).slice(0, pick([3, 4])); }
+      else els = shuffle(pool).slice(0, 3);
+      items = els.map(e => ({lab: e.s, v: RPROP[prop][3](e), e, kind: "el"}));
+    }
+    if (items.length < 3) continue;
+    const vs = items.map(i => i.v).sort((a, b) => b - a);
+    if (vs.some((v, i) => i && vs[i - 1] - v < RPROP[prop][4])) continue;
+    RK.set = {prop, items}; RK.order = []; RK.done = false;
+    const P = RPROP[prop];
+    $("r-q").innerHTML = `Put these in order of <b>${P[0]}</b>, ${P[1]} first.`;
+    renderRank(); $("r-fb").style.display = "none"; return;
+  }
+}
+function renderRank() {
+  $("r-items").innerHTML = RK.set.items.map((it, i) => { const k = RK.order.indexOf(i); return `<button data-i="${i}" class="${k >= 0 ? "done" : ""}">${k >= 0 ? `<span class="no">${k + 1}</span>` : ""}${sup(it.lab)}</button>`; }).join("");
+  $("r-check").disabled = RK.order.length !== RK.set.items.length || RK.done;
+}
+$("r-items").onclick = ev => {
+  const b = ev.target.closest("button"); if (!b || RK.done) return; const i = +b.dataset.i, k = RK.order.indexOf(i);
+  if (k >= 0) RK.order.splice(k, 1); else RK.order.push(i); renderRank();
+};
+$("r-clear").onclick = () => { if (RK.done) return; RK.order = []; renderRank(); };
+$("r-next").onclick = newRank;
+$("r-check").onclick = () => {
+  const set = RK.set, right = set.items.map((it, i) => i).sort((a, b) => set.items[b].v - set.items[a].v), ok = right.every((v, i) => v === RK.order[i]);
+  RK.done = true; RK.tot++; if (ok) RK.right++;
+  const P = RPROP[set.prop], unit = set.prop === "en" ? "" : set.prop === "ie" ? " kJ/mol" : " pm";
+  let w = `<div class="${ok ? "ok" : "bad"}"><b>${ok ? "✓ Right." : "✗ Not quite."}</b></div>Correct order: ` + right.map(i => `<b>${sup(set.items[i].lab)}</b> (${set.prop === "en" ? set.items[i].v.toFixed(1) : set.items[i].v}${unit})`).join(" &gt; ") + ".<br>";
+  w += rankWhy(set, right);
+  $("r-fb").style.display = ""; $("r-fb").innerHTML = w; renderRank();
+  $("r-score").textContent = `Score: ${RK.right} of ${RK.tot}`;
+};
+function rankWhy(set, right) {
+  const it = right.map(i => set.items[i]);
+  if (set.prop === "ion") {
+    if (it.every(x => x.kind === "iso")) return "Isoelectronic: same number of electrons, so the one with the <b>most protons is smallest</b>.";
+    return "A cation is smaller than its atom (it loses its outer shell); an anion is bigger than its atom (more electron repulsion). Down a group, ions of the same charge get bigger.";
+  }
+  const els = it.map(x => x.e), sameP = els.every(e => e.p === els[0].p), sameG = els.every(e => e.g === els[0].g);
+  let w = sameP ? `All are in period ${els[0].p}: same valence shell, so <b>Z<sub>eff</sub></b> decides. ` : sameG ? `All are in group ${els[0].g}: same Z<sub>eff</sub>, so <b>the number of shells</b> decides. ` : "Use both tools: Z<sub>eff</sub> (across) and the number of shells (down). ";
+  if (set.prop === "ie") {
+    for (let i = 0; i < els.length; i++) for (let j = 0; j < els.length; j++) {
+      const a = els[i], b = els[j];
+      if (a.p === b.p && a.g === 2 && b.g === 13) w += `${b.s} is below ${a.s} even though it is to the right: its outer electron is a p electron, easier to remove. `;
+      if (a.p === b.p && a.g === 15 && b.g === 16) w += `${b.s} is below ${a.s} even though it is to the right: its paired p electron is pushed out by repulsion. `;
+    }
+  }
+  return w;
+}
+
+// ================================================================= tabs
+function setMode(m) {
+  S.mode = m;
+  for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m ? "true" : "false");
+  for (const s of document.querySelectorAll(".mode")) s.classList.toggle("active", s.id === "m-" + m);
+  if (m === "map") drawTable(); else if (m === "why") drawWhy(); else if (m === "ions") drawIons(); else if (!RK.set) newRank();
+  if (tour.els && tour.mode !== m) tourEnd(false);
+  if (tour.auto && !tourSeen(m)) setTimeout(() => tourStart(m), 500);
+}
+for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.onclick = () => setMode(b.dataset.mode);
+
+// ================================================================= tours
+const TOURS = {
+  map: [
+    ["#mapcard", "Choose a property. Each element is colored by its value: darker means larger. Turn on the trend arrows to see the pattern."],
+    ["#elcard", "Tap an element for all its values and an explanation. The graph shows the same property against atomic number: look for the repeating sawtooth."]
+  ],
+  why: [
+    ["#whycard", "Choose two elements. Each atom is drawn with its shells, core electrons (grey) and valence electrons (colored), at its real relative size."],
+    ["#toolcard", "Every trend comes from two tools: the effective nuclear charge and the distance of the valence shell. The explanation tells you which one decides."]
+  ],
+  ions: [
+    ["#i-sub", "Three views: an atom and its ion, a series of ions with the same number of electrons, and successive ionization energies."],
+    ["#ioncard", "Pick an example. In the ionization energy view, try the mystery element: find its group from the big jump."]
+  ],
+  rank: [
+    ["#rankcard", "Tap the items in order, then Check. The answer explains which tool decides."]
+  ]
+};
+const tour = {mode: null, i: 0, els: null, auto: true};
+const seenKey = m => "chemsim-trends-tour-" + m;
+function tourSeen(m) { try { return localStorage.getItem(seenKey(m)) === "1"; } catch (e) { return false; } }
+function tourMark(m) { try { localStorage.setItem(seenKey(m), "1"); } catch (e) { /* private mode */ } }
+function tourStart(m) {
+  tourEnd(false); if (!TOURS[m]) return;
+  tour.mode = m; tour.i = 0;
+  const block = document.createElement("div"); block.className = "tour-block";
+  const hole = document.createElement("div"); hole.className = "tour-hole";
+  const card = document.createElement("div"); card.className = "tour-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-live", "polite");
+  document.body.append(block, hole, card);
+  tour.els = {block, hole, card};
+  card.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.t === "next") { if (tour.i < TOURS[m].length - 1) { tour.i++; tourShow(true); } else tourEnd(true); }
+    if (b.dataset.t === "back" && tour.i > 0) { tour.i--; tourShow(true); }
+    if (b.dataset.t === "skip") tourEnd(true);
+  });
+  tourShow(true);
+}
+function tourShow(scroll) {
+  if (!tour.els) return;
+  const steps = TOURS[tour.mode], [sel, text] = steps[tour.i], n = steps.length;
+  const {block, hole, card} = tour.els, de = document.documentElement;
+  block.style.width = de.scrollWidth + "px"; block.style.height = de.scrollHeight + "px";
+  const r = document.querySelector(sel).getBoundingClientRect(), sx = window.scrollX, sy = window.scrollY, pad = 6;
+  const hx = r.left + sx - pad, hy = r.top + sy - pad, hw = r.width + 2 * pad, hh = r.height + 2 * pad;
+  Object.assign(hole.style, {left: hx + "px", top: hy + "px", width: hw + "px", height: hh + "px"});
+  const names = {map: "Trend map", why: "Why? The two tools", ions: "Ions and ionization energies", rank: "Rank them"};
+  card.innerHTML = `<div class="tstep">${names[tour.mode]} · ${tour.i + 1} of ${n}</div><div>${text}</div>
+    <div class="tbtns"><button class="skip" data-t="skip">Skip tour</button>${tour.i ? '<button data-t="back">Back</button>' : ""}
+    <button class="primary" data-t="next">${tour.i < n - 1 ? "Next" : "Got it"}</button></div>`;
+  const cw = card.offsetWidth, ch = card.offsetHeight, docH = de.scrollHeight;
+  let cy = hy + hh + 12;
+  if (cy + ch > docH - 8 && hy - ch - 12 > 0) cy = hy - ch - 12;
+  const cx = Math.max(16 + sx, Math.min(hx, sx + de.clientWidth - cw - 16));
+  Object.assign(card.style, {left: cx + "px", top: cy + "px"});
+  if (scroll) {
+    const top = Math.min(hy, cy), hgt = Math.max(hy + hh, cy + ch) - top;
+    let f = document.getElementById("tour-focus");
+    if (!f) { f = document.createElement("div"); f.id = "tour-focus"; f.style.cssText = "position:absolute;left:0;width:1px;pointer-events:none"; document.body.appendChild(f); }
+    f.style.top = top + "px"; f.style.height = hgt + "px";
+    f.scrollIntoView({block: hgt < window.innerHeight * 0.9 ? "center" : "start", behavior: "smooth"});
+    card.querySelector('[data-t="next"]').focus({preventScroll: true});
+  }
+}
+function tourEnd(markSeen) {
+  if (!tour.els) return;
+  if (markSeen) tourMark(tour.mode);
+  for (const e of Object.values(tour.els)) e.remove();
+  tour.els = null; tour.mode = null;
+}
+window.addEventListener("resize", () => tourShow(false));
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && tour.els) tourEnd(true); });
+
+(function init() {
+  const q = new URLSearchParams(location.search);
+  if (q.get("title") === "0") $("title").style.display = "none";
+  if (q.get("tour") === "0") tour.auto = false;
+  if (PROPS[q.get("prop")]) S.prop = q.get("prop");
+  const a = q.get("a"), b = q.get("b"); if (E[a] && E[a].type !== "t") S.wa = a; if (E[b] && E[b].type !== "t") S.wb = b;
+  $("w-a").value = S.wa; $("w-b").value = S.wb;
+  $("tour-btn").onclick = () => tourStart(S.mode);
+  setMode(["why", "ions", "rank"].includes(q.get("mode")) ? q.get("mode") : "map");
+})();
+(function () {
+  if (window.parent === window) return;
+  const send = () => window.parent.postMessage({chemsim: "height", h: document.documentElement.scrollHeight}, "*");
+  new ResizeObserver(send).observe(document.body); window.addEventListener("load", send);
+})();
+</script>
+<script>
+// Full-screen view (opened from Moodle with ?back=...): show a bar that leads back to the course page.
+(function () {
+  if (window.parent !== window) return;
+  var b = new URLSearchParams(location.search).get("back"), u;
+  if (!b) return;
+  try { u = new URL(b, location.href); } catch (e) { return; }
+  if (u.origin !== location.origin) return;   // only ever lead back into this site
+  var bar = document.createElement("div");
+  bar.setAttribute("style", "position:sticky;top:0;z-index:50;background:#1e293b;margin:-12px -16px 12px;padding:8px 16px;display:flex;align-items:center;gap:12px");
+  var a = document.createElement("a");
+  a.href = u.href; a.textContent = "\u2190 Back to Moodle";
+  a.setAttribute("style", "color:#fff;font:bold 15px Arial,sans-serif;text-decoration:none;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#334155");
+  bar.appendChild(a);
+  document.body.insertBefore(bar, document.body.firstChild);
+})();
+</script>
+</body>
+</html>

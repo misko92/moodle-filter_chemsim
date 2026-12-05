@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thomson's Cathode Ray Tube</title>
+<style>
+:root { --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --card: #f8fafc; --accent: #1d4ed8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); font-family: Arial, Helvetica, sans-serif; font-size: 15px; }
+body { padding: 12px 16px 24px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 6px; }
+h2 { font-size: 15px; margin: 0 0 4px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 10px; align-items: flex-end; }
+.tabs button[data-mode] { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 12px; color: var(--muted); font-weight: bold; margin-bottom: -2px; min-height: 0; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+canvas { display: block; width: 100%; height: auto; touch-action: none; }
+button { font: inherit; font-size: 14px; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; min-height: 40px; }
+button:hover { background: #f1f5f9; }
+button.on, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+select, input[type=text] { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1px solid #cbd5e1; min-height: 40px; background: #fff; }
+input[type=text] { width: 6em; }
+input[type=range] { flex: 1 1 150px; min-width: 150px; height: 32px; }
+.ctl { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; margin-top: 10px; }
+.ctl > b { font-size: 13px; color: var(--muted); font-weight: normal; text-align: right; }
+.ctl > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.val { min-width: 9em; font-size: 14px; }
+table.stats { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 4px; }
+table.stats td, table.stats th { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+table.stats td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.why { font-size: 14px; line-height: 1.5; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
+.note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+.ok { color: #047857; } .bad { color: #b91c1c; }
+.mode { display: none; } .mode.active { display: block; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.choices button.picked { background: #dbeafe; border-color: var(--accent); color: var(--accent); font-weight: bold; }
+.choices button.right { background: #d1fae5; border-color: #047857; color: #065f46; }
+.choices button.wrong { background: #fee2e2; border-color: #b91c1c; color: #991b1b; }
+.scen { font-size: 15px; line-height: 1.5; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+ol.steps { margin: 6px 0 0; padding-left: 20px; line-height: 1.55; font-size: 14px; }
+ol.steps li { margin-bottom: 6px; }
+.formula { font-size: 15px; text-align: center; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; }
+.tourbtn { margin-left: auto; align-self: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); background: #fff; font-weight: bold; font-size: 17px; }
+.tour-block { position: absolute; left: 0; top: 0; z-index: 900; }
+.tour-hole { position: absolute; z-index: 901; border: 3px solid #facc15; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(15, 23, 42, .55); pointer-events: none; transition: all .25s ease; }
+.tour-card { position: absolute; z-index: 902; width: 340px; max-width: calc(100vw - 32px); background: #fff; border-radius: 12px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: 15px; line-height: 1.45; }
+.tour-card .tstep { font-size: 12px; color: var(--muted); font-weight: bold; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
+.tour-card .tbtns { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.tour-card .tbtns .skip { margin-right: auto; border: none; background: none; color: var(--muted); padding: 8px 4px; text-decoration: underline; }
+</style>
+</head>
+<body>
+<h1 id="title">Thomson's Cathode Ray Tube</h1>
+<nav class="tabs" id="tabs">
+  <button data-mode="explore">Explore</button>
+  <button data-mode="predict">Predict</button>
+  <button data-mode="measure">Measure e/m</button>
+  <button id="tour-btn" class="tourbtn" aria-label="Show how this page works" title="How this page works">?</button>
+</nav>
+
+<div class="row">
+  <div class="card" style="flex:1 1 560px" id="tubecard">
+    <canvas id="tube" width="560" height="330" aria-label="A cathode ray tube: a beam leaves the cathode, passes between two charged plates and a magnetic field, and makes a glowing spot on the screen"></canvas>
+    <div class="ctl" id="ctl">
+      <b>Power</b>
+      <div><button id="b-beam" class="primary">⚡ Switch the beam on</button></div>
+      <b class="ex">Beam</b>
+      <div class="ex"><select id="part"><option value="e">Cathode rays (electrons)</option><option value="p">Hydrogen ions, H+ (same speed)</option></select></div>
+      <b class="ex">Cathode metal</b>
+      <div class="ex"><select id="cath"></select></div>
+      <b class="ex">Gas left in tube</b>
+      <div class="ex"><select id="gas"></select></div>
+      <b>Gun voltage</b>
+      <div id="gun-row"><input type="range" id="gun" min="500" max="3000" step="50" value="1000" aria-label="Accelerating voltage of the electron gun"><span class="val" id="gun-v"></span></div>
+      <b>Plate voltage</b>
+      <div><input type="range" id="vp" min="-300" max="300" step="10" value="0" aria-label="Voltage of the top plate relative to the bottom plate"><span class="val" id="vp-v"></span><button id="vp-0">Off</button></div>
+      <b>Magnetic field</b>
+      <div><input type="range" id="bf" min="-1" max="1" step="0.001" value="0" aria-label="Magnetic field strength"><span class="val" id="bf-v"></span><button id="bf-0">Off</button></div>
+    </div>
+    <section class="mode" id="m-predict">
+      <div id="p-box" style="margin-top:10px">
+        <div class="scen" id="p-scen"></div>
+        <h2>Which way does the spot move from the centre?</h2>
+        <div class="choices" id="p-d"></div>
+        <h2>How far, compared with before?</h2>
+        <div class="choices" id="p-a"></div>
+        <div><button id="p-start" class="primary">⚡ Switch the beam on</button> <button id="p-go" class="primary" disabled>Make the change</button> <button id="p-next">Next situation</button></div>
+        <div class="why" id="p-fb" style="display:none"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="card" style="flex:1 1 380px" id="side">
+    <table class="stats" id="readout"></table>
+    <div class="why" id="why"></div>
+    <section class="mode" id="m-measure">
+      <h2 style="margin-top:12px">Measure e/m like Thomson (1897)</h2>
+      <p style="margin:4px 0 0;line-height:1.5;font-size:14px">The gun voltage is hidden, so you don't know how fast the electrons go.</p>
+      <ol class="steps">
+        <li>Set a plate voltage (try 100 V). Then adjust the <b>magnetic field</b> until the spot is back in the centre (0.00 cm). The electric and magnetic forces now cancel: eE = evB, so <b>v = E / B</b>.</li>
+        <li>Turn the magnetic field <b>Off</b> and read how far the spot moves, y.</li>
+        <li>Thomson's formula:</li>
+      </ol>
+      <div class="formula">e/m = y v<sup>2</sup> / ( E L (L/2 + D) )</div>
+      <div class="note" style="margin-top:0">Plates: length L = 5.0 cm = 0.050 m, gap d = 2.0 cm. Plates to screen: D = 15.0 cm = 0.150 m. E = plate voltage / d. Use metres, teslas and V/m.</div>
+      <div class="ctl" id="answer">
+        <b>Speed v</b>
+        <div><input type="text" id="q-v" inputmode="decimal" placeholder="e.g. 2.15"><span>× 10<sup>7</sup> m/s</span></div>
+        <b>e/m</b>
+        <div><input type="text" id="q-em" inputmode="decimal" placeholder="e.g. 1.50"><span>× 10<sup>11</sup> C/kg</span></div>
+        <b></b>
+        <div><button id="b-check" class="primary">Check</button><button id="b-new">New beam</button></div>
+      </div>
+      <div class="why" id="feedback" style="display:none"></div>
+    </section>
+  </div>
+</div>
+<div class="note">The tube is drawn to scale (1 cm = 20 pixels). The magnetic field fills the same region as the plates, as in Thomson's apparatus. e/m of the electron = 1.76 × 10<sup>11</sup> C/kg; of H+ = 9.58 × 10<sup>7</sup> C/kg. The H+ beam is given the same speed as the electron beam so the two can be compared.</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const QM = {e: -1.7588e11, p: 9.579e7};          // charge / mass, C/kg (sign included)
+const L = 0.05, D = 0.15, GAP = 0.02, XA = 0.025, XP0 = 0.04, XP1 = 0.09, XS = 0.24, YMAX = 0.06;
+const CATH = {Al: "aluminum", Fe: "iron", Cu: "copper", Pt: "platinum"};
+const GAS = {air: "air", H2: "hydrogen", He: "helium", CO2: "carbon dioxide"};
+const S = {mode: "explore", part: "e", cath: "Al", gas: "air", gun: 1000, vp: 0, bf: 0, hidden: 1000, dots: [], acc: 0, beam: false};
+const speed = (gun, part) => Math.sqrt(2 * Math.abs(QM.e) * gun);   // H+ is given the electron's speed
+function sci(v, d = 3) { if (v === 0) return "0"; const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e); return `${m.toFixed(d - 1)} × 10<sup>${e}</sup>`; }
+const curGun = () => S.mode === "measure" ? S.hidden : S.gun;
+const curPart = () => S.mode === "explore" ? S.part : "e";
+
+// ------------------------------------------------------------- physics: trace one particle through the fields
+// vp = top plate minus bottom plate (V); bf in mT, + = out of the page
+function trace(o) {
+  const qm = QM[o.part], v = o.v, Ey = -o.vp / GAP, Bz = o.bf * 1e-3;
+  let x = XA, y = 0, vx = v, vy = 0;
+  const pts = [[0.006, 0], [x, y]];
+  const h = 0.0004 / v;
+  const acc = (vx, vy) => [qm * vy * Bz, qm * (Ey - vx * Bz)];
+  while (x < XP0) { x += vx * h; pts.push([x, y]); }
+  x = XP0; pts[pts.length - 1] = [x, y];
+  let hit = false;
+  for (let n = 0; n < 5000 && x < XP1; n++) {
+    // RK4 on (x, y, vx, vy)
+    const a1 = acc(vx, vy), k1 = [vx, vy, a1[0], a1[1]];
+    const a2 = acc(vx + h / 2 * k1[2], vy + h / 2 * k1[3]), k2 = [vx + h / 2 * k1[2], vy + h / 2 * k1[3], a2[0], a2[1]];
+    const a3 = acc(vx + h / 2 * k2[2], vy + h / 2 * k2[3]), k3 = [vx + h / 2 * k2[2], vy + h / 2 * k2[3], a3[0], a3[1]];
+    const a4 = acc(vx + h * k3[2], vy + h * k3[3]), k4 = [vx + h * k3[2], vy + h * k3[3], a4[0], a4[1]];
+    x += h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); y += h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+    vx += h / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]); vy += h / 6 * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]);
+    pts.push([x, y]);
+    if (Math.abs(y) >= GAP / 2 - 0.0004 || vx <= 0) { hit = true; break; }
+  }
+  if (hit) return {pts, hit: "plate", y: null};
+  // straight on to the screen
+  const ys = y + vy / vx * (XS - x);
+  if (Math.abs(ys) > YMAX) {
+    const xe = x + (Math.sign(ys) * YMAX - y) * vx / vy; pts.push([xe, Math.sign(ys) * YMAX]);
+    return {pts, hit: "off", y: ys};
+  }
+  pts.push([XS, ys]);
+  return {pts, hit: null, y: ys};
+}
+// exact screen deflection with the electric field only (for the formula)
+const yE = (qm, E, v) => qm * E * L * (L / 2 + D) / (v * v);
+let R = null;
+function recompute() { R = trace({part: curPart(), v: speed(curGun()), vp: S.vp, bf: S.bf}); S.dots = []; }
+
+// ------------------------------------------------------------- drawing
+const W = 560, H = 330, CY = 160, PXC = 20;              // 20 px per cm, true scale both ways
+const X = m => 30 + m * 100 * PXC, Y = m => CY - m * 100 * PXC;
+const cv = $("tube"), g = cv.getContext("2d");
+(function hiDPI() { const r = Math.min(2, window.devicePixelRatio || 1); cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); })();
+function pathAt(pts, f) {
+  // point at fraction f of the path length
+  if (!pts._len) { let t = 0; pts._cum = [0]; for (let i = 1; i < pts.length; i++) { t += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); pts._cum.push(t); } pts._len = t; }
+  const d = f * pts._len; let i = 1; while (i < pts.length - 1 && pts._cum[i] < d) i++;
+  const s = pts._cum[i] - pts._cum[i - 1], a = s ? (d - pts._cum[i - 1]) / s : 0;
+  return [pts[i - 1][0] + a * (pts[i][0] - pts[i - 1][0]), pts[i - 1][1] + a * (pts[i][1] - pts[i - 1][1])];
+}
+function draw(dt) {
+  g.clearRect(0, 0, W, H);
+  // glass envelope: neck, then a cone out to the screen
+  g.fillStyle = "rgba(186,230,253,.22)"; g.strokeStyle = "#7dd3fc"; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(12, CY - 34); g.lineTo(X(0.10), CY - 34); g.lineTo(X(XS) + 6, Y(YMAX) - 14); g.lineTo(X(XS) + 6, Y(-YMAX) + 14); g.lineTo(X(0.10), CY + 34); g.lineTo(12, CY + 34); g.quadraticCurveTo(2, CY, 12, CY - 34); g.closePath(); g.fill(); g.stroke();
+  // cathode (heated, −) and anode (+, with a hole)
+  g.fillStyle = "#475569"; g.fillRect(X(0) - 4, CY - 14, 8, 28);
+  g.fillStyle = S.beam ? "#f97316" : "#94a3b8"; g.fillRect(X(0) - 9, CY - 10, 3, 20);
+  g.fillStyle = "#64748b"; g.fillRect(X(XA) - 3, CY - 26, 6, 23); g.fillRect(X(XA) - 3, CY + 3, 6, 23);
+  g.fillStyle = "#1f2937"; g.font = "bold 11px Arial"; g.textAlign = "center";
+  g.fillText("cathode −", X(0) + 4, CY + 50); g.fillText("anode +", X(XA) + 8, CY - 40);
+  if (S.mode === "explore") { g.font = "10px Arial"; g.fillStyle = "#475569"; g.fillText(CATH[S.cath], X(0) + 4, CY + 62); }
+  // magnetic field region
+  if (Math.abs(S.bf) > 0.0005) {
+    const a = Math.min(1, 0.25 + Math.abs(S.bf) * 0.9); g.strokeStyle = `rgba(124,58,237,${a})`; g.fillStyle = `rgba(124,58,237,${a})`; g.lineWidth = 1.4;
+    for (let xx = X(XP0) + 10; xx < X(XP1); xx += 20) for (const yy of [CY - 10, CY + 10]) {
+      if (S.bf > 0) { g.beginPath(); g.arc(xx, yy, 2.2, 0, 6.283); g.fill(); g.beginPath(); g.arc(xx, yy, 5, 0, 6.283); g.stroke(); }
+      else { g.beginPath(); g.moveTo(xx - 4, yy - 4); g.lineTo(xx + 4, yy + 4); g.moveTo(xx + 4, yy - 4); g.lineTo(xx - 4, yy + 4); g.stroke(); }
+    }
+    g.fillStyle = "#6d28d9"; g.font = "bold 11px Arial"; g.textAlign = "center";
+    g.fillText(`B ${S.bf > 0 ? "out of the page •" : "into the page ×"}`, (X(XP0) + X(XP1)) / 2, CY + 80);
+  }
+  // deflection plates
+  const pc = v => v > 0 ? "#dc2626" : v < 0 ? "#2563eb" : "#94a3b8";
+  g.fillStyle = pc(S.vp); g.fillRect(X(XP0), Y(GAP / 2) - 6, X(XP1) - X(XP0), 6);
+  g.fillStyle = pc(-S.vp); g.fillRect(X(XP0), Y(-GAP / 2), X(XP1) - X(XP0), 6);
+  g.font = "bold 14px Arial"; g.textAlign = "center"; g.fillStyle = "#1f2937";
+  if (S.vp) { g.fillText(S.vp > 0 ? "+" : "−", X(XP1) + 10, Y(GAP / 2) + 2); g.fillText(S.vp > 0 ? "−" : "+", X(XP1) + 10, Y(-GAP / 2) + 9); }
+  g.font = "11px Arial"; g.fillText("plates", (X(XP0) + X(XP1)) / 2, Y(GAP / 2) - 12);
+  // screen with a cm scale
+  g.fillStyle = "#d9f99d"; g.fillRect(X(XS), Y(YMAX), 6, Y(-YMAX) - Y(YMAX));
+  g.strokeStyle = "#475569"; g.lineWidth = 1; g.fillStyle = "#475569"; g.font = "10px Arial"; g.textAlign = "left";
+  for (let c = -6; c <= 6; c++) { const yy = Y(c / 100); g.beginPath(); g.moveTo(X(XS) + 6, yy); g.lineTo(X(XS) + (c % 2 ? 10 : 14), yy); g.stroke(); if (c % 2 === 0) g.fillText(String(c), X(XS) + 16, yy + 3); }
+  g.fillText("cm", X(XS) + 16, Y(YMAX) - 12);
+  g.font = "bold 11px Arial"; g.textAlign = "center"; g.fillStyle = "#1f2937"; g.fillText("screen", X(XS) + 4, Y(-YMAX) + 26);
+  // faint beam path + glow spot
+  const col = curPart() === "e" ? "59,130,246" : "220,38,38";
+  if (!S.beam) {
+    g.fillStyle = "#475569"; g.font = "bold 13px Arial"; g.textAlign = "center";
+    g.fillText("Beam off: set things up, then press ⚡ Switch the beam on", W / 2, 22);
+  }
+  if (R && S.beam) {
+    g.strokeStyle = `rgba(${col},.28)`; g.lineWidth = 3; g.beginPath();
+    R.pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke();
+    if (!R.hit) {
+      const sy = Y(R.y), gr = g.createRadialGradient(X(XS) + 3, sy, 0, X(XS) + 3, sy, 12);
+      gr.addColorStop(0, "rgba(132,204,22,1)"); gr.addColorStop(1, "rgba(132,204,22,0)"); g.fillStyle = gr; g.beginPath(); g.arc(X(XS) + 3, sy, 12, 0, 6.283); g.fill();
+    }
+    // moving particles
+    S.acc += dt * 26; while (S.acc >= 1) { S.acc--; S.dots.push({f: 0}); }
+    for (const d of S.dots) {
+      d.f += dt * 0.85; const [x, y] = pathAt(R.pts, Math.min(1, d.f));
+      g.fillStyle = `rgb(${col})`; g.beginPath(); g.arc(X(x), Y(y), 3.2, 0, 6.283); g.fill();
+    }
+    S.dots = S.dots.filter(d => d.f < 1);
+    if (R.hit) {
+      g.fillStyle = "#b91c1c"; g.font = "bold 13px Arial"; g.textAlign = "center";
+      g.fillText(R.hit === "plate" ? "the beam hits a plate" : "the beam misses the screen", 330, 28);
+    }
+  }
+}
+
+// ------------------------------------------------------------- readouts + explanation
+const fmtY = y => `${Math.abs(y * 100).toFixed(2)} cm ${Math.abs(y) < 5e-5 ? "(centre)" : y > 0 ? "up" : "down"}`;
+function dirWord(f) { return f > 0 ? "up" : "down"; }
+function readout() {
+  const part = curPart(), v = speed(curGun()), E = Math.abs(S.vp) / GAP, B = Math.abs(S.bf) * 1e-3, meas = S.mode === "measure";
+  const q = part === "e" ? "electron" : "H+ ion";
+  let r = "";
+  if (!meas) r += `<tr><td>Speed of the ${q}s</td><td>${sci(v)} m/s</td></tr>`;
+  else r += `<tr><td>Speed</td><td>hidden</td></tr>`;
+  r += `<tr><td>Electric field E = V / d</td><td>${S.vp ? sci(E) + " V/m" : "0"}</td></tr>`;
+  r += `<tr><td>Magnetic field B</td><td>${S.bf ? (Math.abs(S.bf)).toFixed(3) + " mT = " + sci(B) + " T" : "0"}</td></tr>`;
+  r += `<tr><td><b>Spot on the screen</b></td><td><b>${!S.beam ? "beam off" : !R || R.hit ? "no spot" : fmtY(R.y)}</b></td></tr>`;
+  $("readout").innerHTML = r;
+  // explanation
+  const qm = QM[part], fE = qm * (-S.vp / GAP), fB = qm * (-v * S.bf * 1e-3);  // vertical accelerations
+  let w = "";
+  if (!S.beam) { $("why").innerHTML = "The beam is off. Set the controls the way you want, then switch the beam on and watch where the spot lands."; return; }
+  if (meas) {
+    if (S.vp && S.bf && R && !R.hit && Math.abs(R.y) < 5e-5) w = `<b class="ok">Balanced.</b> The electric and magnetic forces cancel, so the beam goes straight: v = E / B = ${sci(E)} / ${sci(B)}.`;
+    else if (S.vp && !S.bf) w = "Electric field only: the beam bends toward the <b>positive</b> plate. Read y, the distance of the spot from the centre.";
+    else if (S.vp && S.bf) w = "Both fields are on. Adjust B until the spot is exactly at 0.00 cm.";
+    else w = "Set a plate voltage first.";
+    $("why").innerHTML = w; return;
+  }
+  if (!S.vp && !S.bf) w = `With no fields the ${q}s fly straight to the centre of the screen. They travel in straight lines: cathode rays cast sharp shadows.`;
+  else {
+    if (S.vp) w += `The ${q}s bend ${dirWord(fE)}, toward the <b>${(fE > 0) === (S.vp > 0) ? "positive" : "negative"} plate</b>, so they are <b>${part === "e" ? "negatively" : "positively"} charged</b>. `;
+    if (S.bf) w += `A magnetic field also pushes on moving charges, ${dirWord(fB)} here. `;
+    if (S.vp && S.bf) {
+      const ratio = Math.abs(fB / fE);
+      w += Math.abs(ratio - 1) < 0.01 ? "<br><b>The forces balance</b> (eE = evB), so the beam goes straight. Only particles with v = E/B get through undeflected." :
+        `<br>The ${fE * fB < 0 ? "forces push opposite ways; the " + (ratio > 1 ? "magnetic" : "electric") + " force is stronger" : "forces push the same way"}.`;
+    }
+    if (part === "p") w += `<br>H+ has the same size of charge as an electron but is <b>1836 times heavier</b>, so at the same speed it bends 1836 times less. Thomson found e/m of cathode rays is over 1000 times larger than for H+: the particles are much lighter than the lightest atom.`;
+    else if (S.cath !== "Al" || S.gas !== "air") w += `<br>Changing the cathode metal or the gas makes no difference: e/m is always 1.76 × 10<sup>11</sup> C/kg. The same particle is in every kind of atom.`;
+  }
+  $("why").innerHTML = w;
+}
+
+// ------------------------------------------------------------- controls
+function sync() {
+  const v = speed(curGun());
+  $("gun-v").innerHTML = S.mode === "measure" ? "hidden" : `${S.gun} V (v = ${(v / 1e7).toFixed(2)} × 10<sup>7</sup> m/s)`;
+  $("gun").disabled = S.mode === "measure";
+  $("vp-v").textContent = S.vp ? `top plate ${S.vp > 0 ? "+" : "−"}${Math.abs(S.vp)} V` : "0 V (off)";
+  $("bf-v").textContent = S.bf ? `${Math.abs(S.bf).toFixed(3)} mT ${S.bf > 0 ? "out of page" : "into page"}` : "0 (off)";
+  $("gun").value = S.gun; $("vp").value = S.vp; $("bf").value = S.bf; $("part").value = S.part; $("cath").value = S.cath; $("gas").value = S.gas;
+  recompute(); readout();
+}
+$("cath").innerHTML = Object.entries(CATH).map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
+$("gas").innerHTML = Object.entries(GAS).map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
+$("part").onchange = () => { S.part = $("part").value; sync(); };
+$("cath").onchange = () => { S.cath = $("cath").value; sync(); };
+$("gas").onchange = () => { S.gas = $("gas").value; sync(); };
+$("gun").oninput = () => { S.gun = +$("gun").value; sync(); };
+$("vp").oninput = () => { S.vp = +$("vp").value; sync(); };
+$("bf").oninput = () => { S.bf = +$("bf").value; sync(); };
+$("b-beam").onclick = () => { S.beam = !S.beam; S.dots = []; $("b-beam").textContent = S.beam ? "⚡ Switch the beam off" : "⚡ Switch the beam on"; $("b-beam").className = S.beam ? "" : "primary"; readout(); };
+$("vp-0").onclick = () => { S.vp = 0; sync(); };
+$("bf-0").onclick = () => { S.bf = 0; sync(); };
+
+// ------------------------------------------------------------- predict tab
+const DOPT = [["up", "Up"], ["down", "Down"], ["none", "Stays in the centre"]];
+const AOPT = [["more", "Farther from the centre"], ["less", "Closer to the centre"], ["same", "The same distance"]];
+const vOf = gun => speed(gun);
+const BAL = (vp, gun) => -(vp / GAP) / vOf(gun) * 1e3;   // mT that cancels the plates for electrons
+const SCEN = [
+  {a: {vp: 100}, b: {vp: 200}, txt: "The beam bends up toward the positive top plate. The plate voltage is <b>doubled</b> (100 V → 200 V).",
+    why: "A bigger voltage makes a stronger electric field, so a bigger force on each electron: it bends <b>more</b>, in the same direction (toward the positive plate)."},
+  {a: {vp: 100}, b: {gun: 2000}, txt: "The beam bends up toward the positive top plate. The gun voltage is <b>doubled</b>, so the electrons are <b>faster</b>.",
+    why: "Faster electrons spend <b>less time</b> between the plates, so the same force has less time to push them sideways: the spot moves <b>closer to the centre</b>, still up."},
+  {a: {vp: 100}, b: {cath: "Pt"}, txt: "The beam bends up. The <b>aluminum</b> cathode is replaced with a <b>platinum</b> one.",
+    why: "No change. Thomson tried different metals and always got the same e/m. The particles are the same whatever the cathode is made of: <b>every atom contains electrons</b>."},
+  {a: {vp: 100}, b: {gas: "H2"}, txt: "The beam bends up. The trace of <b>air</b> in the tube is replaced with <b>hydrogen</b>.",
+    why: "No change. The gas does not matter either; the same particle with the same e/m comes out every time."},
+  {a: {vp: 100}, b: {vp: -100}, txt: "The beam bends up toward the positive top plate. The plate connections are <b>swapped</b>: now the bottom plate is positive.",
+    why: "The electrons are negative, so they always bend toward whichever plate is <b>positive</b>. Now that is the bottom plate: <b>down</b>, the same distance."},
+  {a: {vp: 100}, b: {part: "p"}, txt: "The beam bends up toward the positive top plate. The electrons are replaced with <b>hydrogen ions (H+)</b> moving at the <b>same speed</b>.",
+    why: "H+ is positive, so it bends toward the negative plate: <b>down</b>. Its charge is the same size as an electron's but it is <b>1836 times heavier</b>, so it moves only about 1/1836 as far: the spot barely leaves the centre. Thomson's e/m for cathode rays was over 1000 times bigger than for H+, so these particles had to be far lighter than any atom."},
+  {a: {bf: 0.3}, b: {bf: -0.3}, txt: "Only the magnetic field is on (out of the page), and the beam bends up. The field is <b>reversed</b> (into the page), same strength.",
+    why: "Reversing the field reverses the magnetic force: <b>down</b>, by the same distance."},
+  {a: {vp: 100, bal: true}, b: {bf: 0}, txt: "The plate voltage (top +) and a magnetic field are <b>balanced</b>: the beam goes straight to the centre. The magnetic field is <b>switched off</b>.",
+    why: "Only the electric force is left, and it pulls the electrons toward the positive top plate: <b>up</b>, farther from the centre than before (before it was in the centre). Thomson used exactly this: balance gives v = E/B, then the electric field alone gives e/m."},
+  {a: {vp: 100, bal: true}, b: {gun: 2000}, txt: "The plate voltage (top +) and a magnetic field are <b>balanced</b>: the beam goes straight. The gun voltage is increased so the electrons are <b>faster</b>.",
+    why: "The electric force eE does not depend on speed, but the magnetic force evB does. Faster electrons feel a <b>bigger magnetic force</b>, which now wins. It was pushing down (balancing the upward pull of the top plate), so the beam goes <b>down</b>. Only electrons with exactly v = E/B go straight."}
+];
+const P = {i: -1, d: null, a: null, done: false, order: []};
+function setupState(o, base) {
+  const s = Object.assign({part: "e", cath: "Al", gas: "air", gun: 1000, vp: 0, bf: 0}, base || {}, o);
+  if (o.bal) s.bf = BAL(s.vp, s.gun);
+  return s;
+}
+function spotOf(s) { const r = trace({part: s.part, v: speed(s.gun), vp: s.vp, bf: s.bf}); return r.hit ? null : r.y; }
+function answerFor(sc) {
+  const s1 = setupState(sc.a), s2 = setupState(sc.b, s1), y1 = spotOf(s1), y2 = spotOf(s2);
+  const d = Math.abs(y2) < 2e-6 ? "none" : y2 > 0 ? "up" : "down";
+  const r = Math.abs(y2) / Math.max(Math.abs(y1), 1e-9);
+  const a = d === "none" && Math.abs(y1) < 2e-6 ? "same" : Math.abs(y1) < 2e-6 ? "more" : Math.abs(r - 1) < 0.03 ? "same" : r > 1 ? "more" : "less";
+  return {d, a, s1, s2, y1, y2};
+}
+function applyState(s) { Object.assign(S, {part: s.part, cath: s.cath, gas: s.gas, gun: s.gun, vp: s.vp, bf: Math.round(s.bf * 1e6) / 1e6}); }
+function newScenario() {
+  if (!P.order.length) { P.order = SCEN.map((_, i) => i).sort(() => Math.random() - 0.5); if (P.order[0] === P.i) P.order.push(P.order.shift()); }
+  P.i = P.order.shift(); P.d = P.a = null; P.done = false;
+  const sc = SCEN[P.i]; applyState(setupState(sc.a)); S.beam = false; $("p-start").style.display = "";
+  $("p-scen").innerHTML = sc.txt + "<br><span style='color:var(--muted);font-size:13px'>Switch the beam on to see it now, predict, then press <b>Make the change</b>.</span>";
+  $("p-d").innerHTML = DOPT.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join("");
+  $("p-a").innerHTML = AOPT.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join("");
+  $("p-fb").style.display = "none"; $("p-go").disabled = true; $("p-go").style.display = "";
+  sync();
+}
+function pickIn(boxId, key) {
+  $(boxId).onclick = ev => {
+    const b = ev.target.closest("button"); if (!b || P.done) return;
+    P[key] = b.dataset.v; for (const x of $(boxId).children) x.classList.toggle("picked", x === b);
+    $("p-go").disabled = !(P.d && P.a);
+  };
+}
+pickIn("p-d", "d"); pickIn("p-a", "a");
+$("p-go").onclick = () => {
+  const sc = SCEN[P.i], ans = answerFor(sc); P.done = true;
+  applyState(ans.s2); S.beam = true; $("p-start").style.display = "none"; sync();
+  for (const [id, key] of [["p-d", "d"], ["p-a", "a"]]) for (const x of $(id).children) { if (x.dataset.v === ans[key]) x.classList.add("right"); else if (x.dataset.v === P[key]) x.classList.add("wrong"); }
+  const ok = P.d === ans.d && P.a === ans.a;
+  const mv = `<div class="note" style="margin-top:4px">Spot: ${fmtY(ans.y1)} → ${fmtY(ans.y2)}${Math.abs(ans.y2) < 0.0005 && Math.abs(ans.y2) > 2e-6 ? ` (${(Math.abs(ans.y2) * 1000).toFixed(3)} mm: far too small to see)` : ""}.</div>`;
+  $("p-fb").style.display = ""; $("p-fb").innerHTML = `<div class="${ok ? "ok" : "bad"}"><b>${ok ? "✓ Both right." : P.d === ans.d || P.a === ans.a ? "One of two right." : "✗ Not this time."}</b></div>${sc.why}${mv}`;
+  $("p-go").style.display = "none";
+};
+$("p-next").onclick = newScenario;
+$("p-start").onclick = () => { S.beam = true; S.dots = []; $("p-start").style.display = "none"; readout(); };
+
+// ------------------------------------------------------------- measure tab
+function newHidden() {
+  let g; do { g = 50 * Math.round((600 + Math.random() * 2200) / 50); } while (g === S.hidden);
+  S.hidden = g; S.vp = 0; S.bf = 0; $("q-v").value = ""; $("q-em").value = ""; $("feedback").style.display = "none";
+}
+$("b-new").onclick = () => { newHidden(); sync(); };
+$("b-check").onclick = () => {
+  const v = speed(S.hidden), em = Math.abs(QM.e), fb = $("feedback"); fb.style.display = "";
+  const gv = parseFloat($("q-v").value.replace(",", ".")), ge = parseFloat($("q-em").value.replace(",", "."));
+  const okV = isFinite(gv) && Math.abs(gv * 1e7 - v) <= 0.03 * v, okE = isFinite(ge) && Math.abs(ge * 1e11 - em) <= 0.06 * em;
+  let s = `<div class="${okV ? "ok" : "bad"}">${okV ? "✓" : "✗"} Speed: ${okV ? `right, ${(v / 1e7).toFixed(2)} × 10<sup>7</sup> m/s.` : isFinite(gv) ? "not quite. Balance the beam exactly at 0.00 cm, then v = E / B (E in V/m, B in T)." : "enter a number (in units of 10<sup>7</sup> m/s)."}</div>`;
+  s += `<div class="${okE ? "ok" : "bad"}">${okE ? "✓" : "✗"} e/m: ${okE ? "right. The accepted value is 1.76 × 10<sup>11</sup> C/kg." : isFinite(ge) ? "not quite. Check your units (metres, V/m) and that y was measured with the magnetic field off." : "enter a number (in units of 10<sup>11</sup> C/kg)."}</div>`;
+  const E = 5000, B = E / v, y = yE(em, E, v);
+  s += `<div class="note">Worked example for this beam with 100 V on the plates: E = 100 V / 0.020 m = 5.00 × 10<sup>3</sup> V/m. Balance needs B = ${(B * 1e3).toFixed(3)} mT, so v = E/B = ${sci(v)} m/s. With B off, y = ${(y * 100).toFixed(3)} cm = ${y.toFixed(5)} m, and e/m = y v<sup>2</sup> / (E L (L/2 + D)) = ${y.toFixed(5)} × (${sci(v)})<sup>2</sup> / (5.00 × 10<sup>3</sup> × 0.050 × 0.175) = ${sci(em)} C/kg.</div>`;
+  if (okV && okE) s += `<div style="margin-top:6px">Thomson's own 1897 measurements were less precise, but they were the right size. Press <b>New beam</b> for another speed.</div>`;
+  fb.innerHTML = s;
+};
+
+// ------------------------------------------------------------- tabs
+function setMode(m) {
+  S.mode = m;
+  for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m ? "true" : "false");
+  for (const s of document.querySelectorAll(".mode")) s.classList.toggle("active", s.id === "m-" + m);
+  $("ctl").style.display = m === "predict" ? "none" : "";
+  for (const e of document.querySelectorAll(".ex")) e.style.display = m === "explore" ? "" : "none";
+  S.beam = false; $("b-beam").textContent = "⚡ Switch the beam on"; $("b-beam").className = "primary";
+  if (m === "predict") newScenario();
+  else if (m === "measure") { newHidden(); S.part = "e"; }
+  else { S.vp = 0; S.bf = 0; }
+  sync();
+  if (tour.els && tour.mode !== m) tourEnd(false);
+  if (tour.auto && !tourSeen(m)) setTimeout(() => tourStart(m), 500);
+}
+for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.onclick = () => setMode(b.dataset.mode);
+
+// ------------------------------------------------------------- first-visit tours
+const TOURS = {
+  explore: [
+    ["#tube", "A cathode ray tube. The hot cathode gives off a beam that the anode speeds up. The beam passes between two plates (and through a magnetic field) and makes a glowing spot on the screen."],
+    ["#ctl", "Charge the plates, add a magnetic field, change the speed of the beam, or try a different cathode metal or gas. Then switch the beam on and watch where the spot lands."],
+    ["#side", "The readings and what they tell you about the particles in the beam."]
+  ],
+  predict: [
+    ["#p-box", "Read the situation, predict where the spot goes, then press <b>Make the change</b> to see."]
+  ],
+  measure: [
+    ["#ctl", "The beam's speed is hidden. Switch the beam on, then use the plates and the magnetic field to measure it."],
+    ["#m-measure", "Follow Thomson's three steps, enter v and e/m, and press <b>Check</b>."]
+  ]
+};
+const tour = {mode: null, i: 0, els: null, auto: true};
+const seenKey = m => "chemsim-crt-tour-" + m;
+function tourSeen(m) { try { return localStorage.getItem(seenKey(m)) === "1"; } catch (e) { return false; } }
+function tourMark(m) { try { localStorage.setItem(seenKey(m), "1"); } catch (e) { /* private mode */ } }
+function tourStart(m) {
+  tourEnd(false); if (!TOURS[m]) return;
+  tour.mode = m; tour.i = 0;
+  const block = document.createElement("div"); block.className = "tour-block";
+  const hole = document.createElement("div"); hole.className = "tour-hole";
+  const card = document.createElement("div"); card.className = "tour-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-live", "polite");
+  document.body.append(block, hole, card);
+  tour.els = {block, hole, card};
+  card.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.t === "next") { if (tour.i < TOURS[m].length - 1) { tour.i++; tourShow(true); } else tourEnd(true); }
+    if (b.dataset.t === "back" && tour.i > 0) { tour.i--; tourShow(true); }
+    if (b.dataset.t === "skip") tourEnd(true);
+  });
+  tourShow(true);
+}
+function tourShow(scroll) {
+  if (!tour.els) return;
+  const steps = TOURS[tour.mode], [sel, text] = steps[tour.i], n = steps.length;
+  const {block, hole, card} = tour.els, de = document.documentElement;
+  block.style.width = de.scrollWidth + "px"; block.style.height = de.scrollHeight + "px";
+  const r = document.querySelector(sel).getBoundingClientRect(), sx = window.scrollX, sy = window.scrollY, pad = 6;
+  const hx = r.left + sx - pad, hy = r.top + sy - pad, hw = r.width + 2 * pad, hh = r.height + 2 * pad;
+  Object.assign(hole.style, {left: hx + "px", top: hy + "px", width: hw + "px", height: hh + "px"});
+  const names = {explore: "Explore", predict: "Predict", measure: "Measure e/m"};
+  card.innerHTML = `<div class="tstep">${names[tour.mode]} · ${tour.i + 1} of ${n}</div><div>${text}</div>
+    <div class="tbtns"><button class="skip" data-t="skip">Skip tour</button>${tour.i ? '<button data-t="back">Back</button>' : ""}
+    <button class="primary" data-t="next">${tour.i < n - 1 ? "Next" : "Got it"}</button></div>`;
+  const cw = card.offsetWidth, ch = card.offsetHeight, docH = de.scrollHeight;
+  let cy = hy + hh + 12;
+  if (cy + ch > docH - 8 && hy - ch - 12 > 0) cy = hy - ch - 12;
+  const cx = Math.max(16 + sx, Math.min(hx, sx + de.clientWidth - cw - 16));
+  Object.assign(card.style, {left: cx + "px", top: cy + "px"});
+  if (scroll) {
+    const top = Math.min(hy, cy), hgt = Math.max(hy + hh, cy + ch) - top;
+    let f = document.getElementById("tour-focus");
+    if (!f) { f = document.createElement("div"); f.id = "tour-focus"; f.style.cssText = "position:absolute;left:0;width:1px;pointer-events:none"; document.body.appendChild(f); }
+    f.style.top = top + "px"; f.style.height = hgt + "px";
+    f.scrollIntoView({block: hgt < window.innerHeight * 0.9 ? "center" : "start", behavior: "smooth"});
+    card.querySelector('[data-t="next"]').focus({preventScroll: true});
+  }
+}
+function tourEnd(markSeen) {
+  if (!tour.els) return;
+  if (markSeen) tourMark(tour.mode);
+  for (const e of Object.values(tour.els)) e.remove();
+  tour.els = null; tour.mode = null;
+}
+window.addEventListener("resize", () => tourShow(false));
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && tour.els) tourEnd(true); });
+
+// ------------------------------------------------------------- run
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  draw(dt);
+  requestAnimationFrame(frame);
+}
+(function init() {
+  const q = new URLSearchParams(location.search);
+  if (q.get("title") === "0") $("title").style.display = "none";
+  if (q.get("tour") === "0") tour.auto = false;
+  $("tour-btn").onclick = () => tourStart(S.mode);
+  setMode(["predict", "measure"].includes(q.get("mode")) ? q.get("mode") : "explore");
+  requestAnimationFrame(frame);
+})();
+// tell an embedding page (filter_chemsim) how tall we are
+(function () {
+  if (window.parent === window) return;
+  const send = () => window.parent.postMessage({chemsim: "height", h: document.documentElement.scrollHeight}, "*");
+  new ResizeObserver(send).observe(document.body); window.addEventListener("load", send);
+})();
+</script>
+<script>
+// Full-screen view (opened from Moodle with ?back=...): show a bar that leads back to the course page.
+(function () {
+  if (window.parent !== window) return;
+  var b = new URLSearchParams(location.search).get("back"), u;
+  if (!b) return;
+  try { u = new URL(b, location.href); } catch (e) { return; }
+  if (u.origin !== location.origin) return;   // only ever lead back into this site
+  var bar = document.createElement("div");
+  bar.setAttribute("style", "position:sticky;top:0;z-index:50;background:#1e293b;margin:-12px -16px 12px;padding:8px 16px;display:flex;align-items:center;gap:12px");
+  var a = document.createElement("a");
+  a.href = u.href; a.textContent = "\u2190 Back to Moodle";
+  a.setAttribute("style", "color:#fff;font:bold 15px Arial,sans-serif;text-decoration:none;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#334155");
+  bar.appendChild(a);
+  document.body.insertBefore(bar, document.body.firstChild);
+})();
+</script>
+<script>
+// − / + buttons on every slider (also sliders added later): one step per tap, hold to repeat.
+(function () {
+  var css = document.createElement("style");
+  css.textContent = ".rng{display:flex;align-items:center;gap:4px;flex:1 1 220px;min-width:210px}" +
+    ".rng>input[type=range]{flex:1 1 auto;min-width:90px;width:auto}" +
+    ".rng>button.nudge{flex:0 0 auto;min-width:38px;width:38px;min-height:38px;padding:0;font-size:20px;line-height:1;font-weight:bold;touch-action:manipulation;-webkit-user-select:none;user-select:none}" +
+    ".rng>button.nudge:disabled{opacity:.35}";
+  document.head.appendChild(css);
+  function dec(x) { var s = String(x); return s.indexOf(".") < 0 ? 0 : s.length - s.indexOf(".") - 1; }
+  function bump(r, dir) {
+    if (r.disabled) return false;
+    var step = parseFloat(r.step) || 1, min = parseFloat(r.min), max = parseFloat(r.max), v = parseFloat(r.value);
+    if (isNaN(min)) min = 0; if (isNaN(max)) max = 100;
+    var n = Math.round((v - min) / step + dir) * step + min;
+    n = Math.max(min, Math.min(max, +n.toFixed(Math.max(dec(step), dec(min)))));
+    if (n === v) return false;
+    r.value = n;
+    r.dispatchEvent(new Event("input", {bubbles: true}));
+    r.dispatchEvent(new Event("change", {bubbles: true}));
+    return true;
+  }
+  function button(r, dir) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "nudge"; b.textContent = dir < 0 ? "−" : "+";
+    b.setAttribute("aria-label", (dir < 0 ? "Decrease " : "Increase ") + (r.getAttribute("aria-label") || "value"));
+    var t1 = null, t2 = null;
+    function stop() { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
+    b.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); stop(); bump(r, dir);
+      t1 = setTimeout(function () { t2 = setInterval(function () { if (!bump(r, dir)) stop(); }, 70); }, 400);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, stop); });
+    b.addEventListener("click", function (e) { if (e.detail === 0) bump(r, dir); });   // keyboard
+    return b;
+  }
+  function wrap(r) {
+    if (r.dataset.nudge || !r.parentNode) return;
+    r.dataset.nudge = "1";
+    var w = document.createElement("span"); w.className = "rng";
+    r.parentNode.insertBefore(w, r);
+    var minus = button(r, -1), plus = button(r, 1);
+    w.appendChild(minus); w.appendChild(r); w.appendChild(plus);
+    r._nudge = [minus, plus];
+  }
+  function sync() {
+    var all = document.querySelectorAll('input[type=range]');
+    for (var i = 0; i < all.length; i++) {
+      wrap(all[i]);
+      var r = all[i]; if (r._nudge) { r._nudge[0].disabled = r._nudge[1].disabled = r.disabled; }
+    }
+  }
+  sync();
+  var busy = false;
+  new MutationObserver(function () { if (busy) return; busy = true; requestAnimationFrame(function () { sync(); busy = false; }); })
+    .observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"]});
+})();
+</script>
+</body>
+</html>

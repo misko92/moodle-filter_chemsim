@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Photoelectric Effect</title>
+<style>
+:root { --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --card: #f8fafc; --accent: #1d4ed8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); font-family: Arial, Helvetica, sans-serif; font-size: 15px; }
+body { padding: 12px 16px 24px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 6px; }
+h2 { font-size: 15px; margin: 0 0 4px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 10px; align-items: flex-end; }
+.tabs button[data-mode] { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 12px; color: var(--muted); font-weight: bold; margin-bottom: -2px; min-height: 0; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+canvas { display: block; width: 100%; height: auto; touch-action: none; }
+button { font: inherit; font-size: 14px; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; min-height: 40px; }
+button:hover { background: #f1f5f9; }
+button.on, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+select, input[type=text] { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1px solid #cbd5e1; min-height: 40px; background: #fff; }
+input[type=text] { width: 6em; }
+input[type=range] { width: 100%; min-width: 150px; height: 32px; }
+.ctl { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; margin-top: 10px; }
+.ctl > b { font-size: 13px; color: var(--muted); font-weight: normal; text-align: right; }
+.ctl > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sw { display: inline-block; width: 22px; height: 22px; border-radius: 6px; border: 1px solid #94a3b8; vertical-align: middle; }
+.val { min-width: 8.5em; font-size: 14px; }
+table.stats { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 4px; }
+table.stats td, table.stats th { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+table.stats td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.why { font-size: 14px; line-height: 1.5; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
+.note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+.ok { color: #047857; } .bad { color: #b91c1c; }
+.mode { display: none; } .mode.active { display: block; }
+.gtabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 6px; }
+.gtabs button { font-size: 13px; padding: 6px 9px; min-height: 34px; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.choices button.picked { background: #dbeafe; border-color: var(--accent); color: var(--accent); font-weight: bold; }
+.choices button.right { background: #d1fae5; border-color: #047857; color: #065f46; }
+.choices button.wrong { background: #fee2e2; border-color: #b91c1c; color: #991b1b; }
+.scen { font-size: 15px; line-height: 1.5; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+.tourbtn { margin-left: auto; align-self: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); background: #fff; font-weight: bold; font-size: 17px; }
+.tour-block { position: absolute; left: 0; top: 0; z-index: 900; }
+.tour-hole { position: absolute; z-index: 901; border: 3px solid #facc15; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(15, 23, 42, .55); pointer-events: none; transition: all .25s ease; }
+.tour-card { position: absolute; z-index: 902; width: 340px; max-width: calc(100vw - 32px); background: #fff; border-radius: 12px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: 15px; line-height: 1.45; }
+.tour-card .tstep { font-size: 12px; color: var(--muted); font-weight: bold; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
+.tour-card .tbtns { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.tour-card .tbtns .skip { margin-right: auto; border: none; background: none; color: var(--muted); padding: 8px 4px; text-decoration: underline; }
+</style>
+</head>
+<body>
+<h1 id="title">The Photoelectric Effect</h1>
+<nav class="tabs" id="tabs">
+  <button data-mode="explore">Explore</button>
+  <button data-mode="predict">Predict</button>
+  <button data-mode="identify">Identify the metal</button>
+  <button id="tour-btn" class="tourbtn" aria-label="Show how this page works" title="How this page works">?</button>
+</nav>
+
+<div class="row">
+  <div class="card" style="flex:1 1 480px" id="boxcard">
+    <canvas id="box" width="520" height="320" aria-label="Light shines on a metal plate in a vacuum tube; ejected electrons fly to a collector"></canvas>
+    <div class="ctl" id="ctl">
+      <b>Metal</b>
+      <div id="metal-row"><select id="metal"></select></div>
+      <b>Wavelength</b>
+      <div><input type="range" id="lam" min="150" max="750" step="1" value="450" aria-label="Wavelength in nanometres"><span class="sw" id="sw"></span><span class="val" id="lam-v"></span></div>
+      <b>Brightness</b>
+      <div><input type="range" id="bri" min="0" max="100" step="5" value="50" aria-label="Brightness: photons per second"><span class="val" id="bri-v"></span></div>
+      <b></b>
+      <div><button id="b-lamp" class="primary">💡 Lamp on</button></div>
+    </div>
+
+    <section class="mode" id="m-predict">
+      <div id="p-box">
+        <div class="scen" id="p-scen"></div>
+        <h2>How many electrons per second?</h2>
+        <div class="choices" id="p-n"></div>
+        <h2>How fast are the fastest electrons (KE<sub>max</sub>)?</h2>
+        <div class="choices" id="p-k"></div>
+        <div><button id="p-start" class="primary">💡 Lamp on</button> <button id="p-go" class="primary" disabled>Make the change</button> <button id="p-next">Next situation</button></div>
+        <div class="why" id="p-fb" style="display:none"></div>
+      </div>
+    </section>
+    <section class="mode" id="m-identify">
+      <h2 style="margin-top:12px">Mystery metal</h2>
+      <p style="margin:4px 0 8px;line-height:1.5">The metal plate is unknown. Change the light, read the photon energy and KE<sub>max</sub>, and work out the <b>work function</b> Φ. Then identify the metal.</p>
+      <div class="ctl" id="answer">
+        <b>Work function Φ</b>
+        <div><input type="text" id="q-w" inputmode="decimal" placeholder="e.g. 4.25"><span>× 10<sup>−19</sup> J</span></div>
+        <b>Metal</b>
+        <div><select id="q-m"></select></div>
+        <b></b>
+        <div><button id="b-check" class="primary">Check</button><button id="b-new">New metal</button></div>
+      </div>
+      <div class="why" id="feedback" style="display:none"></div>
+    </section>
+  </div>
+
+  <div class="card" style="flex:1 1 440px" id="graphcard">
+    <table class="stats" id="readout"></table>
+    <div class="why" id="why"></div>
+    <div id="gwrap" style="margin-top:12px">
+      <div class="gtabs" id="gtabs">
+        <button data-g="kf" class="on">KE<sub>max</sub> vs frequency</button>
+        <button data-g="ni">Current vs brightness</button>
+        <button data-g="ki">KE<sub>max</sub> vs brightness</button>
+      </div>
+      <canvas id="graph" width="440" height="270" aria-label="Graph of the recorded measurements"></canvas>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button id="b-rec">● Record this point</button><button id="b-line">Show the line</button><button id="b-clr">Clear graph</button></div>
+      <div class="note" id="gnote"></div>
+    </div>
+  </div>
+</div>
+<div class="note">Brightness here means the number of photons per second. For clarity every photon above the threshold frees one electron (in real metals only a small fraction do). Work functions are typical values for clean metal surfaces. h = 6.626 × 10<sup>−34</sup> J·s, c = 3.00 × 10<sup>8</sup> m/s.</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const h = 6.626e-34, c = 2.998e8;
+// work functions in J (from eV values: Cs 2.14, Na 2.28, Ca 2.87, Mg 3.66, Zn 4.33, Cu 4.65, Pt 5.65)
+const MET = {
+  Cs: {name: "cesium", w: 3.43e-19, col: "#d4a017"},
+  Na: {name: "sodium", w: 3.65e-19, col: "#94a3b8"},
+  Ca: {name: "calcium", w: 4.60e-19, col: "#a8a29e"},
+  Mg: {name: "magnesium", w: 5.86e-19, col: "#cbd5e1"},
+  Zn: {name: "zinc", w: 6.94e-19, col: "#9ca3af"},
+  Cu: {name: "copper", w: 7.45e-19, col: "#c2703d"},
+  Pt: {name: "platinum", w: 9.05e-19, col: "#e5e7eb"}
+};
+const MCOL = {Cs: "#ca8a04", Na: "#2563eb", Ca: "#7c3aed", Mg: "#059669", Zn: "#0891b2", Cu: "#c2410c", Pt: "#475569"};
+const S = {mode: "explore", metal: "Na", lam: 450, bri: 50, on: false, photons: [], els: [], flashes: [], acc: 0, hits: [], pts: {kf: [], ni: [], ki: []}, graph: "kf", line: false, hidden: null};
+const E = l => h * c / (l * 1e-9);
+const nu = l => c / (l * 1e-9);
+const KE = (l, m) => E(l) - MET[m].w;
+const lam0 = m => h * c / MET[m].w * 1e9;
+const curMetal = () => S.mode === "identify" ? S.hidden : S.metal;
+function rgbOf(l) {
+  if (l < 380 || l > 750) return null;
+  let r = 0, g = 0, b = 0;
+  if (l < 440) { r = (440 - l) / 60; b = 1; } else if (l < 490) { g = (l - 440) / 50; b = 1; } else if (l < 510) { g = 1; b = (510 - l) / 20; }
+  else if (l < 580) { r = (l - 510) / 70; g = 1; } else if (l < 645) { r = 1; g = (645 - l) / 65; } else r = 1;
+  const f = l < 420 ? 0.3 + 0.7 * (l - 380) / 40 : l > 700 ? 0.3 + 0.7 * (750 - l) / 50 : 1;
+  return [Math.round(255 * r * f), Math.round(255 * g * f), Math.round(255 * b * f)];
+}
+const lightCol = l => { const k = rgbOf(l); return k ? `rgb(${k})` : "#a78bfa"; };
+const colourName = l => l < 380 ? "ultraviolet" : l < 450 ? "violet" : l < 495 ? "blue" : l < 570 ? "green" : l < 590 ? "yellow" : l < 620 ? "orange" : "red";
+function sci(v, d = 3) { if (v === 0) return "0"; const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e); return `${m.toFixed(d - 1)} × 10<sup>${e}</sup>`; }
+const e19 = v => (v / 1e-19).toFixed(2) + " × 10<sup>−19</sup>";
+
+// ---------------------------------------------------------------- tube animation
+const W = 520, H = 320, PX = 112, PY0 = 120, PY1 = 240, CX = 440, LAMP = [62, 38];
+const box = $("box"), bg = box.getContext("2d"), graph = $("graph"), gg = graph.getContext("2d");
+function hiDPI(cv, w, hh) { const r = Math.min(2, window.devicePixelRatio || 1); cv.width = w * r; cv.height = hh * r; cv.getContext("2d").setTransform(r, 0, 0, r, 0, 0); }
+hiDPI(box, W, H); hiDPI(graph, 440, 270);
+function spawnPhoton() {
+  const ty = PY0 + 10 + Math.random() * (PY1 - PY0 - 20), dx = PX - LAMP[0], dy = ty - LAMP[1], L = Math.hypot(dx, dy);
+  S.photons.push({x: LAMP[0], y: LAMP[1], ux: dx / L, uy: dy / L, ty, ph: Math.random() * 6});
+}
+function step(dt) {
+  if (S.on && S.bri > 0) { S.acc += dt * S.bri * 0.22; while (S.acc >= 1) { S.acc--; spawnPhoton(); } }
+  const m = curMetal(), k = KE(S.lam, m);
+  for (const p of S.photons) {
+    p.x += p.ux * 420 * dt; p.y += p.uy * 420 * dt;
+    if (p.x >= PX - 2) {
+      p.done = true;
+      if (k > 0) {
+        const f = 0.45 + 0.55 * Math.random(), ke = k * f, v = 40 + 330 * Math.sqrt(ke / 1e-18);
+        const ang = (Math.random() - 0.5) * 0.5;
+        S.els.push({x: PX + 6, y: p.ty, vx: v * Math.cos(ang), vy: v * Math.sin(ang), fast: f > 0.93});
+        S.flashes.push({x: PX, y: p.ty, t: 1, ok: true});
+      } else S.flashes.push({x: PX, y: p.ty, t: 1, ok: false});
+    }
+  }
+  S.photons = S.photons.filter(p => !p.done);
+  const now = performance.now() / 1000;
+  for (const e of S.els) {
+    e.x += e.vx * dt; e.y += e.vy * dt;
+    if (e.y < 112 || e.y > 248) e.vy = -e.vy;
+    if (e.x >= CX - 4) { e.done = true; S.hits.push(now); }
+  }
+  S.els = S.els.filter(e => !e.done);
+  for (const f of S.flashes) f.t -= dt * 2.5;
+  S.flashes = S.flashes.filter(f => f.t > 0);
+  S.hits = S.hits.filter(t => now - t < 1.5);
+}
+function squiggle(g, x, y, ux, uy, ph, col) {
+  const px = -uy, py = ux; g.strokeStyle = col; g.lineWidth = 2; g.beginPath();
+  for (let s = -9; s <= 9; s += 1.5) { const a = Math.sin(s * 0.9 + ph) * 3.2 * Math.cos(s / 12); const X = x + ux * s + px * a, Y = y + uy * s + py * a; s === -9 ? g.moveTo(X, Y) : g.lineTo(X, Y); }
+  g.stroke();
+}
+function current() {
+  // expected photocurrent in µA: 2.0 µA at full brightness, zero below threshold
+  return S.on && KE(S.lam, curMetal()) > 0 ? 0.02 * S.bri : 0;
+}
+function drawBox() {
+  const g = bg, m = curMetal(), col = lightCol(S.lam); g.clearRect(0, 0, W, H);
+  // glass tube
+  g.fillStyle = "rgba(186,230,253,.18)"; g.strokeStyle = "#7dd3fc"; g.lineWidth = 2;
+  g.beginPath(); g.roundRect ? g.roundRect(84, 96, 390, 168, 30) : g.rect(84, 96, 390, 168); g.fill(); g.stroke();
+  g.fillStyle = "#0369a1"; g.font = "11px Arial"; g.textAlign = "right"; g.fillText("vacuum", 464, 112);
+  // beam
+  if (S.on && S.bri > 0) {
+    const k = rgbOf(S.lam) || [167, 139, 250], a = 0.05 + 0.18 * S.bri / 100;
+    g.fillStyle = `rgba(${k},${a})`; g.beginPath(); g.moveTo(LAMP[0] - 6, LAMP[1] + 6); g.lineTo(PX, PY0); g.lineTo(PX, PY1); g.lineTo(LAMP[0] + 8, LAMP[1] + 4); g.closePath(); g.fill();
+  }
+  // lamp
+  g.fillStyle = "#334155"; g.fillRect(20, 18, 46, 36); g.fillStyle = S.on ? col : "#cbd5e1"; g.beginPath(); g.arc(62, 38, 11, 0, 6.283); g.fill();
+  g.fillStyle = "#334155"; g.font = "bold 11px Arial"; g.textAlign = "left"; g.fillText("lamp", 22, 68);
+  if (S.lam < 380) { g.fillStyle = "#7c3aed"; g.font = "11px Arial"; g.fillText("UV: invisible (shown in purple)", 84, 30); }
+  // plate (cathode) and collector
+  const mc = MET[m] && S.mode !== "identify" ? MET[m].col : "#a3a3a3";
+  g.fillStyle = mc; g.strokeStyle = "#475569"; g.lineWidth = 1.5; g.fillRect(PX - 12, PY0, 12, PY1 - PY0); g.strokeRect(PX - 12, PY0, 12, PY1 - PY0);
+  g.fillStyle = "#1f2937"; g.font = "bold 12px Arial"; g.textAlign = "center";
+  g.fillText(S.mode === "identify" ? "? metal" : MET[m].name, PX - 6, PY1 + 16);
+  g.fillStyle = "#64748b"; g.fillRect(CX, PY0, 8, PY1 - PY0); g.fillStyle = "#1f2937"; g.font = "11px Arial"; g.fillText("collector", CX + 4, PY1 + 16);
+  // bound electrons sitting in the plate
+  g.fillStyle = "#1d4ed8"; for (let y = PY0 + 8; y < PY1; y += 14) { g.beginPath(); g.arc(PX - 6 + Math.sin(y + performance.now() / 300) * 1.2, y, 2.6, 0, 6.283); g.fill(); }
+  // circuit with ammeter
+  const I = current(), shown = S.dispI = (S.dispI || 0) + (I - (S.dispI || 0)) * 0.08;
+  g.strokeStyle = "#475569"; g.lineWidth = 2; g.beginPath(); g.moveTo(PX - 6, PY1); g.lineTo(PX - 6, 296); g.lineTo(236, 296); g.moveTo(284, 296); g.lineTo(CX + 4, 296); g.lineTo(CX + 4, PY1); g.stroke();
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(260, 296, 22, 0, 6.283); g.fill(); g.stroke();
+  g.strokeStyle = "#cbd5e1"; g.lineWidth = 1; g.beginPath(); g.arc(260, 300, 14, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+  const a = Math.PI * 1.15 + Math.min(1, shown / 2.0) * Math.PI * 0.7;
+  g.strokeStyle = "#b91c1c"; g.lineWidth = 2; g.beginPath(); g.moveTo(260, 300); g.lineTo(260 + 15 * Math.cos(a), 300 + 15 * Math.sin(a)); g.stroke();
+  g.fillStyle = "#1f2937"; g.font = "bold 10px Arial"; g.fillText("µA", 260, 312);
+  g.font = "12px Arial"; g.textAlign = "left"; g.fillText(`current ${shown.toFixed(2)} µA`, 292, 288);
+  // photons, flashes, electrons
+  for (const p of S.photons) squiggle(g, p.x, p.y, p.ux, p.uy, p.ph + performance.now() / 60, col);
+  for (const f of S.flashes) { g.fillStyle = f.ok ? `rgba(250,204,21,${f.t})` : `rgba(148,163,184,${f.t * 0.8})`; g.beginPath(); g.arc(f.x, f.y, 7 * (1.4 - f.t * 0.4), 0, 6.283); g.fill(); }
+  for (const e of S.els) {
+    g.fillStyle = e.fast ? "#1e40af" : "#3b82f6"; g.beginPath(); g.arc(e.x, e.y, 5, 0, 6.283); g.fill();
+    g.fillStyle = "#fff"; g.font = "bold 8px Arial"; g.textAlign = "center"; g.fillText("−", e.x, e.y + 3);
+  }
+  if (S.on && S.bri > 0 && KE(S.lam, m) <= 0) { g.fillStyle = "#b91c1c"; g.font = "bold 13px Arial"; g.textAlign = "center"; g.fillText("no electrons are ejected", 280, 182); }
+}
+
+// ---------------------------------------------------------------- readouts + explanation
+function readout() {
+  const m = curMetal(), En = E(S.lam), k = En - MET[m].w, hid = S.mode === "identify";
+  let r = `<tr><td>Wavelength λ</td><td>${S.lam} nm</td></tr>
+    <tr><td>Frequency ν = c / λ</td><td>${sci(nu(S.lam))} Hz</td></tr>
+    <tr><td>Energy of one photon E = hν</td><td>${e19(En)} J</td></tr>`;
+  if (!hid) r += `<tr><td>Work function Φ of ${MET[m].name}</td><td>${e19(MET[m].w)} J</td></tr>`;
+  r += `<tr><td><b>KE<sub>max</sub> of ejected electrons</b></td><td><b>${!S.on || S.bri === 0 ? "lamp off" : k > 0 ? e19(k) + " J" : "no electrons"}</b></td></tr>`;
+  $("readout").innerHTML = r;
+  if (hid) { $("why").innerHTML = "Hint: when electrons come out, KE<sub>max</sub> = E<sub>photon</sub> − Φ, so Φ = E<sub>photon</sub> − KE<sub>max</sub>. Or find the longest wavelength that still ejects electrons (the threshold): there E<sub>photon</sub> = Φ."; return; }
+  if (!S.on) { $("why").innerHTML = "Light is a stream of <b>photons</b>, each carrying energy E = hν = hc/λ. Turn the lamp on and shine light on the metal."; return; }
+  if (S.bri === 0) { $("why").innerHTML = "Brightness is zero: no photons, no electrons."; return; }
+  if (k <= 0) {
+    $("why").innerHTML = `Each photon carries only ${e19(En)} J, <b>less than the work function</b> Φ = ${e19(MET[m].w)} J needed to pull one electron out of ${MET[m].name}. One photon gives its energy to one electron, so a brighter lamp (more photons) does not help: <b>no electrons, however bright</b>. The light must have a shorter wavelength than the threshold, λ<sub>0</sub> = hc/Φ = ${Math.round(lam0(m))} nm.`;
+  } else {
+    $("why").innerHTML = `Each photon gives <b>all</b> its energy to one electron. Φ is used up pulling the electron out of the metal; the rest becomes kinetic energy:<br>KE<sub>max</sub> = hν − Φ = ${e19(En)} − ${e19(MET[m].w)} = <b>${e19(k)} J</b>.<br>A <b>brighter</b> lamp sends more photons per second, so <b>more electrons</b> (more current) but each is no faster. A <b>higher frequency</b> (shorter λ) makes each electron faster.`;
+  }
+}
+
+// ---------------------------------------------------------------- graph
+const GW = 440, GH = 270, X0 = 58, X1 = 428, Y0 = 14, Y1 = 226;
+function drawGraph() {
+  const g = gg; g.clearRect(0, 0, GW, GH);
+  const kind = S.graph, m = curMetal(), hid = S.mode === "identify";
+  let xr, yr, xl, yl, xt, yt, X, Y;
+  if (kind === "kf") { xr = [0, 2.0e15]; yr = [-10e-19, 10e-19]; xl = "Frequency ν (× 10¹⁵ Hz)"; yl = "KEmax (× 10⁻¹⁹ J)"; xt = v => (v / 1e15).toFixed(1); yt = v => (v / 1e-19).toFixed(0); }
+  else if (kind === "ni") { xr = [0, 100]; yr = [0, 2.2]; xl = "Brightness (% photons per second)"; yl = "Current (µA)"; xt = v => v.toFixed(0); yt = v => v.toFixed(1); }
+  else { xr = [0, 100]; yr = [0, 10e-19]; xl = "Brightness (% photons per second)"; yl = "KEmax (× 10⁻¹⁹ J)"; xt = v => v.toFixed(0); yt = v => (v / 1e-19).toFixed(0); }
+  X = v => X0 + (v - xr[0]) / (xr[1] - xr[0]) * (X1 - X0); Y = v => Y1 - (v - yr[0]) / (yr[1] - yr[0]) * (Y1 - Y0);
+  g.strokeStyle = "#e2e8f0"; g.lineWidth = 1; g.fillStyle = "#6b7280"; g.font = "11px Arial";
+  const ny = kind === "kf" ? 4 : 5, nx = 5;
+  g.textAlign = "right"; for (let i = 0; i <= ny; i++) { const v = yr[0] + i * (yr[1] - yr[0]) / ny; g.beginPath(); g.moveTo(X0, Y(v)); g.lineTo(X1, Y(v)); g.stroke(); g.fillText(yt(v), X0 - 5, Y(v) + 4); }
+  g.textAlign = "center"; for (let i = 0; i <= nx; i++) { const v = xr[0] + i * (xr[1] - xr[0]) / nx; g.fillText(xt(v), X(v), Y1 + 15); }
+  g.strokeStyle = "#475569"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X0, Y0); g.lineTo(X0, Y1); g.lineTo(X1, Y1); g.stroke();
+  if (yr[0] < 0) { g.beginPath(); g.moveTo(X0, Y(0)); g.lineTo(X1, Y(0)); g.stroke(); }
+  g.fillStyle = "#1f2937"; g.font = "bold 12px Arial"; g.fillText(xl, (X0 + X1) / 2, Y1 + 34);
+  g.save(); g.translate(14, (Y0 + Y1) / 2); g.rotate(-Math.PI / 2); g.fillText(yl, 0, 0); g.restore();
+  // theory lines
+  if (S.line && kind === "kf") {
+    const ms = hid ? [] : [...new Set(S.pts.kf.map(p => p.m).concat([m]))];
+    for (const mm of ms) {
+      const n0 = MET[mm].w / h; g.strokeStyle = MCOL[mm]; g.lineWidth = 2;
+      g.setLineDash([5, 4]); g.beginPath(); g.moveTo(X(0), Y(-MET[mm].w)); g.lineTo(X(n0), Y(0)); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(X(n0), Y(0)); g.lineTo(X(2e15), Y(h * 2e15 - MET[mm].w)); g.stroke();
+      g.fillStyle = MCOL[mm]; g.font = "bold 11px Arial"; g.textAlign = "left"; g.fillText(mm, X(2e15) - 22, Y(h * 2e15 - MET[mm].w) - 6);
+    }
+    if (ms.length) { g.fillStyle = "#1f2937"; g.font = "11px Arial"; g.textAlign = "left"; g.fillText("slope = h (same for every metal); crosses the axis at ν₀; y-intercept = −Φ", X0 + 4, Y1 - 6); }
+  }
+  if (S.line && kind !== "kf") {
+    const ms = [...new Set(S.pts[kind].map(p => p.l + "|" + p.m))];
+    for (const key of ms) {
+      const [l, mm] = key.split("|"), k = KE(+l, mm);
+      g.strokeStyle = MCOL[mm]; g.lineWidth = 2; g.beginPath();
+      if (kind === "ni") { g.moveTo(X(0), Y(0)); g.lineTo(X(100), Y(k > 0 ? 2.0 : 0)); } else { g.moveTo(X(0), Y(Math.max(0, k))); g.lineTo(X(100), Y(Math.max(0, k))); }
+      g.stroke();
+    }
+  }
+  // recorded points
+  for (const p of S.pts[kind]) {
+    const x = kind === "kf" ? p.f : p.b, y = kind === "ni" ? p.i : Math.max(0, p.k), none = p.k <= 0;
+    g.beginPath(); g.arc(X(x), Y(y), 5, 0, 6.283);
+    if (none) { g.strokeStyle = MCOL[p.m] || "#1f2937"; g.lineWidth = 2; g.stroke(); } else { g.fillStyle = MCOL[p.m] || "#1f2937"; g.fill(); }
+  }
+  // live marker
+  if (S.on && S.bri > 0) {
+    const k = KE(S.lam, m), x = kind === "kf" ? nu(S.lam) : S.bri, y = kind === "ni" ? current() : Math.max(0, k);
+    g.strokeStyle = "#facc15"; g.lineWidth = 3; g.beginPath(); g.arc(X(x), Y(y), 8, 0, 6.283); g.stroke();
+  }
+  const leg = [...new Set(S.pts[kind].map(p => p.m))];
+  $("gnote").innerHTML = (leg.length ? "Points: " + leg.map(mm => `<b style="color:${MCOL[mm]}">${hid ? "mystery metal" : MET[mm].name}</b>`).join(", ") + ". Hollow circles = no electrons. " : "") +
+    (kind === "kf" ? "Record points at several wavelengths (and for other metals), then show the lines." : kind === "ni" ? "Keep the wavelength fixed and record the current at several brightnesses." : "Keep the wavelength fixed and record KE<sub>max</sub> at several brightnesses.");
+}
+function record() {
+  if (!S.on || S.bri === 0) { $("gnote").innerHTML = "Turn the lamp on first."; return; }
+  const m = curMetal(), k = KE(S.lam, m), p = {m: S.mode === "identify" ? "X" : m, f: nu(S.lam), b: S.bri, k, i: current(), l: S.lam};
+  if (S.mode === "identify") MCOL.X = "#111827";
+  S.pts[S.graph].push(p);
+}
+
+// ---------------------------------------------------------------- controls
+function sync() {
+  $("lam-v").innerHTML = `${S.lam} nm, ${colourName(S.lam)}`; $("sw").style.background = lightCol(S.lam);
+  $("bri-v").textContent = `${S.bri}%`;
+  $("b-lamp").textContent = S.on ? "💡 Lamp off" : "💡 Lamp on"; $("b-lamp").className = S.on ? "" : "primary";
+  $("lam").value = S.lam; $("bri").value = S.bri; $("metal").value = S.metal;
+  readout();
+}
+$("metal").innerHTML = Object.keys(MET).map(k => `<option value="${k}">${MET[k].name} (Φ = ${(MET[k].w / 1e-19).toFixed(2)} × 10⁻¹⁹ J)</option>`).join("");
+$("metal").onchange = () => { S.metal = $("metal").value; S.photons = []; S.els = []; sync(); };
+$("lam").oninput = () => { S.lam = +$("lam").value; sync(); };
+$("bri").oninput = () => { S.bri = +$("bri").value; sync(); };
+$("b-lamp").onclick = () => { S.on = !S.on; sync(); };
+for (const b of document.querySelectorAll("#gtabs button")) b.onclick = () => { S.graph = b.dataset.g; for (const x of document.querySelectorAll("#gtabs button")) x.classList.toggle("on", x === b); };
+$("b-rec").onclick = record;
+$("b-line").onclick = () => { S.line = !S.line; $("b-line").textContent = S.line ? "Hide the line" : "Show the line"; };
+$("b-clr").onclick = () => { S.pts[S.graph] = []; };
+
+// ---------------------------------------------------------------- predict tab
+const NOPT = [["more", "More electrons per second"], ["fewer", "Fewer"], ["same", "The same number"], ["none", "None at all"]];
+const KOPT = [["up", "Faster (higher KEmax)"], ["down", "Slower (lower KEmax)"], ["same", "The same KEmax"], ["none", "No electrons"]];
+const SCEN = [
+  {m: "Na", l: 650, b: 30, ch: {b: 60}, txt: "Red light (650 nm) shines on <b>sodium</b>. The lamp is made <b>twice as bright</b>."},
+  {m: "Na", l: 400, b: 30, ch: {b: 60}, txt: "Violet light (400 nm) shines on <b>sodium</b>. The lamp is made <b>twice as bright</b>."},
+  {m: "Na", l: 470, b: 50, ch: {l: 300}, txt: "Blue light (470 nm) shines on <b>sodium</b>. The wavelength is changed to <b>300 nm</b> (ultraviolet), with the same number of photons per second."},
+  {m: "Na", l: 420, b: 50, ch: {l: 600}, txt: "Violet light (420 nm) shines on <b>sodium</b>. The wavelength is changed to <b>600 nm</b> (orange), with the same number of photons per second."},
+  {m: "Cs", l: 500, b: 50, ch: {m: "Pt"}, txt: "Green light (500 nm) shines on <b>cesium</b>. The cesium plate is swapped for <b>platinum</b>, same light."},
+  {m: "Zn", l: 220, b: 50, ch: {m: "Mg"}, txt: "Ultraviolet light (220 nm) shines on <b>zinc</b>. The zinc plate is swapped for <b>magnesium</b>, same light."},
+  {m: "Ca", l: 380, b: 80, ch: {b: 20}, txt: "Violet light (380 nm) shines on <b>calcium</b>. The lamp is made <b>dimmer</b> (fewer photons per second)."},
+  {m: "Cu", l: 320, b: 100, ch: {b: 100, l: 320, keep: true}, txt: "Ultraviolet light (320 nm) shines on <b>copper</b> at full brightness and no electrons come out. The lamp is left on for <b>10 minutes</b>."},
+  {m: "Cu", l: 300, b: 50, ch: {l: 200}, txt: "Ultraviolet light (300 nm) shines on <b>copper</b>. The wavelength is changed to <b>200 nm</b>, with the same number of photons per second."}
+];
+const P = {i: -1, n: null, k: null, done: false, order: []};
+function answerFor(sc) {
+  const a = {m: sc.m, l: sc.l, b: sc.b}, z = Object.assign({}, a, sc.ch), k1 = KE(a.l, a.m), k2 = KE(z.l, z.m);
+  const n1 = k1 > 0 ? a.b : 0, n2 = k2 > 0 ? z.b : 0;
+  const n = n2 === 0 ? "none" : n2 > n1 ? "more" : n2 < n1 ? "fewer" : "same";
+  const k = k2 <= 0 ? "none" : k1 <= 0 ? "up" : Math.abs(k2 - k1) < 1e-22 ? "same" : k2 > k1 ? "up" : "down";
+  return {n, k, a, z, k1, k2};
+}
+function predictWhy(sc, ans) {
+  const {a, z, k1, k2} = ans;
+  const pE = l => e19(E(l)) + " J";
+  if (sc.ch.keep) return `Waiting longer does not help. Each 320 nm photon carries ${pE(320)}, less than copper's work function (${e19(MET.Cu.w)} J). An electron cannot collect energy from several photons, so <b>no electron is ever ejected</b>. This is what the wave model could not explain: waves would eventually deliver enough energy.`;
+  if (k1 <= 0 && k2 <= 0) return `Still none. Each photon (${pE(z.l)}) has less energy than the work function of ${MET[z.m].name} (${e19(MET[z.m].w)} J). Brighter light only means <b>more</b> photons, each still too weak.`;
+  if (k2 <= 0) return `Each photon now carries ${pE(z.l)}, which is less than the work function of ${MET[z.m].name} (${e19(MET[z.m].w)} J), so <b>no electrons</b> are ejected at all.`;
+  if (sc.ch.b !== undefined && !sc.ch.l && !sc.ch.m) return `Brightness changes the <b>number</b> of photons per second, so the number of electrons (the current) changes in proportion. The energy of each photon is unchanged, so KE<sub>max</sub> = hν − Φ = ${e19(k2)} J stays the same.`;
+  if (sc.ch.l) return `Shorter wavelength = higher frequency = more energy per photon (${pE(a.l)} → ${pE(z.l)}). The same number of photons per second gives the same number of electrons, but each has more kinetic energy: KE<sub>max</sub> ${k1 > 0 ? e19(k1) + " → " : "→ "}${e19(k2)} J.`;
+  if (sc.ch.m) return `The photons are the same, but ${MET[z.m].name} has a ${MET[z.m].w < MET[a.m].w ? "smaller" : "larger"} work function (${e19(MET[z.m].w)} J), so ${MET[z.m].w < MET[a.m].w ? "less" : "more"} energy is used to free each electron and KE<sub>max</sub> = hν − Φ = ${e19(k2)} J. One photon still frees one electron, so the number per second is the same.`;
+  return "";
+}
+function newScenario() {
+  if (!P.order.length) { P.order = SCEN.map((_, i) => i).sort(() => Math.random() - 0.5); if (P.order[0] === P.i) P.order.push(P.order.shift()); }
+  P.i = P.order.shift(); P.n = P.k = null; P.done = false;
+  const sc = SCEN[P.i];
+  S.metal = sc.m; S.lam = sc.l; S.bri = sc.b; S.on = false; S.photons = []; S.els = []; $("p-start").style.display = "";
+  $("p-scen").innerHTML = sc.txt + "<br><span style='color:var(--muted);font-size:13px'>Press <b>💡 Lamp on</b> to see it now, predict, then press <b>Make the change</b>.</span>";
+  $("p-n").innerHTML = NOPT.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join("");
+  $("p-k").innerHTML = KOPT.map(([v, t]) => `<button data-v="${v}">${t.replace("KEmax", "KE<sub>max</sub>")}</button>`).join("");
+  $("p-fb").style.display = "none"; $("p-go").disabled = true; $("p-go").style.display = "";
+  sync();
+}
+function pickIn(boxId, key) {
+  $(boxId).onclick = ev => {
+    const b = ev.target.closest("button"); if (!b || P.done) return;
+    P[key] = b.dataset.v; for (const x of $(boxId).children) x.classList.toggle("picked", x === b);
+    $("p-go").disabled = !(P.n && P.k);
+  };
+}
+pickIn("p-n", "n"); pickIn("p-k", "k");
+$("p-go").onclick = () => {
+  const sc = SCEN[P.i], ans = answerFor(sc); P.done = true;
+  S.metal = ans.z.m; S.lam = ans.z.l; S.bri = ans.z.b; S.photons = []; S.on = true; $("p-start").style.display = "none"; sync();
+  for (const [id, key] of [["p-n", "n"], ["p-k", "k"]]) for (const x of $(id).children) { if (x.dataset.v === ans[key]) x.classList.add("right"); else if (x.dataset.v === P[key]) x.classList.add("wrong"); }
+  const ok = P.n === ans.n && P.k === ans.k;
+  $("p-fb").style.display = ""; $("p-fb").innerHTML = `<div class="${ok ? "ok" : "bad"}"><b>${ok ? "✓ Both right." : P.n === ans.n || P.k === ans.k ? "One of two right." : "✗ Not this time."}</b></div>${predictWhy(sc, ans)}`;
+  $("p-go").style.display = "none";
+};
+$("p-next").onclick = newScenario;
+$("p-start").onclick = () => { S.on = true; $("p-start").style.display = "none"; sync(); };
+
+// ---------------------------------------------------------------- identify tab
+$("q-m").innerHTML = `<option value="">choose…</option>` + Object.keys(MET).map(k => `<option value="${k}">${MET[k].name}</option>`).join("");
+function newHidden() { const ks = Object.keys(MET); let k; do { k = ks[Math.floor(Math.random() * ks.length)]; } while (k === S.hidden); S.hidden = k; S.pts = {kf: [], ni: [], ki: []}; $("feedback").style.display = "none"; $("q-w").value = ""; $("q-m").value = ""; S.photons = []; S.els = []; }
+$("b-new").onclick = () => { newHidden(); sync(); };
+$("b-check").onclick = () => {
+  const k = S.hidden, w = MET[k].w / 1e-19, v = parseFloat($("q-w").value.replace(",", ".")), e = $("q-m").value, fb = $("feedback");
+  fb.style.display = "";
+  const okW = isFinite(v) && Math.abs(v - w) <= 0.04 * w, okM = e === k;
+  let s = `<div class="${okW ? "ok" : "bad"}">${okW ? "✓" : "✗"} Work function: ${okW ? `correct (${w.toFixed(2)} × 10<sup>−19</sup> J).` : isFinite(v) ? "not quite. Pick a wavelength that ejects electrons and use Φ = E<sub>photon</sub> − KE<sub>max</sub>." : "enter a number (in units of 10<sup>−19</sup> J)."}</div>`;
+  s += `<div class="${okM ? "ok" : "bad"}">${okM ? "✓" : "✗"} Metal: ${okM ? `correct, ${MET[k].name}.` : e ? `no: ${MET[e].name} has Φ = ${(MET[e].w / 1e-19).toFixed(2)} × 10<sup>−19</sup> J.` : "choose a metal."}</div>`;
+  if (okW && okM) s += `<div style="margin-top:6px">Its threshold wavelength is ${Math.round(lam0(k))} nm. Press <b>New metal</b> for another one.</div>`;
+  else s += `<div class="note">Work functions (× 10<sup>−19</sup> J): ${Object.keys(MET).map(x => `${MET[x].name} ${(MET[x].w / 1e-19).toFixed(2)}`).join(", ")}.</div>`;
+  fb.innerHTML = s;
+};
+
+// ---------------------------------------------------------------- tabs
+function setMode(m) {
+  S.mode = m;
+  for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m ? "true" : "false");
+  for (const s of document.querySelectorAll(".mode")) s.classList.toggle("active", s.id === "m-" + m);
+  $("ctl").style.display = m === "predict" ? "none" : "";
+  $("metal").style.display = m === "identify" ? "none" : "";
+  if (!$("metal-mystery")) { const sp = document.createElement("span"); sp.id = "metal-mystery"; sp.textContent = "mystery metal"; sp.style.fontWeight = "bold"; $("metal-row").appendChild(sp); }
+  $("metal-mystery").style.display = m === "identify" ? "" : "none";
+  $("gwrap").style.display = m === "predict" ? "none" : "";
+  S.photons = []; S.els = [];
+  if (m === "predict") newScenario();
+  else if (m === "identify") { newHidden(); S.on = false; S.lam = 450; S.bri = 50; S.graph = "kf"; S.line = false; $("b-line").style.display = "none"; for (const x of document.querySelectorAll("#gtabs button")) x.classList.toggle("on", x.dataset.g === "kf"); }
+  else { S.pts = {kf: [], ni: [], ki: []}; $("b-line").style.display = ""; }
+  sync();
+  if (tour.els && tour.mode !== m) tourEnd(false);
+  if (tour.auto && !tourSeen(m)) setTimeout(() => tourStart(m), 500);
+}
+for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.onclick = () => setMode(b.dataset.mode);
+
+// ---------------------------------------------------------------- first-visit tours
+const TOURS = {
+  explore: [
+    ["#box", "A metal plate sits in a vacuum tube. Light hits it; if a photon has enough energy it knocks out an electron, which flies to the collector. The meter shows the current."],
+    ["#ctl", "Choose the metal, the wavelength (colour) of the light, and its brightness (photons per second). Then switch the lamp on."],
+    ["#readout", "The energy of one photon, the metal's work function Φ, and the kinetic energy of the fastest electrons."],
+    ["#gwrap", "Record measurements and graph them. Try KE<sub>max</sub> against frequency for two metals, then current and KE<sub>max</sub> against brightness."]
+  ],
+  predict: [
+    ["#p-box", "Read the situation, predict what happens to the number of electrons and to their kinetic energy, then press <b>Make the change</b> to see."]
+  ],
+  identify: [
+    ["#box", "The plate is a mystery metal. Change the wavelength and watch whether electrons come out."],
+    ["#readout", "You can read the photon energy and KE<sub>max</sub>, but not the work function."],
+    ["#answer", "Work out Φ, choose the metal and press <b>Check</b>."]
+  ]
+};
+const tour = {mode: null, i: 0, els: null, auto: true};
+const seenKey = m => "chemsim-pe-tour-" + m;
+function tourSeen(m) { try { return localStorage.getItem(seenKey(m)) === "1"; } catch (e) { return false; } }
+function tourMark(m) { try { localStorage.setItem(seenKey(m), "1"); } catch (e) { /* private mode */ } }
+function tourStart(m) {
+  tourEnd(false); if (!TOURS[m]) return;
+  tour.mode = m; tour.i = 0;
+  const block = document.createElement("div"); block.className = "tour-block";
+  const hole = document.createElement("div"); hole.className = "tour-hole";
+  const card = document.createElement("div"); card.className = "tour-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-live", "polite");
+  document.body.append(block, hole, card);
+  tour.els = {block, hole, card};
+  card.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.t === "next") { if (tour.i < TOURS[m].length - 1) { tour.i++; tourShow(true); } else tourEnd(true); }
+    if (b.dataset.t === "back" && tour.i > 0) { tour.i--; tourShow(true); }
+    if (b.dataset.t === "skip") tourEnd(true);
+  });
+  tourShow(true);
+}
+function tourShow(scroll) {
+  if (!tour.els) return;
+  const steps = TOURS[tour.mode], [sel, text] = steps[tour.i], n = steps.length;
+  const {block, hole, card} = tour.els, de = document.documentElement;
+  block.style.width = de.scrollWidth + "px"; block.style.height = de.scrollHeight + "px";
+  const r = document.querySelector(sel).getBoundingClientRect(), sx = window.scrollX, sy = window.scrollY, pad = 6;
+  const hx = r.left + sx - pad, hy = r.top + sy - pad, hw = r.width + 2 * pad, hh = r.height + 2 * pad;
+  Object.assign(hole.style, {left: hx + "px", top: hy + "px", width: hw + "px", height: hh + "px"});
+  const names = {explore: "Explore", predict: "Predict", identify: "Identify the metal"};
+  card.innerHTML = `<div class="tstep">${names[tour.mode]} · ${tour.i + 1} of ${n}</div><div>${text}</div>
+    <div class="tbtns"><button class="skip" data-t="skip">Skip tour</button>${tour.i ? '<button data-t="back">Back</button>' : ""}
+    <button class="primary" data-t="next">${tour.i < n - 1 ? "Next" : "Got it"}</button></div>`;
+  const cw = card.offsetWidth, ch = card.offsetHeight, docH = de.scrollHeight;
+  let cy = hy + hh + 12;
+  if (cy + ch > docH - 8 && hy - ch - 12 > 0) cy = hy - ch - 12;
+  const cx = Math.max(16 + sx, Math.min(hx, sx + de.clientWidth - cw - 16));
+  Object.assign(card.style, {left: cx + "px", top: cy + "px"});
+  if (scroll) {
+    const top = Math.min(hy, cy), hgt = Math.max(hy + hh, cy + ch) - top;
+    let f = document.getElementById("tour-focus");
+    if (!f) { f = document.createElement("div"); f.id = "tour-focus"; f.style.cssText = "position:absolute;left:0;width:1px;pointer-events:none"; document.body.appendChild(f); }
+    f.style.top = top + "px"; f.style.height = hgt + "px";
+    f.scrollIntoView({block: hgt < window.innerHeight * 0.9 ? "center" : "start", behavior: "smooth"});
+    card.querySelector('[data-t="next"]').focus({preventScroll: true});
+  }
+}
+function tourEnd(markSeen) {
+  if (!tour.els) return;
+  if (markSeen) tourMark(tour.mode);
+  for (const e of Object.values(tour.els)) e.remove();
+  tour.els = null; tour.mode = null;
+}
+window.addEventListener("resize", () => tourShow(false));
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && tour.els) tourEnd(true); });
+
+// ---------------------------------------------------------------- run
+let last = performance.now(), tick = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  step(dt); drawBox(); drawGraph();
+  if (S.mode !== "predict" && ++tick % 15 === 0) readout();
+  requestAnimationFrame(frame);
+}
+(function init() {
+  const q = new URLSearchParams(location.search);
+  if (q.get("title") === "0") $("title").style.display = "none";
+  if (q.get("tour") === "0") tour.auto = false;
+  const m = q.get("metal"); if (m && MET[m]) S.metal = m;
+  const l = parseInt(q.get("lambda"), 10); if (l >= 150 && l <= 750) S.lam = l;
+  $("tour-btn").onclick = () => tourStart(S.mode);
+  setMode(["predict", "identify"].includes(q.get("mode")) ? q.get("mode") : "explore");
+  requestAnimationFrame(frame);
+})();
+// tell an embedding page (filter_chemsim) how tall we are
+(function () {
+  if (window.parent === window) return;
+  const send = () => window.parent.postMessage({chemsim: "height", h: document.documentElement.scrollHeight}, "*");
+  new ResizeObserver(send).observe(document.body); window.addEventListener("load", send);
+})();
+</script>
+<script>
+// Full-screen view (opened from Moodle with ?back=...): show a bar that leads back to the course page.
+(function () {
+  if (window.parent !== window) return;
+  var b = new URLSearchParams(location.search).get("back"), u;
+  if (!b) return;
+  try { u = new URL(b, location.href); } catch (e) { return; }
+  if (u.origin !== location.origin) return;   // only ever lead back into this site
+  var bar = document.createElement("div");
+  bar.setAttribute("style", "position:sticky;top:0;z-index:50;background:#1e293b;margin:-12px -16px 12px;padding:8px 16px;display:flex;align-items:center;gap:12px");
+  var a = document.createElement("a");
+  a.href = u.href; a.textContent = "\u2190 Back to Moodle";
+  a.setAttribute("style", "color:#fff;font:bold 15px Arial,sans-serif;text-decoration:none;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#334155");
+  bar.appendChild(a);
+  document.body.insertBefore(bar, document.body.firstChild);
+})();
+</script>
+<script>
+// − / + buttons on every slider (also sliders added later): one step per tap, hold to repeat.
+(function () {
+  var css = document.createElement("style");
+  css.textContent = ".rng{display:flex;align-items:center;gap:4px;flex:1 1 220px;min-width:210px}" +
+    ".rng>input[type=range]{flex:1 1 auto;min-width:90px;width:auto}" +
+    ".rng>button.nudge{flex:0 0 auto;min-width:38px;width:38px;min-height:38px;padding:0;font-size:20px;line-height:1;font-weight:bold;touch-action:manipulation;-webkit-user-select:none;user-select:none}" +
+    ".rng>button.nudge:disabled{opacity:.35}";
+  document.head.appendChild(css);
+  function dec(x) { var s = String(x); return s.indexOf(".") < 0 ? 0 : s.length - s.indexOf(".") - 1; }
+  function bump(r, dir) {
+    if (r.disabled) return false;
+    var step = parseFloat(r.step) || 1, min = parseFloat(r.min), max = parseFloat(r.max), v = parseFloat(r.value);
+    if (isNaN(min)) min = 0; if (isNaN(max)) max = 100;
+    var n = Math.round((v - min) / step + dir) * step + min;
+    n = Math.max(min, Math.min(max, +n.toFixed(Math.max(dec(step), dec(min)))));
+    if (n === v) return false;
+    r.value = n;
+    r.dispatchEvent(new Event("input", {bubbles: true}));
+    r.dispatchEvent(new Event("change", {bubbles: true}));
+    return true;
+  }
+  function button(r, dir) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "nudge"; b.textContent = dir < 0 ? "−" : "+";
+    b.setAttribute("aria-label", (dir < 0 ? "Decrease " : "Increase ") + (r.getAttribute("aria-label") || "value"));
+    var t1 = null, t2 = null;
+    function stop() { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
+    b.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); stop(); bump(r, dir);
+      t1 = setTimeout(function () { t2 = setInterval(function () { if (!bump(r, dir)) stop(); }, 70); }, 400);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, stop); });
+    b.addEventListener("click", function (e) { if (e.detail === 0) bump(r, dir); });   // keyboard
+    return b;
+  }
+  function wrap(r) {
+    if (r.dataset.nudge || !r.parentNode) return;
+    r.dataset.nudge = "1";
+    var w = document.createElement("span"); w.className = "rng";
+    r.parentNode.insertBefore(w, r);
+    var minus = button(r, -1), plus = button(r, 1);
+    w.appendChild(minus); w.appendChild(r); w.appendChild(plus);
+    r._nudge = [minus, plus];
+  }
+  function sync() {
+    var all = document.querySelectorAll('input[type=range]');
+    for (var i = 0; i < all.length; i++) {
+      wrap(all[i]);
+      var r = all[i]; if (r._nudge) { r._nudge[0].disabled = r._nudge[1].disabled = r.disabled; }
+    }
+  }
+  sync();
+  var busy = false;
+  new MutationObserver(function () { if (busy) return; busy = true; requestAnimationFrame(function () { sync(); busy = false; }); })
+    .observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"]});
+})();
+</script>
+</body>
+</html>

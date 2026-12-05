@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electrolysis</title>
+<style>
+:root { --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --card: #f8fafc; --accent: #1d4ed8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); font-family: Arial, Helvetica, sans-serif; font-size: 15px; }
+body { padding: 12px 16px 24px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 6px; }
+h2 { font-size: 15px; margin: 0 0 4px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 10px; align-items: flex-end; }
+.tabs button[data-mode] { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 12px; color: var(--muted); font-weight: bold; margin-bottom: -2px; min-height: 0; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+canvas { display: block; width: 100%; height: auto; touch-action: none; }
+button { font: inherit; font-size: 14px; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; min-height: 40px; }
+button:hover { background: #f1f5f9; }
+button.on, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+select, input[type=text] { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1px solid #cbd5e1; min-height: 40px; background: #fff; }
+input[type=text] { width: 6.5em; }
+input[type=range] { width: 100%; min-width: 150px; height: 32px; flex: 1 1 150px; }
+.ctl { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; margin-top: 10px; }
+.ctl > b { font-size: 13px; color: var(--muted); font-weight: normal; text-align: right; }
+.ctl > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.val { min-width: 4.5em; font-size: 14px; }
+table.stats { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 4px; }
+table.stats td, table.stats th { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+table.stats th { font-size: 12px; color: var(--muted); font-weight: normal; }
+table.stats td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.why { font-size: 14px; line-height: 1.55; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
+.calc { font-size: 14px; line-height: 1.9; margin-top: 8px; }
+.note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+.ok { color: #047857; } .bad { color: #b91c1c; }
+.mode { display: none; } .mode.active { display: block; }
+.ctl > .seg { justify-self: start; gap: 0; flex-wrap: nowrap; }
+.seg { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
+.seg button { border: none; border-radius: 0; min-height: 38px; }
+.seg button + button { border-left: 1px solid #cbd5e1; }
+.tourbtn { margin-left: auto; align-self: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); background: #fff; font-weight: bold; font-size: 17px; }
+.tour-block { position: absolute; left: 0; top: 0; z-index: 900; }
+.tour-hole { position: absolute; z-index: 901; border: 3px solid #facc15; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(15, 23, 42, .55); pointer-events: none; transition: all .25s ease; }
+.tour-card { position: absolute; z-index: 902; width: 340px; max-width: calc(100vw - 32px); background: #fff; border-radius: 12px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: 15px; line-height: 1.45; }
+.tour-card .tstep { font-size: 12px; color: var(--muted); font-weight: bold; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
+.tour-card .tbtns { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.tour-card .tbtns .skip { margin-right: auto; border: none; background: none; color: var(--muted); padding: 8px 4px; text-decoration: underline; }
+</style>
+</head>
+<body>
+<h1 id="title">Electrolysis</h1>
+<nav class="tabs" id="tabs">
+  <button data-mode="plating">Plating: Faraday's law</button>
+  <button data-mode="products">Products: molten vs aqueous</button>
+  <button data-mode="problems">Problems</button>
+  <button id="tour-btn" class="tourbtn" aria-label="Show how this page works" title="How this page works">?</button>
+</nav>
+
+<div class="row">
+  <div class="card" style="flex:1 1 480px" id="boxcard">
+    <canvas id="box" width="520" height="340" aria-label="Electrolytic cell: a power supply drives electrons into the cathode, where metal ions are reduced"></canvas>
+
+    <section class="mode" id="m-plating">
+      <div class="ctl" id="ctl-p">
+        <b>Solution</b>
+        <div><select id="sol"></select></div>
+        <b>Anode</b>
+        <div class="seg" id="anode"><button data-a="inert" class="on">Inert (platinum)</button><button data-a="metal">Same metal</button></div>
+        <b>Current</b>
+        <div><input type="range" id="cur" min="0.1" max="10" step="0.1" value="2.0" aria-label="Current in amperes"><span class="val" id="cur-v"></span></div>
+        <b>Speed</b>
+        <div class="seg" id="speed"><button data-s="10">×10</button><button data-s="100" class="on">×100</button><button data-s="600">×600</button></div>
+        <b></b>
+        <div><button id="b-run" class="primary">▶ Switch on</button><button id="b-reset">↺ New cathode</button></div>
+      </div>
+    </section>
+
+    <section class="mode" id="m-products">
+      <div class="ctl" id="ctl-q">
+        <b>State</b>
+        <div class="seg" id="state"><button data-st="molten" class="on">Molten salt</button><button data-st="aq">Aqueous solution (1 M)</button></div>
+        <b>Salt</b>
+        <div><select id="salt"></select></div>
+        <b>Cathode product</b>
+        <div><select id="pc"></select></div>
+        <b>Anode product</b>
+        <div><select id="pa"></select></div>
+        <b></b>
+        <div><button id="b-go" class="primary">⚡ Electrolyze</button></div>
+      </div>
+    </section>
+
+    <section class="mode" id="m-problems">
+      <h2 style="margin-top:12px">Problem</h2>
+      <div class="why" id="prob" style="margin-top:4px"></div>
+      <div class="ctl" id="answer">
+        <b id="ans-l">Answer</b>
+        <div><input type="text" id="ans" inputmode="decimal"><span id="ans-u"></span></div>
+        <b></b>
+        <div><button id="b-check" class="primary">Check</button><button id="b-new">New problem</button></div>
+      </div>
+      <div class="why" id="feedback" style="display:none"></div>
+      <div class="note">F = 96 485 C/mol e<sup>−</sup>; 1 A = 1 C/s. Answers within 2% count.</div>
+    </section>
+  </div>
+
+  <div class="card" style="flex:1 1 440px" id="infocard">
+    <table class="stats" id="readout"></table>
+    <div class="calc" id="calc"></div>
+    <div id="gwrap">
+      <h2 style="margin-top:10px">Mass of metal plated vs charge</h2>
+      <canvas id="graph" width="440" height="250" aria-label="Graph of mass plated against charge passed"></canvas>
+      <div class="note" id="gnote"></div>
+    </div>
+    <div class="why" id="why"></div>
+  </div>
+</div>
+<div class="note" id="foot">The thickness of the metal coating and the speed of the ions are exaggerated so you can see them. Charges move through the wires as electrons and through the solution as ions.</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const F = 96485;
+// plating solutions: metal, n, molar mass, ion label, solution colour, coating colour, anion
+const SOL = {
+  CuSO4: {f: "CuSO₄", m: "Cu", name: "copper", n: 2, M: 63.55, ion: "Cu²⁺", sc: [59, 130, 246], cc: "#c2703d", an: "SO₄²⁻"},
+  AgNO3: {f: "AgNO₃", m: "Ag", name: "silver", n: 1, M: 107.87, ion: "Ag⁺", sc: null, cc: "#d1d5db", an: "NO₃⁻"},
+  NiSO4: {f: "NiSO₄", m: "Ni", name: "nickel", n: 2, M: 58.69, ion: "Ni²⁺", sc: [34, 197, 94], cc: "#a8a29e", an: "SO₄²⁻"},
+  ZnSO4: {f: "ZnSO₄", m: "Zn", name: "zinc", n: 2, M: 65.38, ion: "Zn²⁺", sc: null, cc: "#94a3b8", an: "SO₄²⁻"},
+  Cr2SO43: {f: "Cr₂(SO₄)₃", m: "Cr", name: "chromium", n: 3, M: 52.00, ion: "Cr³⁺", sc: [22, 101, 52], cc: "#e5e7eb", an: "SO₄²⁻"}
+};
+const RCOL = {CuSO4: "#c2410c", AgNO3: "#475569", NiSO4: "#15803d", ZnSO4: "#0891b2", Cr2SO43: "#7c3aed"};
+const VOL = 0.250, C0 = 0.50;       // 250 mL of 0.50 M cation
+const S = {mode: "plating", sol: "CuSO4", anode: "inert", I: 2.0, speed: 100, on: false, t: 0, runs: [], ions: [], bubbles: [], eDots: [], anim: 0};
+const fmt = (v, d) => v.toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+const sig = (v, n = 3) => { if (v === 0) return "0"; const d = Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(v)))); return fmt(v, Math.min(d, 6)); };
+
+// ---------------------------------------------------------------- drawing helpers
+const W = 520, H = 340, BX0 = 90, BX1 = 430, BY0 = 150, BY1 = 320, CATX = 170, ANX = 350, EY0 = 120, EY1 = 290;
+const box = $("box"), bg = box.getContext("2d"), graph = $("graph"), gg = graph.getContext("2d");
+function hiDPI(cv, w, h) { const r = Math.min(2, window.devicePixelRatio || 1); cv.width = w * r; cv.height = h * r; cv.getContext("2d").setTransform(r, 0, 0, r, 0, 0); }
+hiDPI(box, W, H); hiDPI(graph, 440, 250);
+// wire path: anode top -> supply (+) ... supply (-) -> cathode top. Electrons travel anode -> + terminal and - terminal -> cathode.
+const PATH_A = [[ANX, EY0], [ANX, 40], [300, 40]];          // anode to + terminal
+const PATH_C = [[220, 40], [CATX, 40], [CATX, EY0]];       // - terminal to cathode
+function along(path, f) {
+  let L = 0; const seg = []; for (let i = 1; i < path.length; i++) { const l = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); seg.push(l); L += l; }
+  let d = f * L; for (let i = 0; i < seg.length; i++) { if (d <= seg[i]) { const a = d / seg[i]; return [path[i][0] + a * (path[i + 1][0] - path[i][0]), path[i][1] + a * (path[i + 1][1] - path[i][1])]; } d -= seg[i]; }
+  return path[path.length - 1];
+}
+function drawCell(o) {
+  // o: {liquid colour, label, voltage text, cathode coat colour, coat px, anode coat, anode shrink, active, cathodeLabel, anodeLabel, tintC, tintA}
+  const g = bg; g.clearRect(0, 0, W, H);
+  // power supply
+  g.fillStyle = "#334155"; g.fillRect(200, 22, 120, 36); g.fillStyle = "#fff"; g.font = "bold 13px Arial"; g.textAlign = "center"; g.fillText(o.volt, 260, 45);
+  g.fillStyle = "#1f2937"; g.font = "bold 16px Arial"; g.fillText("−", 210, 18); g.fillText("+", 310, 18);
+  g.font = "11px Arial"; g.fillText("power supply", 260, 72);
+  // wires
+  g.strokeStyle = "#475569"; g.lineWidth = 2.5;
+  for (const p of [PATH_A, PATH_C]) { g.beginPath(); g.moveTo(p[0][0], p[0][1]); for (const q of p.slice(1)) g.lineTo(q[0], q[1]); g.stroke(); }
+  // electrons in wires
+  if (o.active) {
+    for (let i = 0; i < 6; i++) {
+      const f = ((S.anim * 0.35 + i / 6) % 1);
+      for (const [p] of [[PATH_A], [PATH_C]]) { const [x, y] = along(p, f); g.fillStyle = "#facc15"; g.beginPath(); g.arc(x, y, 4, 0, 6.283); g.fill(); g.fillStyle = "#1f2937"; g.font = "bold 8px Arial"; g.fillText("−", x, y + 3); }
+    }
+    g.fillStyle = "#a16207"; g.font = "bold 11px Arial"; g.textAlign = "left"; g.fillText("e⁻ →", 120, 34); g.textAlign = "right"; g.fillText("→ e⁻", 400, 34);
+  }
+  // beaker + liquid
+  g.fillStyle = o.liquid; g.fillRect(BX0, BY0, BX1 - BX0, BY1 - BY0);
+  g.strokeStyle = "#64748b"; g.lineWidth = 3; g.beginPath(); g.moveTo(BX0, 120); g.lineTo(BX0, BY1); g.lineTo(BX1, BY1); g.lineTo(BX1, 120); g.stroke();
+  // tints near electrodes (e.g. Br2 colour, phenolphthalein pink)
+  for (const [x, col] of [[CATX, o.tintC], [ANX, o.tintA]]) if (col) { const gr = g.createRadialGradient(x, 240, 5, x, 240, 70); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(x - 70, BY0, 140, BY1 - BY0); }
+  g.fillStyle = "#1f2937"; g.font = "12px Arial"; g.textAlign = "center"; g.fillText(o.label, (BX0 + BX1) / 2, BY1 + 16);
+  // electrodes
+  const aw = Math.max(4, 16 - (o.shrink || 0));
+  g.fillStyle = o.anodeCol || "#cbd5e1"; g.fillRect(ANX - aw / 2, EY0, aw, EY1 - EY0); g.strokeStyle = "#475569"; g.lineWidth = 1; g.strokeRect(ANX - aw / 2, EY0, aw, EY1 - EY0);
+  g.fillStyle = "#cbd5e1"; g.fillRect(CATX - 8, EY0, 16, EY1 - EY0); g.strokeRect(CATX - 8, EY0, 16, EY1 - EY0);
+  if (o.coat > 0.3) { g.fillStyle = o.coatCol; const c = o.coat; g.fillRect(CATX - 8 - c, BY0 + 4, 16 + 2 * c, EY1 - BY0 - 4 + c); }
+  g.fillStyle = "#1f2937"; g.font = "bold 12px Arial"; g.textAlign = "right"; g.fillText("cathode (−)", CATX - 12, 118);
+  g.font = "11px Arial"; g.fillStyle = "#475569"; g.fillText("reduction", CATX - 12, 132);
+  g.fillStyle = "#1f2937"; g.font = "bold 12px Arial"; g.textAlign = "left"; g.fillText("anode (+)", ANX + 12, 118);
+  g.font = "11px Arial"; g.fillStyle = "#475569"; g.fillText("oxidation", ANX + 12, 132); g.textAlign = "center";
+  if (o.cLab) { g.fillStyle = "#1f2937"; g.font = "bold 12px Arial"; g.fillText(o.cLab, CATX, BY1 - 6); }
+  if (o.aLab) { g.fillStyle = "#1f2937"; g.font = "bold 12px Arial"; g.fillText(o.aLab, ANX, BY1 - 6); }
+  // ions
+  for (const p of S.ions) {
+    g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.283); g.fill();
+    g.fillStyle = p.tc || "#fff"; g.font = "bold 9px Arial"; g.textAlign = "center"; g.fillText(p.lab, p.x, p.y + 3);
+  }
+  // bubbles
+  for (const b of S.bubbles) { g.strokeStyle = b.col; g.fillStyle = b.fill || "rgba(255,255,255,.5)"; g.lineWidth = 1.3; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 6.283); g.fill(); g.stroke(); }
+}
+function ionsInit(cat, an, nC, nA) {
+  S.ions = [];
+  const add = (k, n, side) => { for (let i = 0; i < n; i++) S.ions.push(Object.assign({x: BX0 + 20 + Math.random() * (BX1 - BX0 - 40), y: BY0 + 12 + Math.random() * (BY1 - BY0 - 24), side}, k)); };
+  add(cat, nC, "c"); add(an, nA, "a");
+}
+function moveIons(dt, drive, onArrive) {
+  for (const p of S.ions) {
+    p.x += (Math.random() - 0.5) * 60 * dt; p.y += (Math.random() - 0.5) * 60 * dt;
+    if (drive && p.side !== "w") { const tx = p.side === "c" ? CATX + 14 : ANX - 14; p.x += Math.sign(tx - p.x) * drive * dt * (0.6 + Math.random() * 0.8); if (Math.abs(p.x - tx) < 4 && p.y > EY0 && p.y < EY1 && onArrive) onArrive(p); }
+    p.x = Math.max(BX0 + 8, Math.min(BX1 - 8, p.x)); p.y = Math.max(BY0 + 8, Math.min(BY1 - 8, p.y));
+  }
+  S.ions = S.ions.filter(p => !p.gone);
+}
+function moveBubbles(dt) { for (const b of S.bubbles) { b.y -= 55 * dt; b.x += Math.sin(b.y / 8) * 0.3; } S.bubbles = S.bubbles.filter(b => b.y > BY0 + 4); }
+function bubble(x, col, r, fill) { S.bubbles.push({x: x + (Math.random() - 0.5) * 16, y: EY1 - Math.random() * (EY1 - BY0 - 30), r: r || 2.5 + Math.random() * 2.5, col, fill}); }
+
+// ---------------------------------------------------------------- plating tab
+function pState() {
+  const s = SOL[S.sol], q = S.I * S.t, ne = q / F, nm = ne / s.n, mass = nm * s.M;
+  const left = S.anode === "inert" ? Math.max(0, C0 * VOL - nm) / VOL : C0;
+  return {s, q, ne, nm, mass, left};
+}
+function pReset() {
+  S.t = 0; S.on = false; S.bubbles = [];
+  const s = SOL[S.sol];
+  ionsInit({lab: s.ion.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺]+/g, m => m), col: RCOL[S.sol], r: 9}, {lab: s.an, col: "#94a3b8", r: 9, tc: "#1f2937"}, 9, s.n === 1 ? 9 : s.n === 3 ? 10 : 9);
+  S.runs.push({sol: S.sol, pts: [[0, 0]], I: S.I});
+  if (S.runs.length > 6) S.runs.shift();
+  pSync();
+}
+function pStep(dt) {
+  const s = SOL[S.sol];
+  if (S.on) {
+    S.t += dt * S.speed; S.anim += dt * (0.4 + S.I / 4);
+    const st = pState(), run = S.runs[S.runs.length - 1];
+    if (!run.pts.length || st.q - run.pts[run.pts.length - 1][0] > 30) run.pts.push([st.q, st.mass]);
+    if (S.anode === "inert" && Math.random() < dt * (2 + S.I * 1.5)) bubble(ANX + 10, "#64748b");
+    if (st.left <= 0.001) { S.on = false; $("why").innerHTML = `All the ${s.ion} in the beaker has been plated out. With an inert anode nothing replaces it. Press <b>New cathode</b> to start again.`; }
+  }
+  moveIons(dt, S.on ? 14 + S.I * 6 : 0, p => {
+    if (p.side === "c") {
+      // cation reduced at the cathode
+      if (S.anode === "metal") { p.x = ANX - 14; p.y = EY0 + 20 + Math.random() * (EY1 - EY0 - 40); }   // a new one leaves the anode
+      else { const st = pState(); if (S.ions.filter(i => i.side === "c").length > Math.round(9 * st.left / C0)) p.gone = true; else { p.x = BX0 + 20 + Math.random() * 60 + (ANX - BX0 - 80); } }
+    } else { p.x = (BX0 + BX1) / 2 + (Math.random() - 0.5) * 60; }
+  });
+  moveBubbles(dt);
+}
+function pDraw() {
+  const st = pState(), s = st.s, frac = st.left / C0;
+  const liquid = s.sc ? `rgba(${s.sc},${0.08 + 0.32 * frac})` : "rgba(219,234,254,.35)";
+  const coat = 12 * (1 - Math.exp(-st.mass / 2.5));
+  drawCell({volt: S.on ? `${S.I.toFixed(1)} A` : "off", liquid, label: `250 mL of 0.50 M ${s.f}`, active: S.on, coat, coatCol: s.cc,
+    shrink: S.anode === "metal" ? coat : 0, anodeCol: S.anode === "metal" ? s.cc : "#e2e8f0",
+    cLab: "", aLab: S.anode === "inert" ? "Pt" : s.m});
+}
+function pReadout() {
+  const st = pState(), s = st.s, min = S.t / 60;
+  $("readout").innerHTML = `<tr><th>Quantity</th><th style="text-align:right">Value</th></tr>
+    <tr><td>Time t</td><td class="n">${fmt(S.t, 0)} s (${fmt(min, 1)} min)</td></tr>
+    <tr><td>Current I</td><td class="n">${S.I.toFixed(1)} A</td></tr>
+    <tr><td>Charge q = I × t</td><td class="n">${fmt(st.q, 0)} C</td></tr>
+    <tr><td>Moles of electrons = q / F</td><td class="n">${sig(st.ne, 3)} mol</td></tr>
+    <tr><td>Moles of ${s.name} (${s.n} e⁻ each)</td><td class="n">${sig(st.nm, 3)} mol</td></tr>
+    <tr><td><b>Mass of ${s.name} plated</b></td><td class="n"><b>${sig(st.mass, 3)} g</b></td></tr>
+    <tr><td>[${s.ion}] left in the beaker</td><td class="n">${st.left.toFixed(3)} M</td></tr>`;
+  $("calc").innerHTML = S.t > 0 ? `mass = ${fmt(S.I, 1)} C/s × ${fmt(S.t, 0)} s × <span style="white-space:nowrap">(1 mol e⁻ / 96 485 C)</span> × <span style="white-space:nowrap">(1 mol ${s.m} / ${s.n} mol e⁻)</span> × <span style="white-space:nowrap">(${s.M} g / 1 mol ${s.m})</span> = <b>${sig(st.mass, 3)} g</b>` : "";
+}
+function pWhy() {
+  const s = SOL[S.sol];
+  const half = `Cathode (reduction): <b>${s.ion} + ${s.n === 1 ? "" : s.n + " "}e⁻ → ${s.m}(s)</b><br>`;
+  const an = S.anode === "inert" ? `Anode (oxidation): <b>2 H₂O → O₂(g) + 4 H⁺ + 4 e⁻</b> (bubbles). Nothing puts ${s.ion} back, so the solution slowly runs out of it${s.sc ? " and its colour fades" : ""}.`
+    : `Anode (oxidation): <b>${s.m}(s) → ${s.ion} + ${s.n === 1 ? "" : s.n + " "}e⁻</b>. The anode dissolves as fast as metal plates onto the cathode, so [${s.ion}] stays the same. This is how objects are electroplated and how copper is purified.`;
+  $("why").innerHTML = half + an + `<br>The power supply <b>pushes</b> electrons into the cathode, forcing a non-spontaneous reaction. Every ${s.n === 1 ? "electron" : s.n + " electrons"} plate${s.n === 1 ? "s" : ""} one ${s.name} atom, so <b>mass ∝ charge</b>: double the current or the time, double the mass.`;
+}
+function pSync() {
+  $("cur-v").textContent = `${S.I.toFixed(1)} A`; $("cur").value = S.I; $("sol").value = S.sol;
+  $("b-run").textContent = S.on ? "❚❚ Switch off" : "▶ Switch on"; $("b-run").className = S.on ? "" : "primary";
+  for (const b of $("anode").children) b.classList.toggle("on", b.dataset.a === S.anode);
+  for (const b of $("speed").children) b.classList.toggle("on", +b.dataset.s === S.speed);
+  pReadout(); pWhy();
+}
+$("sol").innerHTML = Object.keys(SOL).map(k => `<option value="${k}">${SOL[k].f}: plates ${SOL[k].name} (${SOL[k].ion})</option>`).join("");
+$("sol").onchange = () => { S.sol = $("sol").value; pReset(); };
+$("anode").onclick = ev => { const b = ev.target.closest("button"); if (!b) return; S.anode = b.dataset.a; pReset(); };
+$("speed").onclick = ev => { const b = ev.target.closest("button"); if (!b) return; S.speed = +b.dataset.s; pSync(); };
+$("cur").oninput = () => { S.I = +$("cur").value; const r = S.runs[S.runs.length - 1]; if (r && S.t === 0) r.I = S.I; pSync(); };
+$("b-run").onclick = () => { if (pState().left <= 0.001) pReset(); S.on = !S.on; pSync(); };
+$("b-reset").onclick = pReset;
+function drawGraph() {
+  const g = gg, X0 = 58, X1 = 412, Y0 = 12, Y1 = 206;
+  g.clearRect(0, 0, 440, 250);
+  let qmax = 2000, mmax = 1;
+  for (const r of S.runs) for (const [q, m] of r.pts) { qmax = Math.max(qmax, q); mmax = Math.max(mmax, m); }
+  const nice = v => { const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; };
+  qmax = nice(qmax * 1.05); mmax = nice(mmax * 1.05);
+  const X = v => X0 + v / qmax * (X1 - X0), Y = v => Y1 - v / mmax * (Y1 - Y0);
+  g.strokeStyle = "#e2e8f0"; g.lineWidth = 1; g.fillStyle = "#6b7280"; g.font = "11px Arial";
+  g.textAlign = "right"; for (let i = 0; i <= 5; i++) { const v = mmax * i / 5; g.beginPath(); g.moveTo(X0, Y(v)); g.lineTo(X1, Y(v)); g.stroke(); g.fillText(sig(v, 2), X0 - 5, Y(v) + 4); }
+  g.textAlign = "center"; for (let i = 0; i <= 5; i++) { const v = qmax * i / 5; g.fillText(fmt(v, 0), X(v), Y1 + 15); }
+  g.strokeStyle = "#475569"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X0, Y0); g.lineTo(X0, Y1); g.lineTo(X1, Y1); g.stroke();
+  g.fillStyle = "#1f2937"; g.font = "bold 12px Arial"; g.fillText("Charge passed (C)", (X0 + X1) / 2, Y1 + 34);
+  g.save(); g.translate(14, (Y0 + Y1) / 2); g.rotate(-Math.PI / 2); g.fillText("Mass plated (g)", 0, 0); g.restore();
+  const seen = [];
+  S.runs.forEach((r, i) => {
+    if (r.pts.length < 2) return;
+    g.strokeStyle = RCOL[r.sol]; g.lineWidth = i === S.runs.length - 1 ? 3 : 2; g.globalAlpha = i === S.runs.length - 1 ? 1 : 0.55;
+    g.beginPath(); r.pts.forEach(([q, m], j) => j ? g.lineTo(X(q), Y(m)) : g.moveTo(X(q), Y(m))); g.stroke(); g.globalAlpha = 1;
+    if (!seen.includes(r.sol)) seen.push(r.sol);
+  });
+  $("gnote").innerHTML = seen.length ? "Lines: " + seen.map(k => `<b style="color:${RCOL[k]}">${SOL[k].name}</b> (slope = M / nF = ${sig(SOL[k].M / SOL[k].n / F * 1000, 3)} mg per C)`).join(", ") + ". Each run is a straight line through the origin. Try different metals: the slope depends on the molar mass and the ion's charge, not on the current." : "Switch on to plot mass against charge. Each new cathode starts a new line.";
+}
+
+// ---------------------------------------------------------------- products tab
+const CAT = {
+  Li: {ion: "Li⁺", n: 1, E: -3.04, name: "lithium", col: "#94a3b8"}, K: {ion: "K⁺", n: 1, E: -2.92, name: "potassium", col: "#94a3b8"},
+  Ca: {ion: "Ca²⁺", n: 2, E: -2.87, name: "calcium", col: "#94a3b8"}, Na: {ion: "Na⁺", n: 1, E: -2.71, name: "sodium", col: "#94a3b8"},
+  Mg: {ion: "Mg²⁺", n: 2, E: -2.37, name: "magnesium", col: "#94a3b8"}, Zn: {ion: "Zn²⁺", n: 2, E: -0.76, name: "zinc", col: "#94a3b8"},
+  Ni: {ion: "Ni²⁺", n: 2, E: -0.25, name: "nickel", col: "#a8a29e"}, Cu: {ion: "Cu²⁺", n: 2, E: 0.34, name: "copper", col: "#c2703d"},
+  Ag: {ion: "Ag⁺", n: 1, E: 0.80, name: "silver", col: "#d1d5db"}
+};
+const ANI = {
+  Cl: {ion: "Cl⁻", X2: "Cl₂", E: 1.36, col: "rgba(190,242,100,.55)", gas: true}, Br: {ion: "Br⁻", X2: "Br₂", E: 1.07, col: "rgba(234,88,12,.45)"},
+  I: {ion: "I⁻", X2: "I₂", E: 0.54, col: "rgba(120,53,15,.5)"}, SO4: {ion: "SO₄²⁻", X2: null}, NO3: {ion: "NO₃⁻", X2: null}
+};
+const SALTS = {
+  molten: [["NaCl", "Na", "Cl"], ["KBr", "K", "Br"], ["MgCl₂", "Mg", "Cl"], ["CaI₂", "Ca", "I"], ["LiCl", "Li", "Cl"], ["CuCl₂", "Cu", "Cl"], ["ZnBr₂", "Zn", "Br"]],
+  aq: [["CuBr₂", "Cu", "Br"], ["CaI₂", "Ca", "I"], ["KI", "K", "I"], ["CuSO₄", "Cu", "SO4"], ["AgNO₃", "Ag", "NO3"], ["Na₂SO₄", "Na", "SO4"], ["MgBr₂", "Mg", "Br"], ["NiI₂", "Ni", "I"], ["ZnI₂", "Zn", "I"]]
+};
+const WATER_RED = -0.83, WATER_OX = 1.23;
+const V = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+const Q = {state: "molten", i: 0, ran: false, t: 0};
+function qSalt() { const [f, c, a] = SALTS[Q.state][Q.i]; return {f, c, a, C: CAT[c], A: ANI[a]}; }
+function qAnswer() {
+  const s = qSalt();
+  if (Q.state === "molten") return {cat: s.c, an: s.a};
+  return {cat: s.C.E > WATER_RED ? s.c : "H2", an: s.A.X2 && s.A.E < WATER_OX ? s.a : "O2"};
+}
+const prodName = k => k === "H2" ? "H₂ gas (water reduced)" : k === "O2" ? "O₂ gas (water oxidized)" : CAT[k] ? `${CAT[k].name} metal` : ANI[k] ? ANI[k].X2 : k;
+function qFill() {
+  $("salt").innerHTML = SALTS[Q.state].map((s, i) => `<option value="${i}">${s[0]}</option>`).join("");
+  $("salt").value = Q.i;
+  const cats = ["", "H2", ...Object.keys(CAT)], ans = ["", "O2", "Cl", "Br", "I"];
+  $("pc").innerHTML = cats.map(k => `<option value="${k}">${k ? prodName(k) : "predict…"}</option>`).join("");
+  $("pa").innerHTML = ans.map(k => `<option value="${k}">${k ? prodName(k) : "predict…"}</option>`).join("");
+  for (const b of $("state").children) b.classList.toggle("on", b.dataset.st === Q.state);
+}
+function qReset() {
+  Q.ran = false; Q.t = 0; S.bubbles = [];
+  const s = qSalt(), cl = s.C.ion, al = s.A.ion;
+  const nA = s.C.n, nC = s.a === "SO4" ? 2 : 1;   // ratio in the formula
+  const k = Q.state === "molten" ? 6 : 4;
+  ionsInit({lab: cl, col: "#2563eb", r: 10}, {lab: al, col: "#16a34a", r: 10}, k * nC, k * nA);
+  if (Q.state === "aq") for (let i = 0; i < 14; i++) S.ions.push({x: BX0 + 20 + Math.random() * 300, y: BY0 + 10 + Math.random() * 150, side: "w", lab: "H₂O", col: "rgba(148,163,184,.35)", tc: "#334155", r: 11});
+  $("pc").value = ""; $("pa").value = ""; qReadout(false); $("calc").innerHTML = "";
+  $("why").innerHTML = Q.state === "molten" ? "A <b>molten</b> salt contains only the cation and the anion. Predict what forms at each electrode, then press <b>Electrolyze</b>." : "In an <b>aqueous</b> solution, water can also be reduced (to H₂) or oxidized (to O₂). Whichever is easier wins. Use the table to predict, then press <b>Electrolyze</b>.";
+}
+function qReadout(show) {
+  const s = qSalt();
+  if (Q.state === "molten") { $("readout").innerHTML = `<tr><th>Species present</th></tr><tr><td>${s.C.ion} and ${s.A.ion} ions only (no water)</td></tr>`; return; }
+  const rows = [];
+  if (s.A.X2) rows.push([`${s.A.X2} + 2 e⁻ → 2 ${s.A.ion}`, s.A.E, "a"]);
+  rows.push(["O₂ + 4 H⁺ + 4 e⁻ → 2 H₂O", WATER_OX, "w"]);
+  rows.push([`${s.C.ion} + ${s.C.n === 1 ? "" : s.C.n + " "}e⁻ → ${s.c}`, s.C.E, "c"]);
+  rows.push(["2 H₂O + 2 e⁻ → H₂ + 2 OH⁻", WATER_RED, "w"]);
+  rows.sort((a, b) => b[1] - a[1]);
+  const ans = qAnswer();
+  $("readout").innerHTML = `<tr><th>Reduction half-reaction</th><th style="text-align:right">E° (V)</th></tr>` + rows.map(r => {
+    const win = show && ((r[2] === "c" && ans.cat === s.c) || (r[2] === "a" && ans.an === s.a) || (r[1] === WATER_RED && ans.cat === "H2") || (r[1] === WATER_OX && ans.an === "O2"));
+    return `<tr${win ? ' style="background:#fef9c3"' : ""}><td>${r[0]}</td><td class="n">${V(r[1])}</td></tr>`;
+  }).join("") + (s.a === "SO4" || s.a === "NO3" ? `<tr><td colspan="2" style="color:var(--muted);font-size:13px">${s.A.ion} cannot be oxidized here (${s.a === "SO4" ? "S is already +6" : "N is already +5"}, its highest oxidation number).</td></tr>` : "");
+}
+function qRun() {
+  const s = qSalt(), ans = qAnswer(), pc = $("pc").value, pa = $("pa").value;
+  Q.ran = true; Q.t = 0; qReadout(Q.state === "aq");
+  const okC = pc === ans.cat, okA = pa === ans.an;
+  const red = ans.cat === "H2" ? "2 H₂O + 2 e⁻ → H₂(g) + 2 OH⁻" : `${s.C.ion} + ${s.C.n === 1 ? "" : s.C.n + " "}e⁻ → ${s.c}${Q.state === "molten" ? "(l)" : "(s)"}`;
+  const ox = ans.an === "O2" ? "2 H₂O → O₂(g) + 4 H⁺ + 4 e⁻" : `2 ${s.A.ion} → ${s.A.X2} + 2 e⁻`;
+  let why = "";
+  if (Q.state === "molten") why = `A molten salt contains only ${s.C.ion} and ${s.A.ion}, so the cation must be reduced and the anion oxidized. This is how reactive metals such as ${s.C.name} are made: they are never found free in nature.`;
+  else {
+    why = ans.cat === "H2" ? `${s.C.ion} (${V(s.C.E)} V) is much harder to reduce than water (−0.83 V), so <b>water is reduced</b> to H₂ and OH⁻ (the solution turns basic near the cathode: phenolphthalein goes pink).`
+      : `${s.C.ion} (${V(s.C.E)} V) is easier to reduce than water (−0.83 V), so <b>${s.C.name} metal</b> plates out.`;
+    why += " ";
+    why += ans.an === "O2" ? (s.A.X2 ? "" : `${s.A.ion} cannot be oxidized, so <b>water is oxidized</b> to O₂ and H⁺ (acidic near the anode).`)
+      : `${s.A.ion} is easier to oxidize than water (its E° ${V(s.A.E)} V is lower than +1.23 V), so <b>${s.A.X2}</b> forms${s.a === "Br" ? " (orange-brown)" : s.a === "I" ? " (brown)" : ""}.`;
+    const Emin = (ans.cat === "H2" ? WATER_RED : s.C.E) - (ans.an === "O2" ? WATER_OX : s.A.E);
+    why += `<br>E°<sub>cell</sub> = E°<sub>cathode</sub> − E°<sub>anode</sub> = ${V(Emin)} V, so the power supply must provide <b>at least ${Math.abs(Emin).toFixed(2)} V</b> (in practice a bit more).`;
+  }
+  const mark = (ok, p) => !p ? ["", ""] : ok ? ["ok", "✓ "] : ["bad", "✗ "];
+  const [cc, ct] = mark(okC, pc), [ac, at] = mark(okA, pa);
+  $("calc").innerHTML = `<div class="${cc}">${ct}Cathode: ${prodName(ans.cat)}${okC || !pc ? "" : ` (you said ${prodName(pc)})`}</div><div class="${ac}">${at}Anode: ${prodName(ans.an)}${okA || !pa ? "" : ` (you said ${prodName(pa)})`}</div>
+    <div style="margin-top:4px">Cathode: <b>${red}</b><br>Anode: <b>${ox}</b></div>`;
+  $("why").innerHTML = why;
+}
+function qStep(dt) {
+  if (Q.ran) { Q.t += dt; S.anim += dt * 1.2; }
+  const ans = Q.ran ? qAnswer() : null;
+  moveIons(dt, Q.ran ? 22 : 0, p => {
+    if (p.side === "w") return;
+    p.x = (BX0 + BX1) / 2 + (Math.random() - 0.5) * 80;   // reacted: a fresh ion drifts in (bulk is large)
+  });
+  if (Q.ran) {
+    if (ans.cat === "H2" && Math.random() < dt * 9) bubble(CATX - 14, "#64748b");
+    if (ans.an === "O2" && Math.random() < dt * 5) bubble(ANX + 14, "#64748b");
+    if (ans.an === "Cl" && Math.random() < dt * 7) bubble(ANX + 14, "#65a30d", 3 + Math.random() * 2, "rgba(190,242,100,.6)");
+  }
+  moveBubbles(dt);
+}
+function qDraw() {
+  const s = qSalt(), ans = Q.ran ? qAnswer() : null, k = Math.min(1, Q.t / 4);
+  const liquid = Q.state === "molten" ? "rgba(251,191,36,.25)" : s.c === "Cu" ? "rgba(59,130,246,.3)" : s.c === "Ni" ? "rgba(34,197,94,.25)" : "rgba(219,234,254,.35)";
+  let tintC = null, tintA = null;
+  if (ans) {
+    if (ans.cat === "H2") tintC = `rgba(236,72,153,${0.45 * k})`;
+    if (ans.an === "Br") tintA = `rgba(234,88,12,${0.55 * k})`;
+    if (ans.an === "I") tintA = `rgba(120,53,15,${0.6 * k})`;
+  }
+  const metalOut = ans && ans.cat !== "H2";
+  drawCell({volt: Q.ran ? "ON" : "off", liquid, label: Q.state === "molten" ? `molten ${s.f}` : `1 M ${s.f}(aq)${Q.ran && ans.cat === "H2" ? " + phenolphthalein" : ""}`, active: Q.ran,
+    coat: metalOut ? 6 * k : 0, coatCol: s.C.col, anodeCol: "#e2e8f0", aLab: Q.ran ? prodName(ans.an).split(" (")[0] : "", cLab: Q.ran ? (ans.cat === "H2" ? "H₂ + OH⁻" : s.c) : "", tintC, tintA});
+}
+$("state").onclick = ev => { const b = ev.target.closest("button"); if (!b) return; Q.state = b.dataset.st; Q.i = 0; qFill(); qReset(); };
+$("salt").onchange = () => { Q.i = +$("salt").value; qReset(); };
+$("b-go").onclick = qRun;
+
+// ---------------------------------------------------------------- problems tab
+const PR = {p: null};
+function rnd(a, b, d) { const v = a + Math.random() * (b - a); return +v.toFixed(d); }
+function newProblem() {
+  const keys = Object.keys(SOL), k = keys[Math.floor(Math.random() * keys.length)], s = SOL[k];
+  const type = ["mass", "mass", "time", "current", "charge"][Math.floor(Math.random() * 5)];
+  const I = rnd(0.5, 5, 2), tmin = Math.round(rnd(10, 90, 0)), t = tmin * 60, m = I * t / F / s.n * s.M;
+  let text, ans, unit, label, work;
+  const chain = (a) => `<div class="calc">${a}</div>`;
+  if (type === "mass") {
+    text = `A current of <b>${I.toFixed(2)} A</b> is passed through a solution of ${s.f} for <b>${tmin} minutes</b>. What mass of ${s.name} is plated on the cathode?`;
+    ans = m; unit = "g"; label = "Mass";
+    work = chain(`${tmin} min × (60 s / 1 min) × ${I.toFixed(2)} C/s × (1 mol e⁻ / 96 485 C) × (1 mol ${s.m} / ${s.n} mol e⁻) × (${s.M} g / 1 mol) = <b>${sig(m, 3)} g ${s.m}</b>`);
+  } else if (type === "time") {
+    const mm = +sig(m, 3);
+    text = `How many <b>minutes</b> does it take to plate <b>${mm} g</b> of ${s.name} from a solution of ${s.f} using a current of <b>${I.toFixed(2)} A</b>?`;
+    ans = mm / s.M * s.n * F / I / 60; unit = "min"; label = "Time";
+    work = chain(`${mm} g × (1 mol / ${s.M} g) × (${s.n} mol e⁻ / 1 mol ${s.m}) × (96 485 C / 1 mol e⁻) × (1 s / ${I.toFixed(2)} C) × (1 min / 60 s) = <b>${sig(ans, 3)} min</b>`);
+  } else if (type === "current") {
+    const mm = +sig(m, 3);
+    text = `What <b>current</b> is needed to plate <b>${mm} g</b> of ${s.name} from ${s.f} in <b>${tmin} minutes</b>?`;
+    ans = mm / s.M * s.n * F / t; unit = "A"; label = "Current";
+    work = chain(`charge needed = ${mm} g × (1 mol / ${s.M} g) × (${s.n} mol e⁻ / 1 mol) × (96 485 C / 1 mol e⁻) = ${fmt(mm / s.M * s.n * F, 0)} C<br>I = q / t = ${fmt(mm / s.M * s.n * F, 0)} C / (${tmin} × 60 s) = <b>${sig(ans, 3)} A</b>`);
+  } else {
+    const mm = +sig(m, 3);
+    text = `Electrolysis of a solution of a ${s.name} salt deposits <b>${mm} g</b> of ${s.name} (molar mass ${s.M} g/mol) when <b>${I.toFixed(2)} A</b> flows for <b>${tmin} minutes</b>. What is the <b>charge</b> on the metal ion?`;
+    ans = s.n; unit = "+"; label = "Ion charge";
+    const ne = I * t / F, nm = mm / s.M;
+    work = chain(`mol e⁻ = ${I.toFixed(2)} C/s × ${t} s × (1 mol e⁻ / 96 485 C) = ${sig(ne, 3)} mol<br>mol metal = ${mm} g × (1 mol / ${s.M} g) = ${sig(nm, 3)} mol<br>e⁻ per metal atom = ${sig(ne, 3)} / ${sig(nm, 3)} = ${(ne / nm).toFixed(2)} ≈ <b>${s.n}</b>, so the ion is ${s.ion}`);
+  }
+  PR.p = {text, ans, unit, label, work, type, k, I, tmin};
+  $("prob").innerHTML = text; $("ans-l").textContent = label; $("ans-u").textContent = " " + (unit === "+" ? "(e.g. 2 for M²⁺)" : unit);
+  $("ans").value = ""; $("feedback").style.display = "none";
+  S.sol = k; S.anode = "inert"; S.I = I; S.t = 0; S.on = false; pResetSilent();
+}
+function pResetSilent() { const s = SOL[S.sol]; S.bubbles = []; ionsInit({lab: s.ion, col: RCOL[S.sol], r: 9}, {lab: s.an, col: "#94a3b8", r: 9, tc: "#1f2937"}, 9, 9); }
+$("b-new").onclick = newProblem;
+$("b-check").onclick = () => {
+  const p = PR.p, v = parseFloat($("ans").value.replace(",", ".")), fb = $("feedback");
+  fb.style.display = "";
+  const ok = isFinite(v) && (p.type === "charge" ? Math.round(v) === p.ans : Math.abs(v - p.ans) <= 0.02 * Math.abs(p.ans));
+  fb.innerHTML = `<div class="${ok ? "ok" : "bad"}"><b>${ok ? "✓ Correct." : isFinite(v) ? "✗ Not quite." : "Enter a number."}</b></div>` + (ok || isFinite(v) ? p.work : "");
+};
+
+// ---------------------------------------------------------------- tabs
+function setMode(m) {
+  S.mode = m;
+  for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m ? "true" : "false");
+  for (const s of document.querySelectorAll(".mode")) s.classList.toggle("active", s.id === "m-" + m);
+  $("gwrap").style.display = m === "plating" ? "" : "none";
+  $("readout").style.display = m === "problems" ? "none" : "";
+  S.on = false; S.bubbles = [];
+  if (m === "plating") { S.runs = []; pReset(); }
+  else if (m === "products") { qFill(); qReset(); }
+  else { $("calc").innerHTML = ""; $("why").innerHTML = "Use the factor-label method: current × time gives charge (C); F converts charge to moles of electrons; the half-reaction converts electrons to moles of metal."; newProblem(); }
+  if (tour.els && tour.mode !== m) tourEnd(false);
+  if (tour.auto && !tourSeen(m)) setTimeout(() => tourStart(m), 500);
+}
+for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.onclick = () => setMode(b.dataset.mode);
+
+// ---------------------------------------------------------------- first-visit tours
+const TOURS = {
+  plating: [
+    ["#box", "An electrolytic cell. The power supply pushes electrons into the <b>cathode</b>, where metal ions are reduced and plate out as metal. Electrons are pulled out of the <b>anode</b>, where something is oxidized."],
+    ["#ctl-p", "Choose the solution, the anode, and the current. Then switch on. Speed makes time pass faster."],
+    ["#readout", "Follow the chain: time and current give the charge, the charge gives moles of electrons, and the half-reaction gives moles and mass of metal."],
+    ["#gwrap", "Mass plated against charge. Compare metals: the slope depends on the molar mass and the charge of the ion."]
+  ],
+  products: [
+    ["#ctl-q", "Choose molten or aqueous and a salt. Predict the product at each electrode, then press <b>Electrolyze</b>."],
+    ["#readout", "For aqueous solutions, the table lists the half-reactions that compete, including water's."]
+  ],
+  problems: [
+    ["#prob", "A Faraday's-law problem. Work it out on paper."],
+    ["#answer", "Enter your answer and press <b>Check</b> to see the worked solution."]
+  ]
+};
+const tour = {mode: null, i: 0, els: null, auto: true};
+const seenKey = m => "chemsim-el-tour-" + m;
+function tourSeen(m) { try { return localStorage.getItem(seenKey(m)) === "1"; } catch (e) { return false; } }
+function tourMark(m) { try { localStorage.setItem(seenKey(m), "1"); } catch (e) { /* private mode */ } }
+function tourStart(m) {
+  tourEnd(false); if (!TOURS[m]) return;
+  tour.mode = m; tour.i = 0;
+  const block = document.createElement("div"); block.className = "tour-block";
+  const hole = document.createElement("div"); hole.className = "tour-hole";
+  const card = document.createElement("div"); card.className = "tour-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-live", "polite");
+  document.body.append(block, hole, card);
+  tour.els = {block, hole, card};
+  card.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.t === "next") { if (tour.i < TOURS[m].length - 1) { tour.i++; tourShow(true); } else tourEnd(true); }
+    if (b.dataset.t === "back" && tour.i > 0) { tour.i--; tourShow(true); }
+    if (b.dataset.t === "skip") tourEnd(true);
+  });
+  tourShow(true);
+}
+function tourShow(scroll) {
+  if (!tour.els) return;
+  const steps = TOURS[tour.mode], [sel, text] = steps[tour.i], n = steps.length;
+  const {block, hole, card} = tour.els, de = document.documentElement;
+  block.style.width = de.scrollWidth + "px"; block.style.height = de.scrollHeight + "px";
+  const r = document.querySelector(sel).getBoundingClientRect(), sx = window.scrollX, sy = window.scrollY, pad = 6;
+  const hx = r.left + sx - pad, hy = r.top + sy - pad, hw = r.width + 2 * pad, hh = r.height + 2 * pad;
+  Object.assign(hole.style, {left: hx + "px", top: hy + "px", width: hw + "px", height: hh + "px"});
+  const names = {plating: "Plating", products: "Products", problems: "Problems"};
+  card.innerHTML = `<div class="tstep">${names[tour.mode]} · ${tour.i + 1} of ${n}</div><div>${text}</div>
+    <div class="tbtns"><button class="skip" data-t="skip">Skip tour</button>${tour.i ? '<button data-t="back">Back</button>' : ""}
+    <button class="primary" data-t="next">${tour.i < n - 1 ? "Next" : "Got it"}</button></div>`;
+  const cw = card.offsetWidth, ch = card.offsetHeight, docH = de.scrollHeight;
+  let cy = hy + hh + 12;
+  if (cy + ch > docH - 8 && hy - ch - 12 > 0) cy = hy - ch - 12;
+  const cx = Math.max(16 + sx, Math.min(hx, sx + de.clientWidth - cw - 16));
+  Object.assign(card.style, {left: cx + "px", top: cy + "px"});
+  if (scroll) {
+    const top = Math.min(hy, cy), hgt = Math.max(hy + hh, cy + ch) - top;
+    let f = document.getElementById("tour-focus");
+    if (!f) { f = document.createElement("div"); f.id = "tour-focus"; f.style.cssText = "position:absolute;left:0;width:1px;pointer-events:none"; document.body.appendChild(f); }
+    f.style.top = top + "px"; f.style.height = hgt + "px";
+    f.scrollIntoView({block: hgt < window.innerHeight * 0.9 ? "center" : "start", behavior: "smooth"});
+    card.querySelector('[data-t="next"]').focus({preventScroll: true});
+  }
+}
+function tourEnd(markSeen) {
+  if (!tour.els) return;
+  if (markSeen) tourMark(tour.mode);
+  for (const e of Object.values(tour.els)) e.remove();
+  tour.els = null; tour.mode = null;
+}
+window.addEventListener("resize", () => tourShow(false));
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && tour.els) tourEnd(true); });
+
+// ---------------------------------------------------------------- run
+let last = performance.now(), tick = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (S.mode === "plating") { pStep(dt); pDraw(); drawGraph(); if (++tick % 6 === 0) pReadout(); }
+  else if (S.mode === "products") { qStep(dt); qDraw(); }
+  else { moveIons(dt, 0); pDraw(); }
+  requestAnimationFrame(frame);
+}
+(function init() {
+  const q = new URLSearchParams(location.search);
+  if (q.get("title") === "0") $("title").style.display = "none";
+  if (q.get("tour") === "0") tour.auto = false;
+  const s = q.get("solution"); if (s && SOL[s]) S.sol = s;
+  if (q.get("state") === "aq") Q.state = "aq";
+  $("tour-btn").onclick = () => tourStart(S.mode);
+  qFill();
+  setMode(["products", "problems"].includes(q.get("mode")) ? q.get("mode") : "plating");
+  requestAnimationFrame(frame);
+})();
+// tell an embedding page (filter_chemsim) how tall we are
+(function () {
+  if (window.parent === window) return;
+  const send = () => window.parent.postMessage({chemsim: "height", h: document.documentElement.scrollHeight}, "*");
+  new ResizeObserver(send).observe(document.body); window.addEventListener("load", send);
+})();
+</script>
+<script>
+// Full-screen view (opened from Moodle with ?back=...): show a bar that leads back to the course page.
+(function () {
+  if (window.parent !== window) return;
+  var b = new URLSearchParams(location.search).get("back"), u;
+  if (!b) return;
+  try { u = new URL(b, location.href); } catch (e) { return; }
+  if (u.origin !== location.origin) return;   // only ever lead back into this site
+  var bar = document.createElement("div");
+  bar.setAttribute("style", "position:sticky;top:0;z-index:50;background:#1e293b;margin:-12px -16px 12px;padding:8px 16px;display:flex;align-items:center;gap:12px");
+  var a = document.createElement("a");
+  a.href = u.href; a.textContent = "\u2190 Back to Moodle";
+  a.setAttribute("style", "color:#fff;font:bold 15px Arial,sans-serif;text-decoration:none;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#334155");
+  bar.appendChild(a);
+  document.body.insertBefore(bar, document.body.firstChild);
+})();
+</script>
+<script>
+// − / + buttons on every slider (also sliders added later): one step per tap, hold to repeat.
+(function () {
+  var css = document.createElement("style");
+  css.textContent = ".rng{display:flex;align-items:center;gap:4px;flex:1 1 220px;min-width:210px}" +
+    ".rng>input[type=range]{flex:1 1 auto;min-width:90px;width:auto}" +
+    ".rng>button.nudge{flex:0 0 auto;min-width:38px;width:38px;min-height:38px;padding:0;font-size:20px;line-height:1;font-weight:bold;touch-action:manipulation;-webkit-user-select:none;user-select:none}" +
+    ".rng>button.nudge:disabled{opacity:.35}";
+  document.head.appendChild(css);
+  function dec(x) { var s = String(x); return s.indexOf(".") < 0 ? 0 : s.length - s.indexOf(".") - 1; }
+  function bump(r, dir) {
+    if (r.disabled) return false;
+    var step = parseFloat(r.step) || 1, min = parseFloat(r.min), max = parseFloat(r.max), v = parseFloat(r.value);
+    if (isNaN(min)) min = 0; if (isNaN(max)) max = 100;
+    var n = Math.round((v - min) / step + dir) * step + min;
+    n = Math.max(min, Math.min(max, +n.toFixed(Math.max(dec(step), dec(min)))));
+    if (n === v) return false;
+    r.value = n;
+    r.dispatchEvent(new Event("input", {bubbles: true}));
+    r.dispatchEvent(new Event("change", {bubbles: true}));
+    return true;
+  }
+  function button(r, dir) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "nudge"; b.textContent = dir < 0 ? "−" : "+";
+    b.setAttribute("aria-label", (dir < 0 ? "Decrease " : "Increase ") + (r.getAttribute("aria-label") || "value"));
+    var t1 = null, t2 = null;
+    function stop() { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
+    b.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); stop(); bump(r, dir);
+      t1 = setTimeout(function () { t2 = setInterval(function () { if (!bump(r, dir)) stop(); }, 70); }, 400);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, stop); });
+    b.addEventListener("click", function (e) { if (e.detail === 0) bump(r, dir); });   // keyboard
+    return b;
+  }
+  function wrap(r) {
+    if (r.dataset.nudge || !r.parentNode) return;
+    r.dataset.nudge = "1";
+    var w = document.createElement("span"); w.className = "rng";
+    r.parentNode.insertBefore(w, r);
+    var minus = button(r, -1), plus = button(r, 1);
+    w.appendChild(minus); w.appendChild(r); w.appendChild(plus);
+    r._nudge = [minus, plus];
+  }
+  function sync() {
+    var all = document.querySelectorAll('input[type=range]');
+    for (var i = 0; i < all.length; i++) {
+      wrap(all[i]);
+      var r = all[i]; if (r._nudge) { r._nudge[0].disabled = r._nudge[1].disabled = r.disabled; }
+    }
+  }
+  sync();
+  var busy = false;
+  new MutationObserver(function () { if (busy) return; busy = true; requestAnimationFrame(function () { sync(); busy = false; }); })
+    .observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"]});
+})();
+</script>
+</body>
+</html>

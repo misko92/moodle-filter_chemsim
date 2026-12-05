@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Quantum Mechanical Atom: Shells, Subshells and Orbitals</title>
+<style>
+:root { --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --card: #f8fafc; --accent: #1d4ed8; --pos: #2563eb; --neg: #ea580c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); font-family: Arial, Helvetica, sans-serif; font-size: 15px; }
+body { padding: 12px 16px 24px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 6px; }
+h2 { font-size: 15px; margin: 0 0 6px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 10px; align-items: flex-end; }
+.tabs button[data-mode] { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 12px; color: var(--muted); font-weight: bold; margin-bottom: -2px; min-height: 0; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+canvas { display: block; width: 100%; height: auto; }
+button { font: inherit; font-size: 14px; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; min-height: 40px; }
+button:hover { background: #f1f5f9; }
+button.on, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: .4; cursor: default; }
+select { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1px solid #cbd5e1; min-height: 40px; background: #fff; }
+.mode { display: none; } .mode.active { display: block; }
+.ctl { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; margin-top: 10px; }
+.ctl > b { font-size: 13px; color: var(--muted); font-weight: normal; text-align: right; }
+.ctl > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.btns { display: flex; flex-wrap: wrap; gap: 5px; }
+.btns button { min-width: 44px; }
+.why { font-size: 14px; line-height: 1.5; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
+.note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+.ok { color: #047857; } .bad { color: #b91c1c; }
+table.stats { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.stats td, table.stats th { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+table.stats th { font-size: 12px; color: var(--muted); font-weight: normal; }
+table.stats td + td, table.stats th + th { text-align: center; }
+table.stats tr.hi td { background: #dbeafe; font-weight: bold; }
+/* shells map */
+.shell { border: 2px solid #cbd5e1; border-radius: 12px; padding: 6px 8px 8px; margin-bottom: 8px; background: #fff; }
+.shell.hi { border-color: var(--accent); background: #eff6ff; }
+.shell > .sh { font-size: 13px; font-weight: bold; color: #334155; margin-bottom: 4px; }
+.sub { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 8px; }
+.sub.hi { background: #bfdbfe; }
+.sub > span { width: 2.6em; font-weight: bold; font-size: 14px; }
+.ob { width: 30px; height: 26px; border: 1.5px solid #64748b; border-radius: 4px; background: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: #475569; }
+.ob.hi { background: var(--accent); border-color: var(--accent); color: #fff; }
+.qn { font-size: 13px; color: var(--muted); margin: 8px 0 3px; }
+.qn b { color: var(--ink); font-size: 15px; }
+.big { font-size: 17px; line-height: 1.5; }
+.quiz { margin-top: 12px; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.quiz .set { font-size: 18px; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
+/* orbital diagram */
+#ladder { display: flex; flex-direction: column-reverse; gap: 6px; padding: 8px 4px; position: relative; }
+.lrow { display: flex; align-items: center; gap: 4px; min-height: 52px; }
+.lrow .lab { width: 2.6em; text-align: right; font-weight: bold; margin-right: 6px; }
+.box { width: 46px; height: 46px; min-height: 46px; padding: 0; border: 2px solid #475569; border-radius: 4px; background: #fff; font-size: 22px; line-height: 1; letter-spacing: -3px; font-weight: bold; color: #1e3a8a; touch-action: manipulation; }
+.box.flash { background: #fef9c3; }
+.box.err { border-color: #dc2626; background: #fee2e2; }
+.elabel { font-size: 12px; color: var(--muted); margin-left: 8px; }
+.cfg { font-size: 18px; margin: 6px 0; line-height: 1.6; }
+.energy-arrow { position: absolute; left: 0; top: 8px; bottom: 8px; width: 14px; }
+.tourbtn { margin-left: auto; align-self: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); background: #fff; font-weight: bold; font-size: 17px; }
+.tour-block { position: absolute; left: 0; top: 0; z-index: 900; }
+.tour-hole { position: absolute; z-index: 901; border: 3px solid #facc15; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(15, 23, 42, .55); pointer-events: none; transition: all .25s ease; }
+.tour-card { position: absolute; z-index: 902; width: 340px; max-width: calc(100vw - 32px); background: #fff; border-radius: 12px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: 15px; line-height: 1.45; }
+.tour-card .tstep { font-size: 12px; color: var(--muted); font-weight: bold; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
+.tour-card .tbtns { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.tour-card .tbtns .skip { margin-right: auto; border: none; background: none; color: var(--muted); padding: 8px 4px; text-decoration: underline; }
+</style>
+</head>
+<body>
+<h1 id="title">The Quantum Mechanical Atom</h1>
+<nav class="tabs" id="tabs">
+  <button data-mode="numbers">Shells and quantum numbers</button>
+  <button data-mode="shapes">Orbital shapes</button>
+  <button data-mode="fill">Orbital diagrams</button>
+  <button id="tour-btn" class="tourbtn" aria-label="Show how this page works" title="How this page works">?</button>
+</nav>
+
+<!-- ================================================================ quantum numbers -->
+<section class="mode" id="m-numbers">
+  <div class="row">
+    <div class="card" style="flex:1 1 430px" id="shellmap"></div>
+    <div class="card" style="flex:1 1 460px" id="qpanel">
+      <h2>Choose a set of quantum numbers</h2>
+      <div class="qn"><b>n</b>, the principal quantum number: which <b>shell</b> (energy level and size)</div>
+      <div class="btns" id="q-n"></div>
+      <div class="qn"><b>l</b>, the angular momentum quantum number: which <b>subshell</b> (shape); l = 0 to n − 1</div>
+      <div class="btns" id="q-l"></div>
+      <div class="qn"><b>m<sub>l</sub></b>, the magnetic quantum number: which <b>orbital</b> (orientation); m<sub>l</sub> = −l to +l</div>
+      <div class="btns" id="q-m"></div>
+      <div class="qn"><b>m<sub>s</sub></b>, the spin quantum number: which <b>electron</b> in the orbital</div>
+      <div class="btns" id="q-s"></div>
+      <div class="why big" id="q-why"></div>
+      <table class="stats" id="q-table" style="margin-top:10px"></table>
+      <div class="quiz" id="quiz">
+        <h2>Allowed or not?</h2>
+        <div class="set" id="z-set"></div>
+        <div class="btns"><button id="z-yes">Allowed</button><button id="z-no">Not allowed</button><button id="z-next">Next set</button></div>
+        <div id="z-fb" style="margin-top:8px;line-height:1.5;font-size:14px"></div>
+        <div class="note" id="z-score"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ orbital shapes -->
+<section class="mode" id="m-shapes">
+  <div class="row">
+    <div class="card" style="flex:1 1 520px" id="viewcard">
+      <canvas id="orb" width="520" height="520" aria-label="Picture of the selected orbital" style="touch-action:none;cursor:grab"></canvas>
+      <div class="ctl" id="o-ctl">
+        <b>Subshell</b>
+        <div class="btns" id="o-sub"></div>
+        <b>Orbital</b>
+        <div class="btns" id="o-orb"></div>
+        <b>View</b>
+        <div class="btns" id="o-view"><button data-v="cloud" class="on">Electron cloud (3D)</button><button data-v="slice">Cross-section</button></div>
+        <b></b>
+        <div><button id="o-spin">▶ Spin</button><button id="o-reset">Reset view</button><label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="o-scale" style="width:22px;height:22px"> Same scale for every orbital</label></div>
+      </div>
+    </div>
+    <div class="card" style="flex:1 1 400px" id="infocard">
+      <table class="stats" id="o-facts"></table>
+      <div class="why" id="o-why"></div>
+      <h2 style="margin-top:12px">How far from the nucleus is the electron?</h2>
+      <canvas id="rad" width="420" height="230" aria-label="Radial probability graph"></canvas>
+      <div class="note" id="o-radnote"></div>
+    </div>
+  </div>
+  <div class="note">Orbitals are calculated exactly for the hydrogen atom (one electron). In bigger atoms they have the same shapes and nodes but different sizes. Each dot shows a place the electron might be found; where the dots are dense the electron is likely to be. Blue and orange show the two signs (phases) of the wave function, not charge. Drag the picture to turn it.</div>
+</section>
+
+<!-- ================================================================ orbital diagrams -->
+<section class="mode" id="m-fill">
+  <div class="row">
+    <div class="card" style="flex:1 1 470px" id="fillcard">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <b style="font-size:13px;color:var(--muted);font-weight:normal">Element</b> <select id="f-el"></select><button id="f-rand">🎲 Random</button>
+      </div>
+      <div class="note" style="margin-top:6px">Tap a box to add an electron: ↑, then ↑↓, then ↓, then empty again. Lower boxes have lower energy.</div>
+      <div id="ladder"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px"><button id="f-check" class="primary">Check</button><button id="f-step">▶ Add the next electron for me</button><button id="f-clear">Clear</button><button id="f-show">Show the answer</button></div>
+    </div>
+    <div class="card" style="flex:1 1 420px" id="rulecard">
+      <h2>Your configuration</h2>
+      <div class="cfg" id="f-cfg"></div>
+      <div class="why" id="f-fb"></div>
+      <div class="why" style="background:#f8fafc">
+        <b>Aufbau principle:</b> electrons fill the lowest-energy orbitals first (1s, 2s, 2p, 3s, 3p, 4s, 3d, 4p).<br>
+        <b>Pauli exclusion principle:</b> an orbital holds at most two electrons, and they have opposite spins (↑↓).<br>
+        <b>Hund's rule:</b> in a subshell, electrons go into separate orbitals with the same spin before any pair up.
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const LET = "spdf", A0 = 52.9;
+const S = {mode: "numbers", n: 3, l: 1, ml: 0, ms: 0.5, sub: "3p", orb: "pz", view: "cloud", same: false, yaw: -0.6, pitch: 0.35, spin: false};
+
+// ================================================================= hydrogen orbitals
+// angular parts: homogeneous polynomials of degree l (divide by r^l)
+const ANG = {
+  0: {s: {f: () => 1, name: "s", plane: "xz"}},
+  1: {px: {f: (x, y, z) => x, name: "p<sub>x</sub>", plane: "xz"}, py: {f: (x, y, z) => y, name: "p<sub>y</sub>", plane: "xy"}, pz: {f: (x, y, z) => z, name: "p<sub>z</sub>", plane: "xz"}},
+  2: {dxy: {f: (x, y) => x * y, name: "d<sub>xy</sub>", plane: "xy"}, dxz: {f: (x, y, z) => x * z, name: "d<sub>xz</sub>", plane: "xz"}, dyz: {f: (x, y, z) => y * z, name: "d<sub>yz</sub>", plane: "yz"},
+      dx2y2: {f: (x, y) => x * x - y * y, name: "d<sub>x²−y²</sub>", plane: "xy"}, dz2: {f: (x, y, z) => 2 * z * z - x * x - y * y, name: "d<sub>z²</sub>", plane: "xz"}},
+  3: {fz3: {f: (x, y, z) => z * (2 * z * z - 3 * x * x - 3 * y * y), name: "f<sub>z³</sub>", plane: "xz"}, fxz2: {f: (x, y, z) => x * (4 * z * z - x * x - y * y), name: "f<sub>xz²</sub>", plane: "xz"},
+      fyz2: {f: (x, y, z) => y * (4 * z * z - x * x - y * y), name: "f<sub>yz²</sub>", plane: "yz"}, fxyz: {f: (x, y, z) => x * y * z, name: "f<sub>xyz</sub>", plane: "diag"},
+      fzx2y2: {f: (x, y, z) => z * (x * x - y * y), name: "f<sub>z(x²−y²)</sub>", plane: "diag2"}, fx3: {f: (x, y) => x * (x * x - 3 * y * y), name: "f<sub>x(x²−3y²)</sub>", plane: "xy"},
+      fy3: {f: (x, y) => y * (3 * x * x - y * y), name: "f<sub>y(3x²−y²)</sub>", plane: "xy"}}
+};
+const SUBS = ["1s", "2s", "2p", "3s", "3p", "3d", "4s", "4p", "4d", "4f"];
+const subNL = s => [+s[0], LET.indexOf(s[1])];
+function laguerre(k, a, x) { if (k === 0) return 1; let L0 = 1, L1 = 1 + a - x; for (let i = 1; i < k; i++) { const L2 = ((2 * i + 1 + a - x) * L1 - (i + a) * L0) / (i + 1); L0 = L1; L1 = L2; } return L1; }
+const Rraw = (n, l, r) => { const p = 2 * r / n; return Math.pow(p, l) * Math.exp(-p / 2) * laguerre(n - l - 1, 2 * l + 1, p); };
+const RCACHE = {};
+function radial(n, l) {
+  const key = n + "" + l; if (RCACHE[key]) return RCACHE[key];
+  const N = 3000, rmax = 80, dr = rmax / N, P = new Float64Array(N + 1), cdf = new Float64Array(N + 1);
+  let tot = 0;
+  for (let i = 0; i <= N; i++) { const r = i * dr, R = Rraw(n, l, r); P[i] = r * r * R * R; }
+  for (let i = 1; i <= N; i++) { tot += (P[i] + P[i - 1]) / 2 * dr; cdf[i] = tot; }
+  for (let i = 0; i <= N; i++) { P[i] /= tot; cdf[i] /= tot; }
+  let r99 = rmax; for (let i = 0; i <= N; i++) if (cdf[i] > 0.99) { r99 = i * dr; break; }
+  const norm = 1 / Math.sqrt(tot);
+  // radial nodes (sign changes of R)
+  const nodes = []; let prev = Rraw(n, l, dr);
+  for (let i = 2; i <= N; i++) { const v = Rraw(n, l, (i + 0.37) * dr); if (v * prev < 0) nodes.push((i - 0.13) * dr); if (v !== 0) prev = v; }
+  let ipk = 0; for (let i = 0; i <= N; i++) if (P[i] > P[ipk]) ipk = i;
+  return (RCACHE[key] = {P, cdf, dr, N, r99, norm, nodes, rpk: ipk * dr});
+}
+// value of the wave function (unnormalized angular part) at a point, r in a0
+function psi(n, l, key, x, y, z) {
+  const r = Math.hypot(x, y, z) || 1e-9, A = ANG[l][key].f(x / r, y / r, z / r);
+  return Rraw(n, l, r) * A;
+}
+// sample points distributed as |psi|^2
+const PCACHE = {};
+function cloud(n, l, key, N) {
+  const ck = n + l + key + N; if (PCACHE[ck]) return PCACHE[ck];
+  const rad = radial(n, l), f = ANG[l][key].f;
+  let amax = 0; for (let i = 0; i < 4000; i++) { const u = randDir(); amax = Math.max(amax, Math.abs(f(u[0], u[1], u[2]))); }
+  amax *= 1.05;
+  const pts = new Float32Array(N * 4);
+  for (let k = 0; k < N; k++) {
+    let u, a;
+    do { u = randDir(); a = f(u[0], u[1], u[2]); } while (Math.random() * amax * amax > a * a);
+    const c = Math.random(); let lo = 0, hi = rad.N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (rad.cdf[m] < c) lo = m; else hi = m; }
+    const r = (lo + Math.random()) * rad.dr, sg = Math.sign(Rraw(n, l, r) * a) || 1;
+    pts[4 * k] = u[0] * r; pts[4 * k + 1] = u[1] * r; pts[4 * k + 2] = u[2] * r; pts[4 * k + 3] = sg;
+  }
+  return (PCACHE[ck] = pts);
+}
+function randDir() { const z = 2 * Math.random() - 1, t = 6.2832 * Math.random(), s = Math.sqrt(1 - z * z); return [s * Math.cos(t), s * Math.sin(t), z]; }
+
+// ================================================================= tab 1: quantum numbers
+function shellMap() {
+  let h = `<h2>Shells, subshells and orbitals</h2>`;
+  for (let n = 1; n <= 4; n++) {
+    h += `<div class="shell${n === S.n ? " hi" : ""}"><div class="sh">Shell n = ${n} · ${n} subshell${n > 1 ? "s" : ""} · ${n * n} orbital${n > 1 ? "s" : ""} · up to ${2 * n * n} electrons</div>`;
+    for (let l = 0; l < n; l++) {
+      h += `<div class="sub${n === S.n && l === S.l ? " hi" : ""}"><span>${n}${LET[l]}</span>`;
+      for (let m = -l; m <= l; m++) h += `<span class="ob${n === S.n && l === S.l && m === S.ml ? " hi" : ""}" title="m_l = ${m}">${m > 0 ? "+" + m : m < 0 ? "−" + -m : "0"}</span>`;
+      h += `</div>`;
+    }
+    h += `</div>`;
+  }
+  h += `<div class="note">Each box is one orbital, labelled with its m<sub>l</sub>. Every orbital holds at most 2 electrons. Shells 5, 6 and 7 follow the same pattern (5 subshells in shell 5, and so on), but only s, p, d and f subshells are filled in known atoms.</div>`;
+  $("shellmap").innerHTML = h;
+}
+function qPanel() {
+  const n = S.n, l = S.l;
+  $("q-n").innerHTML = [1, 2, 3, 4].map(v => `<button data-v="${v}" class="${v === n ? "on" : ""}">${v}</button>`).join("");
+  $("q-l").innerHTML = [0, 1, 2, 3].map(v => `<button data-v="${v}" class="${v === l ? "on" : ""}" ${v >= n ? "disabled" : ""}>${v} (${LET[v]})</button>`).join("");
+  let m = ""; for (let v = -3; v <= 3; v++) m += `<button data-v="${v}" class="${v === S.ml ? "on" : ""}" ${Math.abs(v) > l ? "disabled" : ""}>${v > 0 ? "+" + v : v < 0 ? "−" + -v : "0"}</button>`;
+  $("q-m").innerHTML = m;
+  $("q-s").innerHTML = [0.5, -0.5].map(v => `<button data-v="${v}" class="${v === S.ms ? "on" : ""}">${v > 0 ? "+½ (↑)" : "−½ (↓)"}</button>`).join("");
+  const nm = 2 * l + 1;
+  $("q-why").innerHTML = `n = ${n}, l = ${l}, m<sub>l</sub> = ${S.ml > 0 ? "+" : ""}${S.ml}, m<sub>s</sub> = ${S.ms > 0 ? "+½" : "−½"} describes <b>one electron</b>:<br>
+    shell <b>${n}</b> → the <b>${n}${LET[l]}</b> subshell (${nm} orbital${nm > 1 ? "s" : ""}, up to ${2 * nm} electrons) → one of its orbitals → spin ${S.ms > 0 ? "up ↑" : "down ↓"}.<br>
+    <span style="font-size:14px;color:var(--muted)">No two electrons in an atom can have the same four quantum numbers (Pauli exclusion principle).</span>`;
+  let t = `<tr><th>Subshell</th><th>l</th><th>m<sub>l</sub> values</th><th>Orbitals</th><th>Max electrons</th></tr>`;
+  for (let k = 0; k < 4; k++) t += `<tr class="${k === l ? "hi" : ""}"><td>${LET[k]}</td><td>${k}</td><td>${k ? "−" + k + " … +" + k : "0"}</td><td>${2 * k + 1}</td><td>${4 * k + 2}</td></tr>`;
+  $("q-table").innerHTML = t;
+  shellMap();
+}
+$("q-n").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.n = +b.dataset.v; if (S.l >= S.n) S.l = S.n - 1; if (Math.abs(S.ml) > S.l) S.ml = 0; qPanel(); };
+$("q-l").onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return; S.l = +b.dataset.v; if (Math.abs(S.ml) > S.l) S.ml = 0; qPanel(); };
+$("q-m").onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return; S.ml = +b.dataset.v; qPanel(); };
+$("q-s").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.ms = +b.dataset.v; qPanel(); };
+// quiz
+const Z = {set: null, done: false, right: 0, tot: 0};
+function newSet() {
+  let n, l, m, s, bad = Math.random() < 0.55;
+  n = 1 + Math.floor(Math.random() * 4); l = Math.floor(Math.random() * n); m = Math.floor(Math.random() * (2 * l + 1)) - l; s = Math.random() < 0.5 ? 0.5 : -0.5;
+  if (bad) {
+    const k = Math.floor(Math.random() * 4);
+    if (k === 0) { l = n + Math.floor(Math.random() * 2); if (l > 3) l = n; m = Math.min(m, l); }      // l too big
+    else if (k === 1) { m = l + 1 + Math.floor(Math.random() * 2); if (Math.random() < 0.5) m = -m; } // |ml| > l
+    else if (k === 2) { s = Math.random() < 0.5 ? 1 : 0; }                                            // bad spin
+    else { n = 0; l = 0; m = 0; }                                                                     // n = 0
+  }
+  Z.set = {n, l, m, s}; Z.done = false;
+  const fs = v => v === 0.5 ? "+½" : v === -0.5 ? "−½" : String(v);
+  $("z-set").innerHTML = `n = ${n}, &nbsp; l = ${l}, &nbsp; m<sub>l</sub> = ${m > 0 ? "+" + m : m < 0 ? "−" + -m : 0}, &nbsp; m<sub>s</sub> = ${fs(s)}`;
+  $("z-fb").innerHTML = "";
+}
+function zReason(z) {
+  if (z.n < 1) return "n must be a whole number 1, 2, 3, …; there is no shell 0.";
+  if (z.l > z.n - 1) return `l can only be 0 to n − 1. For n = ${z.n} that is ${z.n === 1 ? "0" : "0 to " + (z.n - 1)}, so l = ${z.l} is not allowed${z.l <= 3 ? ` (there is no ${z.n}${LET[z.l]} subshell)` : ""}.`;
+  if (Math.abs(z.m) > z.l) return `m<sub>l</sub> can only be −l to +l. For l = ${z.l} that is ${z.l ? "−" + z.l + " to +" + z.l : "0"}.`;
+  if (Math.abs(z.s) !== 0.5) return "m<sub>s</sub> can only be +½ or −½.";
+  return null;
+}
+function zAnswer(yes) {
+  if (Z.done) return; Z.done = true; const r = zReason(Z.set), ok = (r === null) === yes; Z.tot++; if (ok) Z.right++;
+  $("z-fb").innerHTML = `<span class="${ok ? "ok" : "bad"}"><b>${ok ? "✓ Right." : "✗ Not quite."}</b></span> ${r === null ? `Allowed: this is an electron in a <b>${Z.set.n}${LET[Z.set.l]}</b> orbital.` : "Not allowed: " + r}`;
+  $("z-score").textContent = `Score: ${Z.right} of ${Z.tot}`;
+}
+$("z-yes").onclick = () => zAnswer(true); $("z-no").onclick = () => zAnswer(false); $("z-next").onclick = newSet;
+
+// ================================================================= tab 2: orbital shapes
+const OC = $("orb"), og = OC.getContext("2d"), RC = $("rad"), rg = RC.getContext("2d");
+function hiDPI(c, w, h) { const r = Math.min(2, window.devicePixelRatio || 1); c.width = w * r; c.height = h * r; c.getContext("2d").setTransform(r, 0, 0, r, 0, 0); }
+hiDPI(OC, 520, 520); hiDPI(RC, 420, 230);
+const SUBCOL = ["#2563eb", "#dc2626", "#059669", "#7c3aed", "#d97706", "#0891b2", "#db2777"];
+function orbKeys(l) { return Object.keys(ANG[l]); }
+function subButtons() {
+  $("o-sub").innerHTML = SUBS.map(s => `<button data-v="${s}" class="${s === S.sub ? "on" : ""}">${s}</button>`).join("");
+  const [n, l] = subNL(S.sub);
+  $("o-orb").innerHTML = orbKeys(l).map(k => `<button data-v="${k}" class="${k === S.orb ? "on" : ""}">${n}${ANG[l][k].name}</button>`).join("") +
+    (l > 0 ? `<button data-v="all" class="${S.orb === "all" ? "on" : ""}">All ${2 * l + 1} together</button>` : "");
+  for (const b of $("o-view").children) b.classList.toggle("on", b.dataset.v === S.view);
+  $("o-view").children[1].disabled = S.orb === "all";
+}
+$("o-sub").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.sub = b.dataset.v; const l = subNL(S.sub)[1]; if (S.orb === "all" ? l === 0 : !ANG[l][S.orb]) S.orb = orbKeys(l)[l === 1 ? 2 : l === 2 ? 4 : 0]; shapes(); };
+$("o-orb").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.orb = b.dataset.v; if (S.orb === "all") S.view = "cloud"; shapes(); };
+$("o-view").onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return; S.view = b.dataset.v; shapes(); };
+$("o-scale").onchange = () => { S.same = $("o-scale").checked; shapes(); };
+$("o-reset").onclick = () => { S.yaw = -0.6; S.pitch = 0.35; drawOrb(); };
+$("o-spin").onclick = () => { S.spin = !S.spin; $("o-spin").textContent = S.spin ? "❚❚ Stop spinning" : "▶ Spin"; $("o-spin").classList.toggle("on", S.spin); if (S.spin) spinLoop(); };
+let lastT = 0;
+function spinLoop(t) { if (!S.spin) return; if (t && lastT) S.yaw += Math.min(0.05, (t - lastT) / 1000) * 0.6; lastT = t || 0; drawOrb(); requestAnimationFrame(spinLoop); }
+// drag to rotate
+(function () {
+  let d = null;
+  OC.addEventListener("pointerdown", e => { if (S.view !== "cloud") return; d = [e.clientX, e.clientY]; OC.setPointerCapture(e.pointerId); OC.style.cursor = "grabbing"; });
+  OC.addEventListener("pointermove", e => { if (!d) return; S.yaw += (e.clientX - d[0]) * 0.01; S.pitch = Math.max(-1.5, Math.min(1.5, S.pitch + (e.clientY - d[1]) * 0.01)); d = [e.clientX, e.clientY]; drawOrb(); });
+  const up = () => { d = null; OC.style.cursor = "grab"; };
+  OC.addEventListener("pointerup", up); OC.addEventListener("pointercancel", up);
+})();
+const SAME_EXT = 36;  // a0, half-width of the view when all orbitals share a scale
+function extentFor(n, l) { return S.same ? SAME_EXT : Math.max(4, radial(n, l).r99 * (S.view === "slice" ? 1.08 : 0.95)); }
+function project(x, y, z) {
+  // chemistry axes: z up, x toward the viewer-left, y to the right
+  const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
+  const X = x * cy - y * sy, Y = x * sy + y * cy;       // turn about z
+  const sx = Y, depth = X, up = z;
+  return [sx, up * cp - depth * sp, up * sp + depth * cp];
+}
+function drawAxes(g, cx, cy, sc, ext, labels) {
+  g.lineWidth = 1.2; g.font = "bold 13px Arial"; g.textAlign = "center";
+  for (const [v, nm] of [[[1, 0, 0], "x"], [[0, 1, 0], "y"], [[0, 0, 1], "z"]]) {
+    const a = project(-v[0] * ext, -v[1] * ext, -v[2] * ext), b = project(v[0] * ext, v[1] * ext, v[2] * ext);
+    g.strokeStyle = "rgba(71,85,105,.55)"; g.beginPath(); g.moveTo(cx + a[0] * sc, cy - a[1] * sc); g.lineTo(cx + b[0] * sc, cy - b[1] * sc); g.stroke();
+    if (labels) { g.fillStyle = "#334155"; g.fillText(nm, cx + b[0] * sc * 1.04, cy - b[1] * sc * 1.04 + 4); }
+  }
+}
+function drawOrb() {
+  const g = og, W = 520, H = 520, cx = W / 2, cy = H / 2;
+  g.clearRect(0, 0, W, H); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+  const [n, l] = subNL(S.sub), ext = extentFor(n, l), sc = (W / 2 - 22) / ext;
+  if (S.view === "slice" && S.orb !== "all") { drawSlice(n, l, ext); return; }
+  drawAxes(g, cx, cy, sc, ext, false);
+  const keys = S.orb === "all" ? orbKeys(l) : [S.orb];
+  const per = S.orb === "all" ? Math.round(9000 / keys.length) : 9000;
+  const dot = S.same && n <= 2 ? 1.2 : 1.6;
+  keys.forEach((k, i) => {
+    const pts = cloud(n, l, k, per);
+    const pc = S.orb === "all" ? [SUBCOL[i], SUBCOL[i]] : ["#2563eb", "#ea580c"];
+    g.globalAlpha = S.orb === "all" ? 0.4 : 0.5;
+    for (let j = 0; j < per; j++) {
+      const p = project(pts[4 * j], pts[4 * j + 1], pts[4 * j + 2]);
+      g.fillStyle = pts[4 * j + 3] > 0 ? pc[0] : pc[1];
+      g.fillRect(cx + p[0] * sc - dot / 2, cy - p[1] * sc - dot / 2, dot, dot);
+    }
+  });
+  g.globalAlpha = 1;
+  drawAxes(g, cx, cy, sc, ext, true);
+  g.fillStyle = "#111827"; g.beginPath(); g.arc(cx, cy, 2.5, 0, 6.283); g.fill();
+  scaleBar(g, sc, ext);
+  g.font = "bold 15px Arial"; g.textAlign = "left"; g.fillStyle = "#111827";
+  g.fillText(S.orb === "all" ? `All ${2 * l + 1} ${n}${LET[l]} orbitals` : `${n}${plain(ANG[l][S.orb].name)} orbital`, 12, 22);
+  if (S.orb === "all") {
+    g.font = "12px Arial"; keys.forEach((k, i) => { g.fillStyle = SUBCOL[i]; g.fillText("■ " + n + plain(ANG[l][k].name), 12, 42 + 16 * i); });
+  } else if (l > 0 || n > 1) { g.font = "12px Arial"; g.fillStyle = "#2563eb"; g.fillText("■ + phase", 12, 40); g.fillStyle = "#ea580c"; g.fillText("■ − phase", 12, 56); }
+}
+const plain = s => s.replace(/<\/?sub>/g, "");
+function scaleBar(g, sc, ext) {
+  const pm = ext * A0, opts = [10, 20, 50, 100, 200, 500, 1000]; let v = opts[0]; for (const o of opts) if (o * 4 < pm * 2) v = o;
+  const L = v / A0 * sc; g.strokeStyle = "#111827"; g.lineWidth = 2; g.beginPath(); g.moveTo(14, 500); g.lineTo(14 + L, 500); g.stroke();
+  g.fillStyle = "#111827"; g.font = "12px Arial"; g.textAlign = "left"; g.fillText(`${v} pm`, 14, 492);
+}
+function drawSlice(n, l, ext) {
+  const g = og, N = 220, img = g.createImageData(N, N), key = S.orb, pl = ANG[l][key].plane;
+  const s2 = Math.SQRT1_2;
+  const basis = {xz: [[1, 0, 0], [0, 0, 1], "x", "z"], xy: [[1, 0, 0], [0, 1, 0], "x", "y"], yz: [[0, 1, 0], [0, 0, 1], "y", "z"],
+    diag: [[s2, s2, 0], [0, 0, 1], "x = y", "z"], diag2: [[1, 0, 0], [0, s2, s2], "x", "y = z"]}[pl];
+  const vals = new Float32Array(N * N); let mx = 0;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const u = (i + 0.5) / N * 2 - 1, v = 1 - (j + 0.5) / N * 2;
+    const x = (basis[0][0] * u + basis[1][0] * v) * ext, y = (basis[0][1] * u + basis[1][1] * v) * ext, z = (basis[0][2] * u + basis[1][2] * v) * ext;
+    const p = psi(n, l, key, x, y, z), r = Math.hypot(x, y, z);
+    vals[j * N + i] = p; mx = Math.max(mx, p * p);
+  }
+  for (let k = 0; k < N * N; k++) {
+    const p = vals[k], a = Math.pow(p * p / mx, 0.32);
+    const c = p >= 0 ? [37, 99, 235] : [234, 88, 12];
+    img.data[4 * k] = 255 - a * (255 - c[0]); img.data[4 * k + 1] = 255 - a * (255 - c[1]); img.data[4 * k + 2] = 255 - a * (255 - c[2]); img.data[4 * k + 3] = 255;
+  }
+  const tmp = document.createElement("canvas"); tmp.width = N; tmp.height = N; tmp.getContext("2d").putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true; g.drawImage(tmp, 22, 22, 476, 476);
+  const sc = 238 / ext;
+  g.strokeStyle = "rgba(71,85,105,.5)"; g.lineWidth = 1; g.beginPath(); g.moveTo(22, 260); g.lineTo(498, 260); g.moveTo(260, 22); g.lineTo(260, 498); g.stroke();
+  g.fillStyle = "#334155"; g.font = "bold 13px Arial"; g.textAlign = "right"; g.fillText(basis[2], 494, 254); g.textAlign = "left"; g.fillText(basis[3], 266, 38);
+  // radial nodes as dashed circles
+  const rad = radial(n, l);
+  g.setLineDash([5, 4]); g.strokeStyle = "rgba(17,24,39,.6)"; g.lineWidth = 1.2;
+  for (const rn of rad.nodes) { g.beginPath(); g.arc(260, 260, rn * sc, 0, 6.283); g.stroke(); }
+  g.setLineDash([]);
+  scaleBar(g, sc, ext);
+  g.font = "bold 15px Arial"; g.textAlign = "left"; g.fillStyle = "#111827"; const pname = {xz: "the xz plane", xy: "the xy plane", yz: "the yz plane", diag: "the plane of z and the line x = y", diag2: "the plane of x and the line y = z"}[pl];
+  g.fillText(`${n}${plain(ANG[l][key].name)}: slice through the nucleus (${pname})`, 12, 14);
+  g.font = "12px Arial"; g.fillStyle = "#475569"; g.fillText("white = node (zero chance of finding the electron)" + (rad.nodes.length ? "; dashed circles = radial nodes" : ""), 12, 514);
+}
+function drawRadial() {
+  const [n, l] = subNL(S.sub), rad = radial(n, l), g = rg, W = 420, H = 230, X0 = 46, X1 = 408, Y0 = 12, Y1 = 186;
+  g.clearRect(0, 0, W, H);
+  const rmax = S.same ? SAME_EXT : Math.max(4, rad.r99 * 1.08), pmax = Math.max(...Array.from(rad.P).slice(0, Math.ceil(rmax / rad.dr))) * 1.12;
+  const X = r => X0 + r / rmax * (X1 - X0), Y = p => Y1 - p / pmax * (Y1 - Y0);
+  g.strokeStyle = "#475569"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X0, Y0); g.lineTo(X0, Y1); g.lineTo(X1, Y1); g.stroke();
+  g.fillStyle = "#6b7280"; g.font = "11px Arial"; g.textAlign = "center";
+  const pmMax = rmax * A0, step = [50, 100, 200, 250, 500, 1000].find(s => pmMax / s <= 6);
+  for (let v = 0; v <= pmMax; v += step) g.fillText(String(v), X(v / A0), Y1 + 14);
+  g.fillStyle = "#1f2937"; g.font = "bold 12px Arial"; g.fillText("Distance from the nucleus (pm)", (X0 + X1) / 2, Y1 + 34);
+  g.save(); g.translate(14, (Y0 + Y1) / 2); g.rotate(-Math.PI / 2); g.fillText("Probability", 0, 0); g.restore();
+  g.fillStyle = "rgba(37,99,235,.18)"; g.strokeStyle = "#2563eb"; g.lineWidth = 2; g.beginPath(); g.moveTo(X(0), Y1);
+  for (let i = 0; i <= rad.N && i * rad.dr <= rmax; i += 2) g.lineTo(X(i * rad.dr), Y(rad.P[i]));
+  g.lineTo(X(Math.min(rmax, rad.N * rad.dr)), Y1); g.closePath(); g.fill();
+  g.beginPath(); for (let i = 0; i <= rad.N && i * rad.dr <= rmax; i += 2) { const x = X(i * rad.dr), y = Y(rad.P[i]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  g.setLineDash([4, 4]); g.strokeStyle = "#dc2626"; g.lineWidth = 1.2; g.fillStyle = "#dc2626"; g.font = "11px Arial";
+  for (const rn of rad.nodes) { g.beginPath(); g.moveTo(X(rn), Y0 + 10); g.lineTo(X(rn), Y1); g.stroke(); g.fillText("node", X(rn), Y0 + 8); }
+  g.setLineDash([]);
+  $("o-radnote").innerHTML = `Most likely distance: <b>${Math.round(rad.rpk * A0)} pm</b>. ${rad.nodes.length ? `The probability drops to zero at ${rad.nodes.length} radial node${rad.nodes.length > 1 ? "s" : ""} (${rad.nodes.map(r => Math.round(r * A0) + " pm").join(", ")}).` : "No radial nodes."} 90% of the time the electron is within ${Math.round(cdfAt(rad, 0.9) * A0)} pm.`;
+}
+const cdfAt = (rad, q) => { for (let i = 0; i <= rad.N; i++) if (rad.cdf[i] >= q) return i * rad.dr; return rad.N * rad.dr; };
+const SHAPE = ["a sphere", "a dumbbell: two lobes on opposite sides of the nucleus", "four lobes (a cloverleaf), except d<sub>z²</sub>, which has two lobes and a ring", "complicated: six or eight lobes"];
+function facts() {
+  const [n, l] = subNL(S.sub), rad = radial(n, l), all = S.orb === "all";
+  const nm = all ? `${n}${LET[l]} subshell` : `${n}${ANG[l][S.orb].name}`;
+  $("o-facts").innerHTML = `<tr><td>${all ? "Subshell" : "Orbital"}</td><td><b>${nm}</b></td></tr>
+    <tr><td>n (shell) and l (subshell)</td><td>n = ${n}, l = ${l}</td></tr>
+    <tr><td>Orbitals in the ${n}${LET[l]} subshell</td><td>${2 * l + 1}</td></tr>
+    <tr><td>Electrons it can hold</td><td>${all ? 4 * l + 2 + " (2 per orbital)" : "2 (opposite spins)"}</td></tr>
+    <tr><td>Radial nodes (spheres), n − l − 1</td><td>${n - l - 1}</td></tr>
+    <tr><td>Angular nodes (planes or cones), l</td><td>${l}</td></tr>`;
+  let w;
+  if (all) w = `Together, the ${2 * l + 1} ${n}${LET[l]} orbitals point in different directions. A full or half-full ${n}${LET[l]} subshell has a <b>spherical</b> overall electron density.`;
+  else {
+    w = `<b>Shape:</b> ${l === 0 ? "a sphere" : SHAPE[l]}.`;
+    if (S.orb === "dz2") w = "<b>Shape:</b> two lobes along the z axis with a doughnut-shaped ring around the middle.";
+    if (l === 0 && n > 1) w += ` A ${n}s orbital is like a 1s orbital with ${n - 1} spherical node${n > 2 ? "s" : ""} inside: shells of electron density, one inside the other. Try the cross-section.`;
+    if (l === 1) w += ` The three p orbitals are the same shape, pointing along x, y and z. The nucleus sits in a <b>nodal plane</b>, where the electron is never found.`;
+    if (l === 2 && S.orb !== "dz2") w += ` It has two nodal planes through the nucleus.`;
+    w += ` Bigger n means a <b>bigger orbital</b> (the electron is farther from the nucleus, on average) and higher energy.`;
+  }
+  $("o-why").innerHTML = w;
+}
+function shapes() { subButtons(); facts(); drawOrb(); drawRadial(); }
+
+// ================================================================= tab 3: orbital diagrams
+const EL = "H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr".split(" ");
+const ELN = "hydrogen helium lithium beryllium boron carbon nitrogen oxygen fluorine neon sodium magnesium aluminum silicon phosphorus sulfur chlorine argon potassium calcium scandium titanium vanadium chromium manganese iron cobalt nickel copper zinc gallium germanium arsenic selenium bromine krypton".split(" ");
+const ORDER = ["1s", "2s", "2p", "3s", "3p", "4s", "3d", "4p"];
+const NB = s => 2 * LET.indexOf(s[1]) + 1;
+const F = {z: 6, boxes: {}, steps: null, si: 0};
+function ground(z) {
+  const c = {}; let left = z;
+  for (const s of ORDER) { const k = Math.min(left, 2 * NB(s)); c[s] = k; left -= k; }
+  if (z === 24) { c["4s"] = 1; c["3d"] = 5; } if (z === 29) { c["4s"] = 1; c["3d"] = 10; }
+  return c;
+}
+function fillBoxes(c) { const b = {}; for (const s of ORDER) { const m = NB(s), k = c[s] || 0; b[s] = Array.from({length: m}, (_, i) => k > i + m ? "ud" : k > i ? "u" : ""); } return b; }
+function emptyBoxes() { const b = {}; for (const s of ORDER) b[s] = Array(NB(s)).fill(""); return b; }
+const cnt = st => st === "ud" ? 2 : st ? 1 : 0;
+function counts(b) { const c = {}; for (const s of ORDER) c[s] = b[s].reduce((a, x) => a + cnt(x), 0); return c; }
+function rowsUsed() { const last = ORDER.findIndex(s => s === "4p"); return ORDER.slice(0, F.z > 20 ? 8 : F.z > 18 ? 6 : F.z > 12 ? 5 : F.z > 10 ? 4 : F.z > 4 ? 3 : 2).concat(F.z <= 4 ? ["2p"] : F.z <= 12 && F.z > 10 ? ["3p"] : F.z > 12 && F.z <= 18 ? ["4s"] : []).filter((v, i, a) => a.indexOf(v) === i); }
+function visibleRows() {
+  // show the subshells the element uses plus the next one up, in energy order
+  const g = ground(F.z); let last = 0; ORDER.forEach((s, i) => { if (g[s]) last = i; });
+  return ORDER.slice(0, Math.min(ORDER.length, last + 2));
+}
+const ARROW = {"": "", u: "↑", d: "↓", ud: "↑↓"};
+function ladder(flash) {
+  const rows = visibleRows();
+  $("ladder").innerHTML = rows.map(s => `<div class="lrow" style="padding-left:${(+s[0] - 1) * 18}px"><span class="lab">${s}</span>${F.boxes[s].map((st, i) => `<button class="box${flash && flash[0] === s && flash[1] === i ? " flash" : ""}" data-s="${s}" data-i="${i}" aria-label="${s} orbital ${i + 1}">${ARROW[st]}</button>`).join("")}<span class="elabel">${counts(F.boxes)[s] || ""}</span></div>`).join("");
+  cfgText();
+}
+function cfgText() {
+  const c = counts(F.boxes), tot = Object.values(c).reduce((a, b) => a + b, 0);
+  const parts = ORDER.filter(s => c[s]).map(s => `${s}<sup>${c[s]}</sup>`);
+  let ng = "";
+  const nobles = [[18, "Ar", ["1s", "2s", "2p", "3s", "3p"]], [10, "Ne", ["1s", "2s", "2p"]], [2, "He", ["1s"]]];
+  for (const [zN, sym, core] of nobles) {
+    if (tot > zN && core.every(s => c[s] === 2 * NB(s))) { ng = `[${sym}] ` + ORDER.filter(s => c[s] && !core.includes(s)).map(s => `${s}<sup>${c[s]}</sup>`).join(" "); break; }
+  }
+  $("f-cfg").innerHTML = parts.length ? parts.join(" ") + (ng ? `<div style="font-size:15px;color:var(--muted)">Noble gas shorthand: ${ng}</div>` : "") + `<div style="font-size:13px;color:var(--muted)">${tot} of ${F.z} electrons placed</div>` : `<span style="color:var(--muted)">No electrons yet. ${ELN[F.z - 1]} has ${F.z}.</span>`;
+}
+$("ladder").onclick = e => {
+  const b = e.target.closest(".box"); if (!b) return;
+  const s = b.dataset.s, i = +b.dataset.i, nx = {"": "u", u: "ud", ud: "d", d: ""};
+  F.boxes[s][i] = nx[F.boxes[s][i]]; F.steps = null; ladder(); $("f-fb").innerHTML = "";
+};
+function check() {
+  const c = counts(F.boxes), g = ground(F.z), tot = Object.values(c).reduce((a, b) => a + b, 0), name = ELN[F.z - 1];
+  const ex = F.z === 24 || F.z === 29;
+  if (tot !== F.z) return `<span class="bad"><b>${tot < F.z ? "Not enough" : "Too many"} electrons.</b></span> A neutral ${name} atom has ${F.z} electrons (its atomic number); you have placed ${tot}.`;
+  for (const s of ORDER) if (c[s] !== g[s]) {
+    const low = ORDER.find(t => c[t] < 2 * NB(t) && ORDER.slice(ORDER.indexOf(t) + 1).some(u => c[u] > 0));
+    if (ex) return `<span class="bad"><b>Close, but ${name} is an exception.</b></span> The Aufbau order predicts ${F.z === 24 ? "4s<sup>2</sup> 3d<sup>4</sup>" : "4s<sup>2</sup> 3d<sup>9</sup>"}, but one 4s electron moves into 3d to make a ${F.z === 24 ? "half-filled" : "completely filled"} 3d subshell, which is extra stable: <b>4s<sup>1</sup> 3d<sup>${F.z === 24 ? 5 : 10}</sup></b>.`;
+    return `<span class="bad"><b>Aufbau principle:</b></span> fill the lowest-energy subshells first. ${low ? `The <b>${low}</b> subshell still has room, but there are electrons in a higher subshell.` : `Check the <b>${s}</b> subshell: it should hold ${g[s]}.`} Remember 4s fills before 3d.`;
+  }
+  for (const s of ORDER) {
+    const bx = F.boxes[s], m = bx.length, k = c[s]; if (!k) continue;
+    const singles = bx.filter(x => x === "u" || x === "d"), pairs = bx.filter(x => x === "ud").length;
+    const want = k <= m ? k : 2 * m - k;
+    if (singles.length !== want) return `<span class="bad"><b>Hund's rule (${s}):</b></span> the ${k} electrons in ${s} should spread out, one per orbital, before any pair up. ${m > 1 ? `With ${k} electrons in ${m} orbitals you need ${want} unpaired.` : ""}`;
+    if (singles.length > 1 && !singles.every(x => x === singles[0])) return `<span class="bad"><b>Hund's rule (${s}):</b></span> unpaired electrons in the same subshell all have the <b>same spin</b> (all ↑).`;
+  }
+  const allDown = ORDER.some(s => F.boxes[s].some(x => x === "d"));
+  return `<span class="ok"><b>✓ Correct!</b></span> This is the ground-state configuration of ${name}.${ex ? ` (${name[0].toUpperCase() + name.slice(1)} is one of the exceptions: a ${F.z === 24 ? "half-filled" : "filled"} 3d subshell is extra stable.)` : ""}${allDown ? " By convention the first electron in each orbital is drawn ↑, but ↓ is just as correct." : ""} Unpaired electrons: ${ORDER.reduce((a, s) => a + F.boxes[s].filter(x => x === "u" || x === "d").length, 0)}.`;
+}
+$("f-check").onclick = () => { $("f-fb").innerHTML = check(); };
+$("f-clear").onclick = () => { F.boxes = emptyBoxes(); F.steps = null; ladder(); $("f-fb").innerHTML = ""; };
+$("f-show").onclick = () => { F.boxes = fillBoxes(ground(F.z)); F.steps = null; ladder(); $("f-fb").innerHTML = check(); };
+function buildSteps(z) {
+  const st = []; let k = 0;
+  for (const s of ORDER) {
+    const m = NB(s), cap = 2 * m;
+    for (let e = 0; e < cap && k < z; e++, k++) {
+      const pair = e >= m, i = pair ? e - m : e;
+      let why;
+      if (e === 0) why = k === 0 ? `Electron 1 goes into <b>1s</b>, the lowest-energy orbital (Aufbau principle).` : `${ORDER[ORDER.indexOf(s) - 1]} is full, so electron ${k + 1} goes into the next subshell up, <b>${s}</b>${s === "4s" ? " (4s is lower in energy than 3d)" : s === "3d" ? " (3d comes after 4s)" : ""}.`;
+      else if (!pair) why = `Electron ${k + 1} goes into an <b>empty ${s} orbital</b> with the same spin, not into the half-filled one (Hund's rule: electrons spread out first).`;
+      else why = m === 1 ? `Electron ${k + 1} pairs up in ${s} with the <b>opposite spin</b> (Pauli exclusion principle: 2 per orbital, opposite spins).` : `Every ${s} orbital now has one electron, so electron ${k + 1} <b>pairs up</b> with opposite spin (Pauli exclusion principle).`;
+      st.push({s, i, st: pair ? "ud" : "u", why});
+    }
+  }
+  if (z === 24 || z === 29) st.push({ex: true, why: `<b>Exception:</b> one 4s electron moves into 3d. A ${z === 24 ? "half-filled (3d<sup>5</sup>)" : "completely filled (3d<sup>10</sup>)"} subshell is extra stable, so ${ELN[z - 1]} is 4s<sup>1</sup> 3d<sup>${z === 24 ? 5 : 10}</sup>.`});
+  return st;
+}
+$("f-step").onclick = () => {
+  if (!F.steps) { F.steps = buildSteps(F.z); F.si = 0; F.boxes = emptyBoxes(); }
+  if (F.si >= F.steps.length) { $("f-fb").innerHTML = `All ${F.z} electrons are placed. ` + check(); return; }
+  const s = F.steps[F.si++];
+  if (s.ex) { F.boxes = fillBoxes(ground(F.z)); ladder(["4s", 0]); }
+  else { F.boxes[s.s][s.i] = s.st; ladder([s.s, s.i]); }
+  $("f-fb").innerHTML = s.why + (F.si >= F.steps.length ? `<br><span class="ok"><b>Done:</b></span> that is the ground state of ${ELN[F.z - 1]}.` : "");
+};
+function setEl(z) { F.z = z; $("f-el").value = z; F.boxes = emptyBoxes(); F.steps = null; ladder(); $("f-fb").innerHTML = `Fill in the orbital diagram for <b>${ELN[z - 1]}</b> (${z} electrons), then press <b>Check</b>.`; }
+$("f-el").innerHTML = EL.map((e, i) => `<option value="${i + 1}">${i + 1} ${e}, ${ELN[i]}</option>`).join("");
+$("f-el").onchange = () => setEl(+$("f-el").value);
+$("f-rand").onclick = () => { let z; do { z = 1 + Math.floor(Math.random() * 36); } while (z === F.z); setEl(z); };
+
+// ================================================================= tabs
+function setMode(m) {
+  S.mode = m;
+  for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m ? "true" : "false");
+  for (const s of document.querySelectorAll(".mode")) s.classList.toggle("active", s.id === "m-" + m);
+  if (m !== "shapes" && S.spin) $("o-spin").click();
+  if (m === "shapes") shapes();
+  if (tour.els && tour.mode !== m) tourEnd(false);
+  if (tour.auto && !tourSeen(m)) setTimeout(() => tourStart(m), 500);
+}
+for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.onclick = () => setMode(b.dataset.mode);
+
+// ================================================================= first-visit tours
+const TOURS = {
+  numbers: [
+    ["#shellmap", "An atom's electrons live in <b>shells</b> (n = 1, 2, 3, …). Each shell is split into <b>subshells</b> (s, p, d, f), and each subshell into <b>orbitals</b>, the boxes. Every orbital holds up to 2 electrons."],
+    ["#qpanel", "Pick the four quantum numbers of an electron and see where it lives. Then test yourself: is a set of quantum numbers allowed?"]
+  ],
+  shapes: [
+    ["#orb", "An orbital is a region where an electron is likely to be found. Each dot is one possible position. Drag to turn it."],
+    ["#o-ctl", "Choose a subshell and an orbital. The cross-section shows the nodes, where the electron is never found. Compare sizes with <b>Same scale</b>."],
+    ["#infocard", "The numbers of nodes, and a graph of how far from the nucleus the electron is likely to be."]
+  ],
+  fill: [
+    ["#fillcard", "Choose an element and fill its orbital diagram by tapping the boxes. Lower boxes have lower energy."],
+    ["#rulecard", "Your electron configuration is written out as you go. <b>Check</b> tells you which rule is broken, if any; <b>Add the next electron</b> shows each step."]
+  ]
+};
+const tour = {mode: null, i: 0, els: null, auto: true};
+const seenKey = m => "chemsim-orb-tour-" + m;
+function tourSeen(m) { try { return localStorage.getItem(seenKey(m)) === "1"; } catch (e) { return false; } }
+function tourMark(m) { try { localStorage.setItem(seenKey(m), "1"); } catch (e) { /* private mode */ } }
+function tourStart(m) {
+  tourEnd(false); if (!TOURS[m]) return;
+  tour.mode = m; tour.i = 0;
+  const block = document.createElement("div"); block.className = "tour-block";
+  const hole = document.createElement("div"); hole.className = "tour-hole";
+  const card = document.createElement("div"); card.className = "tour-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-live", "polite");
+  document.body.append(block, hole, card);
+  tour.els = {block, hole, card};
+  card.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.t === "next") { if (tour.i < TOURS[m].length - 1) { tour.i++; tourShow(true); } else tourEnd(true); }
+    if (b.dataset.t === "back" && tour.i > 0) { tour.i--; tourShow(true); }
+    if (b.dataset.t === "skip") tourEnd(true);
+  });
+  tourShow(true);
+}
+function tourShow(scroll) {
+  if (!tour.els) return;
+  const steps = TOURS[tour.mode], [sel, text] = steps[tour.i], n = steps.length;
+  const {block, hole, card} = tour.els, de = document.documentElement;
+  block.style.width = de.scrollWidth + "px"; block.style.height = de.scrollHeight + "px";
+  const r = document.querySelector(sel).getBoundingClientRect(), sx = window.scrollX, sy = window.scrollY, pad = 6;
+  const hx = r.left + sx - pad, hy = r.top + sy - pad, hw = r.width + 2 * pad, hh = r.height + 2 * pad;
+  Object.assign(hole.style, {left: hx + "px", top: hy + "px", width: hw + "px", height: hh + "px"});
+  const names = {numbers: "Shells and quantum numbers", shapes: "Orbital shapes", fill: "Orbital diagrams"};
+  card.innerHTML = `<div class="tstep">${names[tour.mode]} · ${tour.i + 1} of ${n}</div><div>${text}</div>
+    <div class="tbtns"><button class="skip" data-t="skip">Skip tour</button>${tour.i ? '<button data-t="back">Back</button>' : ""}
+    <button class="primary" data-t="next">${tour.i < n - 1 ? "Next" : "Got it"}</button></div>`;
+  const cw = card.offsetWidth, ch = card.offsetHeight, docH = de.scrollHeight;
+  let cy = hy + hh + 12;
+  if (cy + ch > docH - 8 && hy - ch - 12 > 0) cy = hy - ch - 12;
+  const cx = Math.max(16 + sx, Math.min(hx, sx + de.clientWidth - cw - 16));
+  Object.assign(card.style, {left: cx + "px", top: cy + "px"});
+  if (scroll) {
+    const top = Math.min(hy, cy), hgt = Math.max(hy + hh, cy + ch) - top;
+    let f = document.getElementById("tour-focus");
+    if (!f) { f = document.createElement("div"); f.id = "tour-focus"; f.style.cssText = "position:absolute;left:0;width:1px;pointer-events:none"; document.body.appendChild(f); }
+    f.style.top = top + "px"; f.style.height = hgt + "px";
+    f.scrollIntoView({block: hgt < window.innerHeight * 0.9 ? "center" : "start", behavior: "smooth"});
+    card.querySelector('[data-t="next"]').focus({preventScroll: true});
+  }
+}
+function tourEnd(markSeen) {
+  if (!tour.els) return;
+  if (markSeen) tourMark(tour.mode);
+  for (const e of Object.values(tour.els)) e.remove();
+  tour.els = null; tour.mode = null;
+}
+window.addEventListener("resize", () => tourShow(false));
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && tour.els) tourEnd(true); });
+
+(function init() {
+  const q = new URLSearchParams(location.search);
+  if (q.get("title") === "0") $("title").style.display = "none";
+  if (q.get("tour") === "0") tour.auto = false;
+  const o = q.get("orb");                       // e.g. 3d or 3dz2 or 2px
+  if (o && SUBS.includes(o.slice(0, 2))) { S.sub = o.slice(0, 2); const l = subNL(S.sub)[1], k = o.slice(1); S.orb = ANG[l][k] ? k : orbKeys(l)[l === 1 ? 2 : l === 2 ? 4 : 0]; }
+  const el = q.get("el"), zi = EL.indexOf(el);
+  qPanel(); newSet(); setEl(zi >= 0 ? zi + 1 : 6);
+  $("tour-btn").onclick = () => tourStart(S.mode);
+  setMode(["shapes", "fill"].includes(q.get("mode")) ? q.get("mode") : "numbers");
+})();
+(function () {
+  if (window.parent === window) return;
+  const send = () => window.parent.postMessage({chemsim: "height", h: document.documentElement.scrollHeight}, "*");
+  new ResizeObserver(send).observe(document.body); window.addEventListener("load", send);
+})();
+</script>
+<script>
+// Full-screen view (opened from Moodle with ?back=...): show a bar that leads back to the course page.
+(function () {
+  if (window.parent !== window) return;
+  var b = new URLSearchParams(location.search).get("back"), u;
+  if (!b) return;
+  try { u = new URL(b, location.href); } catch (e) { return; }
+  if (u.origin !== location.origin) return;   // only ever lead back into this site
+  var bar = document.createElement("div");
+  bar.setAttribute("style", "position:sticky;top:0;z-index:50;background:#1e293b;margin:-12px -16px 12px;padding:8px 16px;display:flex;align-items:center;gap:12px");
+  var a = document.createElement("a");
+  a.href = u.href; a.textContent = "\u2190 Back to Moodle";
+  a.setAttribute("style", "color:#fff;font:bold 15px Arial,sans-serif;text-decoration:none;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#334155");
+  bar.appendChild(a);
+  document.body.insertBefore(bar, document.body.firstChild);
+})();
+</script>
+</body>
+</html>

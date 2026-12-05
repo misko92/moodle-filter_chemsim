@@ -62,6 +62,8 @@ input[type=range] { flex: 1 1 160px; height: 32px; min-width: 140px; }
       <div class="va"><input type="range" id="temp" min="0" max="100" step="1" value="25"><span class="val" id="tempv"></span></div>
       <b class="va">Container</b>
       <div class="va"><button id="b-vol">⇕ Double the volume</button><button id="b-empty">Pump out the vapor</button></div>
+      <b class="va"></b>
+      <div class="va"><button id="b-vrun" class="primary">▶ Start</button></div>
       <b class="he">Heater</b>
       <div class="he"><button id="b-heat" class="primary">▶ Heat</button><button id="b-cool">❄ Cool</button><button id="b-stop">❚❚ Pause</button><button id="b-hreset">↺ Start over</button></div>
     </div>
@@ -103,7 +105,7 @@ const LIQ = {
   water: {f: "water", dH: 40.7, Tb: 373.15, col: "#0ea5e9", imf: "strong hydrogen bonding (each molecule can form up to four hydrogen bonds)"}
 };
 const VP = (k, Tc) => Math.exp(-LIQ[k].dH * 1000 / R * (1 / (Tc + 273.15) - 1 / LIQ[k].Tb));
-const S = {mode: "vapor", liq: "ether", T: 25, V: 1, nv: 0, vap: [], liqP: [], fx: [], hist: [], hT: 0, paused: false,
+const S = {mode: "vapor", liq: "ether", T: 25, V: 1, nv: 0, vap: [], liqP: [], fx: [], hist: [], hT: 0, paused: true, started: false,
   q: 0, dir: 0, hparts: []};
 const PER = 40;      // drawn vapor molecules per atm (at the small volume, 25 °C)
 const nEq = () => VP(S.liq, S.T) * S.V * 298 / (S.T + 273.15);
@@ -212,8 +214,8 @@ function drawPTime() {
   g.strokeStyle = "#1d4ed8"; g.lineWidth = 2; g.beginPath(); S.hist.forEach((p, i) => i ? g.lineTo(X(i), Y(p)) : g.moveTo(X(i), Y(p))); g.stroke();
 }
 function rateBars() {
-  const m = Math.max(S.re, S.rc, 1e-9);
-  $("re").style.width = (100 * S.re / m) + "%"; $("rc").style.width = (100 * S.rc / m) + "%";
+  const re = S.re || 0, rc = S.rc || 0, m = Math.max(re, rc, 1e-9);
+  $("re").style.width = (100 * re / m) + "%"; $("rc").style.width = (100 * rc / m) + "%";
   $("rev").textContent = ""; $("rcv").textContent = "";
 }
 function vaporWhy(kind) {
@@ -346,6 +348,7 @@ $("temp").addEventListener("input", e => {
 });
 $("liq").onchange = () => { S.liq = $("liq").value; S.nv = 0; S.vap = []; S.hist = []; vaporWhy("liq"); legend(); wasBoil = VP(S.liq, S.T) > 1; };
 $("b-vol").onclick = () => { S.V = S.V === 1 ? 2 : 1; $("b-vol").textContent = S.V === 1 ? "⇕ Double the volume" : "⇕ Halve the volume"; vaporWhy("vol"); };
+$("b-vrun").onclick = () => { S.paused = !S.paused; S.started = true; $("b-vrun").textContent = S.paused ? "▶ Run" : "❚❚ Pause"; $("b-vrun").classList.toggle("primary", S.paused); };
 $("b-empty").onclick = () => { S.nv = 0; S.vap = []; vaporWhy("empty"); };
 $("b-heat").onclick = () => { S.dir = S.q >= QTOT ? 0 : 1; heatButtons(); };
 $("b-cool").onclick = () => { S.dir = S.q <= 0 ? 0 : -1; heatButtons(); };
@@ -446,7 +449,7 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape" && tour.els
 let last = performance.now(), pT = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (S.mode === "vapor") { stepVapor(dt); drawVapor(); drawVPGraph(); drawPTime(); if ((pT -= dt) <= 0) { pT = 0.2; rateBars(); } }
+  if (S.mode === "vapor") { if (!S.paused) stepVapor(dt); drawVapor(); if (S.paused) { bg.font = "bold 14px Arial"; bg.textAlign = "left"; const t = S.started ? "Paused" : "Set things up, then press ▶ Start"; bg.fillStyle = "rgba(255,255,255,.85)"; bg.fillRect(CX0 + 4, vtop() + 5, bg.measureText(t).width + 8, 21); bg.fillStyle = "#334155"; bg.fillText(S.started ? "Paused" : "Set things up, then press ▶ Start", CX0 + 8, vtop() + 20); } drawVPGraph(); drawPTime(); if ((pT -= dt) <= 0) { pT = 0.2; rateBars(); } }
   else { stepHeating(dt); drawHeating(); drawHGraph(); if ((pT -= dt) <= 0) { pT = 0.2; heatingPanel(); } }
   requestAnimationFrame(frame);
 }
@@ -482,6 +485,64 @@ function frame(now) {
   a.setAttribute("style", "color:#fff;font:bold 15px Arial,sans-serif;text-decoration:none;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#334155");
   bar.appendChild(a);
   document.body.insertBefore(bar, document.body.firstChild);
+})();
+</script>
+<script>
+// − / + buttons on every slider (also sliders added later): one step per tap, hold to repeat.
+(function () {
+  var css = document.createElement("style");
+  css.textContent = ".rng{display:flex;align-items:center;gap:4px;flex:1 1 220px;min-width:210px}" +
+    ".rng>input[type=range]{flex:1 1 auto;min-width:90px;width:auto}" +
+    ".rng>button.nudge{flex:0 0 auto;min-width:38px;width:38px;min-height:38px;padding:0;font-size:20px;line-height:1;font-weight:bold;touch-action:manipulation;-webkit-user-select:none;user-select:none}" +
+    ".rng>button.nudge:disabled{opacity:.35}";
+  document.head.appendChild(css);
+  function dec(x) { var s = String(x); return s.indexOf(".") < 0 ? 0 : s.length - s.indexOf(".") - 1; }
+  function bump(r, dir) {
+    if (r.disabled) return false;
+    var step = parseFloat(r.step) || 1, min = parseFloat(r.min), max = parseFloat(r.max), v = parseFloat(r.value);
+    if (isNaN(min)) min = 0; if (isNaN(max)) max = 100;
+    var n = Math.round((v - min) / step + dir) * step + min;
+    n = Math.max(min, Math.min(max, +n.toFixed(Math.max(dec(step), dec(min)))));
+    if (n === v) return false;
+    r.value = n;
+    r.dispatchEvent(new Event("input", {bubbles: true}));
+    r.dispatchEvent(new Event("change", {bubbles: true}));
+    return true;
+  }
+  function button(r, dir) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "nudge"; b.textContent = dir < 0 ? "−" : "+";
+    b.setAttribute("aria-label", (dir < 0 ? "Decrease " : "Increase ") + (r.getAttribute("aria-label") || "value"));
+    var t1 = null, t2 = null;
+    function stop() { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
+    b.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); stop(); bump(r, dir);
+      t1 = setTimeout(function () { t2 = setInterval(function () { if (!bump(r, dir)) stop(); }, 70); }, 400);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, stop); });
+    b.addEventListener("click", function (e) { if (e.detail === 0) bump(r, dir); });   // keyboard
+    return b;
+  }
+  function wrap(r) {
+    if (r.dataset.nudge || !r.parentNode) return;
+    r.dataset.nudge = "1";
+    var w = document.createElement("span"); w.className = "rng";
+    r.parentNode.insertBefore(w, r);
+    var minus = button(r, -1), plus = button(r, 1);
+    w.appendChild(minus); w.appendChild(r); w.appendChild(plus);
+    r._nudge = [minus, plus];
+  }
+  function sync() {
+    var all = document.querySelectorAll('input[type=range]');
+    for (var i = 0; i < all.length; i++) {
+      wrap(all[i]);
+      var r = all[i]; if (r._nudge) { r._nudge[0].disabled = r._nudge[1].disabled = r.disabled; }
+    }
+  }
+  sync();
+  var busy = false;
+  new MutationObserver(function () { if (busy) return; busy = true; requestAnimationFrame(function () { sync(); busy = false; }); })
+    .observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"]});
 })();
 </script>
 </body>
