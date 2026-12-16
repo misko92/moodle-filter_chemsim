@@ -590,7 +590,7 @@ function frame(now) {
   var bar = document.createElement("div");
   bar.setAttribute("style", "position:sticky;top:0;z-index:50;background:#1e293b;margin:-12px -16px 12px;padding:8px 16px;display:flex;align-items:center;gap:12px");
   var a = document.createElement("a");
-  a.href = u.href; a.textContent = "\u2190 Back to Moodle";
+  a.href = u.href; a.textContent = "\u2190 Back to FHSChem";
   a.setAttribute("style", "color:#fff;font:bold 15px Arial,sans-serif;text-decoration:none;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#334155");
   bar.appendChild(a);
   document.body.insertBefore(bar, document.body.firstChild);
@@ -652,6 +652,64 @@ function frame(now) {
   var busy = false;
   new MutationObserver(function () { if (busy) return; busy = true; requestAnimationFrame(function () { sync(); busy = false; }); })
     .observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"]});
+})();
+</script>
+<script>
+// Full-screen view on a big screen: zoom the whole sim to fill the window, as far as the height allows (no scrolling).
+// Not inside Moodle (the frame there sizes itself), never smaller than normal, ?fit=0 turns it off.
+(function () {
+  if (window.parent !== window || new URLSearchParams(location.search).get("fit") === "0") return;
+  var body = document.body, de = document.documentElement, z = 1, busy = false, tallest = 0, inner = "";
+  var NATW = 1180;                                  // the layout's max-width
+  function natural() {                              // the page height at normal size
+    return (body.getBoundingClientRect().bottom + window.scrollY) / z;
+  }
+  function fit() {
+    busy = false;
+    var size = window.innerWidth + "x" + window.innerHeight;
+    if (size !== inner) { inner = size; tallest = 0; }           // new window size: start over
+    tallest = Math.max(tallest, natural());                        // same size on every tab: fit the tallest one seen
+    var want = Math.min(window.innerWidth / NATW, (window.innerHeight - 16) / tallest, 2);
+    if (want < 1.05) want = 1;
+    if (Math.abs(want - z) < 0.02) return;
+    z = want; body.style.zoom = z === 1 ? "" : String(z);
+    window.dispatchEvent(new Event("resize"));                     // lets an open tour and the sim re-measure
+  }
+  function later() { if (!busy) { busy = true; requestAnimationFrame(fit); } }
+  // the guided tour measures the screen; keep its layers outside the zoomed page
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      m.addedNodes.forEach(function (n) {
+        if (n.nodeType === 1 && (n.id === "tour-focus" || /\btour-(block|hole|card)\b/.test(n.className))) de.appendChild(n);
+      });
+    });
+    later();
+  }).observe(body, {childList: true, subtree: true});
+  window.addEventListener("resize", later);
+  window.addEventListener("load", later);
+  later();
+})();
+</script>
+<script>
+// "Reset" button next to the "?" button: starts the simulation over exactly as it was opened (useful in the Moodle web app,
+// which has no reload button). Inside a Moodle page only the simulation reloads.
+(function () {
+  var tb = document.getElementById("tour-btn");
+  if (!tb) return;
+  var css = document.createElement("style");
+  css.textContent = ".resetbtn{margin-left:auto;align-self:center;height:34px;min-height:34px;padding:0 12px;border-radius:17px;" +
+    "border:2px solid #cbd5e1;background:#fff;color:#475569;font-weight:bold;font-size:14px}" +
+    ".resetbtn:hover{background:#f1f5f9}.resetbtn+.tourbtn{margin-left:8px}";
+  document.head.appendChild(css);
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "resetbtn"; b.textContent = "↺ Reset";
+  b.title = "Start this simulation over"; b.setAttribute("aria-label", "Start this simulation over");
+  b.addEventListener("click", function () {
+    if (window.confirm("Start this simulation over? Everything you did here will be cleared.")) window.location.reload();
+  });
+  if (getComputedStyle(tb).cssFloat === "right") {              // "?" floats right (equilibrium): float Reset just left of it
+    b.style.cssFloat = "right"; b.style.margin = "0 8px 0 0"; tb.parentNode.insertBefore(b, tb.nextSibling);
+  } else tb.parentNode.insertBefore(b, tb);
 })();
 </script>
 </body>

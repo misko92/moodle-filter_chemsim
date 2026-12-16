@@ -93,7 +93,7 @@ class text_filter extends \core_filters\text_filter {
             'allow' => 'fullscreen',
             'style' => "width:100%;height:{$height}px;border:0;display:block",
         ]);
-        // Full screen opens in the same tab; the simulation shows a "Back to Moodle" bar
+        // Full screen opens in the same tab; the simulation shows a "Back to FHSChem" bar
         // that returns to the page the shortcode was on.
         $fullurl = new \moodle_url($url);
         $back = $this->back_url();
@@ -109,7 +109,7 @@ class text_filter extends \core_filters\text_filter {
     }
 
     /**
-     * The URL of the page being shown, for the "Back to Moodle" bar in full-screen view.
+     * The URL of the page being shown, for the "Back to FHSChem" bar in full-screen view.
      *
      * @return string|null
      */

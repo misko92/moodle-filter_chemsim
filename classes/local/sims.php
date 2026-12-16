@@ -43,7 +43,7 @@ class sims {
             'file' => 'electrolysis.html', 'height' => 1000,
             'options' => ['mode', 'solution', 'state', 'title', 'tour'],
         ],
-        'gaslaws' => ['file' => 'gaslaws.html', 'height' => 1000, 'options' => ['mode', 'graph', 'title', 'tour']],
+        'gaslaws' => ['file' => 'gaslaws.html', 'height' => 1000, 'options' => ['mode', 'graph', 'gas', 'title', 'tour']],
         'gibbs' => ['file' => 'gibbs.html', 'height' => 900, 'options' => ['mode', 'reaction', 'title', 'tour']],
         'goldfoil' => ['file' => 'goldfoil.html', 'height' => 950, 'options' => ['mode', 'metal', 'model', 'title', 'tour']],
         'imf' => ['file' => 'imf.html', 'height' => 950, 'options' => ['mode', 'a', 'b', 'series', 'title', 'tour']],

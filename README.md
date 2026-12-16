@@ -11,6 +11,7 @@ Embeds interactive chemistry simulations anywhere Moodle shows formatted text
     [chemsim boltzmann mode=energy]
     [chemsim gaslaws]
     [chemsim gaslaws mode=mix]
+    [chemsim gaslaws mode=hits gas=Xe]
     [chemsim kinetics]
     [chemsim kinetics mode=identify]
     [chemsim lewis species=SO4]
@@ -41,6 +42,11 @@ Every simulation shows a short guided tour the first time a student opens it (ea
 The simulations are self-contained HTML files in `sims/` (no external scripts,
 no tracking, nothing stored on the server). Each one is shown in a frame that
 resizes itself to fit; an "Open full screen" link opens it on its own.
+In full-screen view the simulation zooms to fill a large window (as far as the
+height allows, so nothing needs scrolling; add `fit=0` to the URL to turn this off)
+and shows a "Back to FHSChem" bar. Every simulation has a "↺ Reset" button next to
+the ? button that starts it over as it was opened (handy in the Moodle app, which
+has no reload button).
 
 ## Simulations
 
@@ -52,7 +58,7 @@ resizes itself to fit; an "Open full screen" link opens it on its own.
 | `electrolysis` | Electrolytic cell: plating Cu, Ag, Ni, Zn or Cr with an inert or same-metal anode, current and time, charge → mol e⁻ → mass chain, mass vs charge graph per metal (Faraday's law); molten vs aqueous products tab (predict, then electrolyze; E° table including water, minimum voltage); Faraday problems tab with worked solutions | `mode` = plating / products / problems; `solution` = CuSO4, AgNO3, NiSO4, ZnSO4 or Cr2SO43; `state` = aq; `title=0`; `tour=0` |
 | `equilibrium` | 2 NO₂ ⇌ N₂O₄ particle box: Le Chatelier changes, Q vs K, forward/reverse rates | `predict=1` turns on "predict first"; `title=0` hides the heading; `tour=0` stops the first-visit tour starting by itself |
 | `galvanic` | Galvanic cell with 8 metals: anode/cathode, electron flow in the wire, salt-bridge ions, half-reactions, E°cell, ΔG°, K; Nernst equation with adjustable concentrations; concentration cells; the cell runs down to E = 0 when a bulb is connected; removing the salt bridge | `left`, `right` = Mg, Al, Zn, Fe, Ni, Pb, Cu or Ag; `predict=1` asks which electrode is the anode first; `title=0`; `tour=0` |
-| `gaslaws` | Ideal gas in a container with a piston (locked or free) and a pressure gauge; wall hits shown; record points and graph P vs V, P vs 1/V, P vs T, V vs T (with °C extrapolation to absolute zero), P vs n, V vs n; partial-pressures tab with He + Xe (Dalton's law) | `mode` = laws / mix; `graph` = PV, PinvV, PT, VT, Pn or Vn; `title=0`; `tour=0` |
+| `gaslaws` | Ideal gas in a container with a piston (locked or free) and a pressure gauge; wall hits shown; record points and graph P vs V, P vs 1/V, P vs T, V vs T (with °C extrapolation to absolute zero), P vs n, V vs n; partial-pressures tab with He + Xe (Dalton's law); pressure = collisions tab (hits on the piston as a strip chart of spikes, how often × how hard = pressure against a reference, He/Ne/N₂/Ar/CO₂/Xe, slow motion, follow one molecule) | `mode` = laws / mix / hits; `graph` = PV, PinvV, PT, VT, Pn or Vn; `gas` = He, Ne, N2, Ar, CO2 or Xe (hits tab); `title=0`; `tour=0` |
 | `gibbs` | ΔG° = ΔH° − TΔS°: bars for the enthalpy and entropy terms, ΔG° vs T graph with crossover temperature, the four sign cases, K; real reactions or custom values; practice tab | `mode` = explore / practice; `reaction` = caco3, nh3, h2o2, o3, melt or custom; `title=0`; `tour=0` |
 | `goldfoil` | Rutherford scattering: alpha source, foil (Au, Pt, Ag, Cu, Al), zinc sulfide screen ring with flashes, counts by angle on a log histogram against Rutherford's formula (about 1 in 8000 bounce back), nuclear vs plum pudding model; inside-the-atom tab (whole atom and a 1000× zoom on the nucleus with real hyperbolic paths, closest approach); predict tab (changes and conclusions) | `mode` = experiment / atom / predict; `metal` = Au, Pt, Ag, Cu or Al; `model` = plum; `title=0`; `tour=0` |
 | `imf` | Intermolecular forces: two substances side by side as to-scale molecules (50 substances), temperature slider and slow heating show melting and boiling at the real temperatures, hydrogen-bond / dipole–dipole / dispersion attractions drawn, predict-then-explain comparison; boiling-point trend graphs (hydride groups 14–17, noble gases and halogens, alkanes and alcohols, similar-mass molecules, C₅H₁₂ isomers); rank-three tab | `mode` = compare / trends / rank; `a`, `b` = substance keys, e.g. CH3OCH3, C2H5OH, H2O; `series` = hyd, ng, alk, same or iso; `title=0`; `tour=0` |

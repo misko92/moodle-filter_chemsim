@@ -54,6 +54,7 @@ label.chk { font-size: 14px; display: inline-flex; align-items: center; gap: 6px
 <nav class="tabs" id="tabs">
   <button data-mode="laws">Gas laws</button>
   <button data-mode="mix">Partial pressures</button>
+  <button data-mode="hits">Pressure = collisions</button>
   <button id="tour-btn" class="tourbtn" aria-label="Show how this page works" title="How this page works">?</button>
 </nav>
 
@@ -63,9 +64,11 @@ label.chk { font-size: 14px; display: inline-flex; align-items: center; gap: 6px
     <div class="legend" id="legend"></div>
     <div class="ctl" id="ctl">
       <b class="lw">Piston</b>
-      <div class="lw"><button id="b-lock">🔒 Locked (V constant)</button><button id="b-free">⇕ Free (P constant)</button></div>
-      <b class="lw">Amount</b>
-      <div class="lw"><input type="range" id="n" min="0.2" max="1" step="0.05" value="0.4"><span class="val" id="nv"></span></div>
+      <div class="lw"><button id="b-lock">🔒 Locked piston</button><button id="b-free">⇕ Floating piston</button></div>
+      <b class="ht">Gas</b>
+      <div class="ht"><select id="gas" aria-label="Gas"></select></div>
+      <b class="lw ht">Amount</b>
+      <div class="lw ht"><input type="range" id="n" min="0.2" max="1" step="0.05" value="0.4"><span class="val" id="nv"></span></div>
       <b class="mx">Helium</b>
       <div class="mx"><input type="range" id="na" min="0" max="0.6" step="0.05" value="0.3"><span class="val" id="nav"></span></div>
       <b class="mx">Xenon</b>
@@ -77,7 +80,10 @@ label.chk { font-size: 14px; display: inline-flex; align-items: center; gap: 6px
       <b class="lw fr">Outside pressure</b>
       <div class="lw fr"><input type="range" id="pext" min="0.2" max="10" step="0.05" value="1"><span class="val" id="pextv"></span></div>
       <b></b>
-      <div><button id="b-rec" class="primary lw">● Record data point</button><button id="b-pause" class="primary">▶ Start</button></div>
+      <div><button id="b-rec" class="primary lw">● Record data point</button><button id="b-pause" class="primary">▶ Start</button>
+        <label class="chk"><input type="checkbox" id="coll" checked> Molecules collide</label>
+        <label class="chk ht"><input type="checkbox" id="slow"> Slow motion</label>
+        <label class="chk ht"><input type="checkbox" id="follow"> Follow one molecule</label></div>
     </div>
   </div>
 
@@ -88,6 +94,9 @@ label.chk { font-size: 14px; display: inline-flex; align-items: center; gap: 6px
         <button id="b-clear">Clear points</button></div>
     </section>
     <section class="mode" id="m-mix"><h2>Pressure of each gas</h2></section>
+    <section class="mode" id="m-hits">
+      <div class="gbar"><h2 style="margin:0">Hits on the piston</h2><button id="b-ref" style="margin-left:auto">Set as reference</button></div>
+    </section>
     <canvas id="graph" width="520" height="300" aria-label="Graph of the recorded gas data"></canvas>
     <div class="legend" id="glegend"></div>
     <table class="stats" id="table"></table>
@@ -100,11 +109,16 @@ label.chk { font-size: 14px; display: inline-flex; align-items: center; gap: 6px
 "use strict";
 const $ = id => document.getElementById(id);
 const R = 8.314, RL = 0.08206;
-const GASES = {N2: {f: "N₂", M: 0.02802, col: "#6366f1", r: 4.5}, He: {f: "He", M: 0.004003, col: "#0ea5e9", r: 3.3}, Xe: {f: "Xe", M: 0.1313, col: "#a855f7", r: 6}};
+const GASES = {N2: {f: "N₂", M: 0.02802, col: "#6366f1", r: 4.5}, He: {f: "He", M: 0.004003, col: "#0ea5e9", r: 3.3}, Xe: {f: "Xe", M: 0.1313, col: "#a855f7", r: 6},
+  Ne: {f: "Ne", M: 0.02018, col: "#ec4899", r: 3.8}, Ar: {f: "Ar", M: 0.03995, col: "#14b8a6", r: 4.8}, CO2: {f: "CO₂", M: 0.04401, col: "#64748b", r: 5.3}};
+const HITGASES = ["He", "Ne", "N2", "Ar", "CO2", "Xe"];
+// average push (2 m |v|) of one hit for N2 at 300 K: the unit of "push per hit" in the collisions tab
+const PUSH1 = 2 * 0.02802 * Math.sqrt(R * 300 / 0.02802) * Math.sqrt(Math.PI / 2);
 const PER = 0.005;                              // mol represented by each drawn molecule
 const W = 520, H = 340, X0 = 30, X1 = 330, YB = 326, HMAX = 288, VMAX = 20, VMIN = 4, DEPTH = 200, SCALE = 0.12;
 const S = {mode: "laws", hold: "V", n: 0.4, na: 0.3, nb: 0.3, T: 300, V: 9.8, Pext: 1, h: 9.8 / VMAX * HMAX, parts: [], hits: {}, rate: {N2: 0, He: 0, Xe: 0}, prate: 0,
-  fx: [], recs: [], axis: "PV", degC: false, paused: true, started: false, stop: false};
+  fx: [], recs: [], axis: "PV", degC: false, paused: true, started: false, stop: false, coll: true, cfx: [],
+  gas: "N2", time: 0, spikes: [], ref: null, slow: false, follow: false, trail: [], myHits: 0};
 function rnd(a, b) { return a + Math.random() * (b - a); }
 function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 const vol = () => S.h / HMAX * VMAX;            // L, from the piston position
@@ -122,7 +136,7 @@ function setCount(g, want, atInlet) {           // add or remove molecules of on
 const count = g => S.parts.filter(p => p.g === g).length;
 const ke = p => 0.5 * p.M * (p.vx * p.vx + p.vy * p.vy + p.vz * p.vz);
 function Tof(g) { const ps = S.parts.filter(p => p.g === g); if (!ps.length) return S.T; return ps.reduce((t, p) => t + ke(p), 0) / ps.length / (1.5 * R); }
-const gasesNow = () => S.mode === "mix" ? ["He", "Xe"] : ["N2"];
+const gasesNow = () => S.mode === "mix" ? ["He", "Xe"] : S.mode === "hits" ? [S.gas] : ["N2"];
 // pressure from the molecules themselves: P = nRT/V with T from their kinetic energy
 const Pgas = g => count(g) * PER * RL * Tof(g) / vol();
 const Ptot = () => gasesNow().reduce((t, g) => t + Pgas(g), 0);
@@ -144,23 +158,71 @@ function step(dt) {
     const Tm = Tof(g);
     if (Math.abs(Tm / S.T - 1) > 0.002) { const f = Math.pow(S.T / Tm, 0.5 * Math.min(1, dt / 0.35)); for (const p of S.parts) if (p.g === g) { p.vx *= f; p.vy *= f; p.vz *= f; } }
   }
-  const yt = yTop(), hits = {N2: 0, He: 0, Xe: 0}; let ph = 0;
+  const yt = yTop(), hits = {}; let ph = 0;
+  S.time += dt;
   for (const p of S.parts) {
     p.x += p.vx * SCALE * dt; p.y += p.vy * SCALE * dt; p.z += p.vz * SCALE * dt;
     if (p.born) p.born = Math.max(0, p.born - dt * 1.5);
     const r = p.r, flash = (x, y, vert) => { if (S.fx.length < 60) S.fx.push({x, y, vert, t: 1}); };
     if (p.x < X0 + r) { p.x = X0 + r; p.vx = Math.abs(p.vx); hits[p.g]++; flash(X0, p.y, true); }
     if (p.x > X1 - r) { p.x = X1 - r; p.vx = -Math.abs(p.vx); hits[p.g]++; flash(X1, p.y, true); }
-    if (p.y < yt + r) { if (p.vy < 0) { hits[p.g]++; ph++; flash(p.x, yt, false); } p.y = yt + r; p.vy = Math.abs(p.vy); }
+    if (!(p.g in hits)) hits[p.g] = 0;
+    if (p.y < yt + r) {
+      if (p.vy < 0) {
+        hits[p.g]++; ph++; flash(p.x, yt, false);
+        if (S.mode === "hits") { S.spikes.push({t: S.time, push: 2 * p.M * Math.abs(p.vy) / PUSH1, me: p === S.parts[0]}); if (p === S.parts[0]) S.myHits++; }
+      }
+      p.y = yt + r; p.vy = Math.abs(p.vy);
+    }
     if (p.y > YB - r) { p.y = YB - r; p.vy = -Math.abs(p.vy); hits[p.g]++; flash(p.x, YB, false); }
     if (p.z < 0) { p.z = 0; p.vz = Math.abs(p.vz); hits[p.g]++; }
     if (p.z > DEPTH) { p.z = DEPTH; p.vz = -Math.abs(p.vz); hits[p.g]++; }
+  }
+  if (S.coll) collide();
+  if (S.mode === "hits") {
+    S.spikes = S.spikes.filter(sp => S.time - sp.t < SPAN);
+    const f = S.parts[0]; if (f && S.follow) { S.trail.push([f.x, f.y]); if (S.trail.length > 90) S.trail.shift(); }
   }
   const k = Math.min(1, dt / 3);
   for (const g in hits) S.rate[g] += (hits[g] / dt - S.rate[g]) * k;
   S.prate += (ph / dt - S.prate) * Math.min(1, dt / 4);
   for (const f of S.fx) f.t -= dt * 4;
+  for (const f of S.cfx) f.t -= dt * 3;
+  S.cfx = S.cfx.filter(f => f.t > 0);
   S.fx = S.fx.filter(f => f.t > 0);
+}
+
+// Elastic collisions between molecules, in 3D: the box has depth (z), and far-away molecules are drawn smaller and paler,
+// so two molecules that overlap on screen may just be passing in front of each other. Molecules that really meet bounce
+// off along the line between their centres; total momentum and kinetic energy are kept exactly. In 3D the molecules fill
+// well under 1% of the box, so the gas stays ideal (P = nRT/V).
+const CR = 1.2;                                   // collision radius = 1.4 x drawn radius, so collisions are frequent enough to see
+function collide() {
+  const C = 18, cells = new Map(), ps = S.parts, key = (x, y, z) => (x * 64 + y) * 64 + z;
+  for (let i = 0; i < ps.length; i++) {
+    const p = ps[i], k = key(Math.floor(p.x / C), Math.floor(p.y / C), Math.floor(p.z / C));
+    if (!cells.has(k)) cells.set(k, []);
+    cells.get(k).push(i);
+  }
+  for (let i = 0; i < ps.length; i++) {
+    const a = ps[i], cx = Math.floor(a.x / C), cy = Math.floor(a.y / C), cz = Math.floor(a.z / C);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      const list = cells.get(key(cx + dx, cy + dy, cz + dz)); if (!list) continue;
+      for (const j of list) {
+        if (j <= i) continue;
+        const b = ps[j], ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, d2 = ex * ex + ey * ey + ez * ez, rr = CR * (a.r + b.r);
+        if (d2 >= rr * rr || d2 < 1e-9) continue;
+        const d = Math.sqrt(d2), nx = ex / d, ny = ey / d, nz = ez / d;
+        const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny + (b.vz - a.vz) * nz;
+        if (vn >= 0) continue;                                               // already moving apart
+        const J = 2 * a.M * b.M / (a.M + b.M) * vn;
+        a.vx += J / a.M * nx; a.vy += J / a.M * ny; a.vz += J / a.M * nz;
+        b.vx -= J / b.M * nx; b.vy -= J / b.M * ny; b.vz -= J / b.M * nz;
+        S.ncoll = (S.ncoll || 0) + 1;
+        if (S.cfx.length < 40) S.cfx.push({x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, t: 1});
+      }
+    }
+  }
 }
 
 // ---------------------------------------------------------------- drawing: container, piston, gauge
@@ -191,9 +253,24 @@ function drawBox() {
   const sorted = S.parts.slice().sort((a, b) => b.z - a.z);
   for (const p of sorted) {
     const r = p.r * (1.15 - 0.35 * p.z / DEPTH);
-    const col = S.mode === "mix" ? GASES[p.g].col : speedColour(Math.hypot(p.vx, p.vy, p.vz) / (2.2 * Math.sqrt(2 * R * 300 / p.M)));
+    const sp = Math.hypot(p.vx, p.vy, p.vz);
+    const col = S.mode === "mix" ? GASES[p.g].col : S.mode === "hits" ? speedColour(sp / 1400) : speedColour(sp / (2.2 * Math.sqrt(2 * R * 300 / p.M)));
     if (p.born) { g.beginPath(); g.arc(p.x, p.y, r + 6 * p.born, 0, 6.283); g.fillStyle = `rgba(34,197,94,${0.35 * p.born})`; g.fill(); }
+    g.globalAlpha = 1 - 0.45 * p.z / DEPTH;                 // far molecules are paler
     g.beginPath(); g.arc(p.x, p.y, r, 0, 6.283); g.fillStyle = col; g.fill();
+    g.globalAlpha = 1;
+  }
+  // molecule-molecule collisions
+  for (const f of S.cfx) {
+    g.strokeStyle = `rgba(15,23,42,${0.6 * f.t})`; g.lineWidth = 1.5;
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, r1 = 6 + 6 * (1 - f.t), r2 = r1 + 4; g.beginPath(); g.moveTo(f.x + Math.cos(a) * r1, f.y + Math.sin(a) * r1); g.lineTo(f.x + Math.cos(a) * r2, f.y + Math.sin(a) * r2); g.stroke(); }
+  }
+  // the followed molecule
+  if (S.mode === "hits" && S.follow && S.parts[0]) {
+    const f = S.parts[0];
+    g.strokeStyle = "rgba(17,24,39,.35)"; g.lineWidth = 1.5; g.beginPath();
+    S.trail.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+    g.beginPath(); g.arc(f.x, f.y, f.r + 4, 0, 6.283); g.strokeStyle = "#111827"; g.lineWidth = 2.5; g.stroke();
   }
   // piston + rod
   g.fillStyle = "#64748b"; g.fillRect((X0 + X1) / 2 - 6, 0, 12, yt - 12);
@@ -208,7 +285,7 @@ function drawBox() {
   } else {
     // pins hold the piston
     for (const x of [X0 - 9, X1 + 9]) { g.fillStyle = "#dc2626"; g.beginPath(); g.arc(x, yt - 7, 5, 0, 6.283); g.fill(); }
-    if (S.mode === "laws") { g.fillStyle = "#6b7280"; g.font = "11px Arial"; g.textAlign = "center"; g.fillText("⇕ drag piston", (X0 + X1) / 2 + 52, Math.max(12, yt - 18)); }
+    if (S.mode !== "mix") { g.fillStyle = "#6b7280"; g.font = "11px Arial"; g.textAlign = "center"; g.fillText("⇕ drag piston", (X0 + X1) / 2 + 52, Math.max(12, yt - 18)); }
   }
   // volume ruler
   g.strokeStyle = "#94a3b8"; g.lineWidth = 1; g.fillStyle = "#6b7280"; g.font = "10px Arial"; g.textAlign = "left";
@@ -225,12 +302,14 @@ function drawBox() {
   g.font = "bold 16px Arial"; g.fillStyle = "#1f2937"; g.fillText(`P = ${sig3(P)} atm`, cx, cy + rr + 22);
   // readouts
   g.font = "14px Arial"; g.textAlign = "left"; g.fillStyle = "#1f2937";
-  const lines = S.mode === "mix"
+  const lines = S.mode === "hits"
+    ? [`${GASES[S.gas].f} (${(GASES[S.gas].M * 1000).toFixed(0)} g/mol)`, `V = ${vol().toFixed(1)} L`, `T = ${S.T} K`, `n = ${nTot().toFixed(2)} mol`]
+    : S.mode === "mix"
     ? [`V = ${vol().toFixed(1)} L`, `T = ${S.T} K`, `n(He) = ${(count("He") * PER).toFixed(2)} mol`, `n(Xe) = ${(count("Xe") * PER).toFixed(2)} mol`]
     : [`V = ${vol().toFixed(1)} L`, `T = ${S.T} K`, `n = ${nTot().toFixed(2)} mol`];
   lines.forEach((t, i) => g.fillText(t, 384, 200 + i * 20));
   g.fillStyle = "#6b7280"; g.font = "12px Arial";
-  g.fillText(`piston hits: ${Math.round(S.prate)} per s`, 384, 200 + lines.length * 20 + 4);
+  g.fillText(S.mode === "hits" && S.follow ? `followed: ${S.myHits} piston hits` : `piston hits: ${Math.round(S.prate)} per s`, 384, 200 + lines.length * 20 + 4);
   if (S.paused) { g.font = "bold 15px Arial"; const t = S.started ? "Paused" : "Set things up, then press ▶ Start"; g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(X0 + 2, YB - 25, g.measureText(t).width + 8, 22); g.fillStyle = "#334155"; g.fillText(t, X0 + 6, YB - 9); }
 }
 
@@ -316,8 +395,54 @@ function drawMix() {
   g.strokeStyle = "#475569"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(GX0, GY0); g.lineTo(GX0, GY1); g.lineTo(GX1, GY1); g.stroke();
 }
 
+// ---------------------------------------------------------------- collisions tab: hits on the piston
+const SPAN = 8;                                 // seconds of hits shown on the strip chart
+// kinetic molecular theory for the drawn box: how often molecules hit the piston, and how hard
+const stNow = () => ({gas: S.gas, n: S.n, T: S.T, V: S.V});
+function hitRate(st) {                          // hits on the piston per (slowed-down) second
+  const M = GASES[st.gas].M, h = st.V / VMAX * HMAX, meanVy = Math.sqrt(R * st.T / M) * Math.sqrt(2 / Math.PI);
+  return Math.round(st.n / PER) * meanVy * SCALE / (2 * h);
+}
+const pushPer = st => Math.sqrt(GASES[st.gas].M * st.T / (GASES.N2.M * 300));   // N2 at 300 K = 1
+const presOf = st => st.n * RL * st.T / st.V;
+const fmtX = v => "×" + (Math.abs(v - Math.round(v)) < 0.005 ? Math.round(v) : v.toFixed(2));
+function drawHits() {
+  const g = gg; g.clearRect(0, 0, 520, 300);
+  const YMAX = 6, X = t => GX1 - (S.time - t) / SPAN * (GX1 - GX0), Y = v => GY1 - Math.min(v, YMAX) / YMAX * (GY1 - GY0);
+  g.strokeStyle = "#e2e8f0"; g.lineWidth = 1; g.fillStyle = "#6b7280"; g.font = "11px Arial"; g.textAlign = "right";
+  for (let v = 0; v <= YMAX; v++) { g.beginPath(); g.moveTo(GX0, Y(v)); g.lineTo(GX1, Y(v)); g.stroke(); g.fillText(v, GX0 - 5, Y(v) + 4); }
+  g.textAlign = "center";
+  for (let s2 = 0; s2 <= SPAN; s2 += 2) { const x = GX1 - s2 / SPAN * (GX1 - GX0); g.fillText(s2 ? `−${s2} s` : "now", x, GY1 + 15); }
+  g.strokeStyle = "#475569"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(GX0, GY0); g.lineTo(GX0, GY1); g.lineTo(GX1, GY1); g.stroke();
+  g.font = "bold 12px Arial"; g.fillStyle = "#1f2937"; g.fillText("Time (slowed down)", (GX0 + GX1) / 2, GY1 + 36);
+  g.save(); g.translate(14, (GY0 + GY1) / 2); g.rotate(-Math.PI / 2); g.fillText(`Push of each hit (N₂ at 300 K = 1)`, 0, 0); g.restore();
+  // one spike per hit: how many = how often, how tall = how hard
+  g.lineWidth = 3;
+  for (const sp of S.spikes) {
+    const x = X(sp.t); if (x < GX0) continue;
+    g.strokeStyle = sp.me && S.follow ? "#111827" : "#ea580c"; g.beginPath(); g.moveTo(x, GY1); g.lineTo(x, Y(sp.push)); g.stroke();
+    if (sp.push > YMAX) { g.fillStyle = g.strokeStyle; g.beginPath(); g.moveTo(x - 4, GY0 + 6); g.lineTo(x + 4, GY0 + 6); g.lineTo(x, GY0); g.fill(); }
+  }
+  // the average push per hit
+  const avg = pushPer(stNow()), ya = Y(avg);
+  g.strokeStyle = "#059669"; g.lineWidth = 2; g.setLineDash([7, 5]); g.beginPath(); g.moveTo(GX0, ya); g.lineTo(GX1, ya); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#047857"; g.font = "bold 12px Arial"; g.textAlign = "left"; g.fillText(`average push per hit = ${avg.toFixed(2)}`, GX0 + 8, Math.max(GY0 + 12, ya - 6));
+  g.fillStyle = "#334155"; g.textAlign = "right"; g.fillText(`${S.spikes.length} hits in the last ${SPAN} s`, GX1 - 4, GY0 + 12);
+  if (!S.started) { g.fillStyle = "#6b7280"; g.textAlign = "center"; g.font = "14px Arial"; g.fillText("Press ▶ Start: every hit on the piston appears here", (GX0 + GX1) / 2, (GY0 + GY1) / 2); }
+}
+
 // ---------------------------------------------------------------- tables
 function drawTable() {
+  if (S.mode === "hits") {
+    const a = S.ref, b = stNow(), d = st => `${GASES[st.gas].f}, ${st.n.toFixed(2)} mol<br>${st.T} K, ${st.V.toFixed(1)} L`;
+    const ra = hitRate(b) / hitRate(a), pa = pushPer(b) / pushPer(a), Pa = presOf(b) / presOf(a);
+    $("table").innerHTML = `<tr><th></th><th>Reference</th><th>Now</th><th>Change</th></tr>
+      <tr><td class="note" style="margin:0">Gas</td><td>${d(a)}</td><td>${d(b)}</td><td></td></tr>
+      <tr><td><b>How often</b><br><span class="note">piston hits per second</span></td><td>${hitRate(a).toFixed(1)}</td><td>${hitRate(b).toFixed(1)}</td><td class="k">${fmtX(ra)}</td></tr>
+      <tr><td><b>How hard</b><br><span class="note">average push per hit</span></td><td>${pushPer(a).toFixed(2)}</td><td>${pushPer(b).toFixed(2)}</td><td class="k">${fmtX(pa)}</td></tr>
+      <tr><td><b>Pressure</b><br><span class="note">how often × how hard</span></td><td>${sig3(presOf(a))} atm</td><td>${sig3(presOf(b))} atm</td><td class="k">${ra.toFixed(2)} × ${pa.toFixed(2)} = ${fmtX(Pa)}</td></tr>`;
+    return;
+  }
   if (S.mode === "mix") {
     const pt = Ptot(), nt = nTot(), push = g => Math.sqrt(GASES[g].M * S.T) / Math.sqrt(GASES.He.M * 300);
     const row = g => { const n = count(g) * PER, X = nt ? n / nt : 0; return `<tr><td><b style="color:${GASES[g].col}">${GASES[g].f}</b> (${(GASES[g].M * 1000).toFixed(0)} g/mol)</td><td>${n.toFixed(2)}</td><td>${X.toFixed(2)}</td><td>${sig3(Pgas(g))}</td><td>${Math.round(S.rate[g] / 5) * 5}</td><td>${push(g).toFixed(1)}</td></tr>`; };
@@ -337,33 +462,57 @@ function explain(kind) {
   lastWhy = kind;
   const lock = S.hold === "V";
   const T = {
+    collon: COLLTXT.on, colloff: COLLTXT.off,
     start: S.mode === "mix"
       ? "Each gas in the mixture hits the walls on its own. The pressure of each gas alone is its <b>partial pressure</b>, and the total pressure is their sum: <b>P<sub>total</sub> = P<sub>He</sub> + P<sub>Xe</sub></b> (Dalton's law)."
       : "The pressure of a gas comes from its molecules <b>hitting the walls</b> (the orange flashes). Change one variable at a time, record a point after each change, and pick the graph that matches what you changed.",
     hotter: lock
       ? "Hotter, with the piston locked: the molecules move faster, so they hit the walls <b>more often and harder</b>. The pressure goes up in proportion to the Kelvin temperature: <b>P ∝ T</b> (Gay-Lussac's law)."
-      : "Hotter, with the piston free: faster molecules push the piston up until the gas pressure again equals the outside pressure. The volume goes up in proportion to the Kelvin temperature: <b>V ∝ T</b> (Charles's law).",
+      : "Hotter, with the piston floating: faster molecules push the piston up until the gas pressure again equals the outside pressure. The volume goes up in proportion to the Kelvin temperature: <b>V ∝ T</b> (Charles's law).",
     colder: lock
       ? "Colder, with the piston locked: slower molecules hit the walls less often and less hard, so the pressure drops: <b>P ∝ T</b>."
-      : "Colder, with the piston free: the gas pushes less, so the outside pressure pushes the piston down until the pressures match again: <b>V ∝ T</b>.",
+      : "Colder, with the piston floating: the gas pushes less, so the outside pressure pushes the piston down until the pressures match again: <b>V ∝ T</b>.",
     smaller: "Smaller volume: the same molecules are crowded into less space, so each part of the wall gets hit <b>more often</b> (but not harder; the temperature is the same). The pressure goes up: <b>P ∝ 1/V</b> (Boyle's law).",
     bigger: "Bigger volume: the molecules have further to travel between hits, so each part of the wall is hit less often and the pressure drops: <b>P ∝ 1/V</b> (Boyle's law).",
     more: lock
       ? "More gas, piston locked: more molecules means more hits on the walls each second, so the pressure goes up: <b>P ∝ n</b>."
-      : "More gas, piston free: the extra molecules push the piston up until the pressure matches the outside again: <b>V ∝ n</b> (Avogadro's law).",
-    less: lock ? "Less gas, piston locked: fewer hits each second, so the pressure drops: <b>P ∝ n</b>." : "Less gas, piston free: the piston moves down until the pressure matches the outside again: <b>V ∝ n</b> (Avogadro's law).",
+      : "More gas, piston floating: the extra molecules push the piston up until the pressure matches the outside again: <b>V ∝ n</b> (Avogadro's law).",
+    less: lock ? "Less gas, piston locked: fewer hits each second, so the pressure drops: <b>P ∝ n</b>." : "Less gas, piston floating: the piston moves down until the pressure matches the outside again: <b>V ∝ n</b> (Avogadro's law).",
     pup: "More pressure from outside: the piston moves down and squeezes the gas until the gas pressure matches the outside pressure. <b>P ∝ 1/V</b> (Boyle's law).",
     pdown: "Less pressure from outside: the gas pushes the piston up and expands until its pressure matches the outside pressure. <b>P ∝ 1/V</b> (Boyle's law).",
-    lock: "The piston is now <b>locked</b>: the volume cannot change, so changing the temperature or the amount of gas changes the <b>pressure</b>.",
-    free: "The piston is now <b>free</b>: it moves until the gas pressure equals the outside pressure. Changing the temperature or the amount of gas now changes the <b>volume</b>.",
+    lock: "The piston is now <b>locked</b>: the gas cannot move it, so the volume only changes when <b>you</b> move it (slider or drag). Changing the temperature or the amount of gas now changes the <b>pressure</b>.",
+    free: "The piston is now <b>floating</b>: it moves until the gas pressure equals the outside pressure, so the <b>pressure stays the same</b>. Changing the temperature or the amount of gas now changes the <b>volume</b>.",
     mixamt: "Adding more of one gas raises only <b>its</b> partial pressure; the other gas does not notice. Each partial pressure equals its mole fraction times the total: <b>P<sub>A</sub> = X<sub>A</sub> P<sub>total</sub></b>.",
     mixsame: "Equal moles give <b>equal partial pressures</b>, even though a xenon atom is 33 times heavier than a helium atom. Helium atoms are light and fast, so they hit the walls <b>more often</b>; xenon atoms are slow, but each hit pushes <b>harder</b>. Compare the last two columns.",
     mixT: "Changing the temperature changes both partial pressures by the same factor, so the mole fractions and the ratio of the partial pressures stay the same.",
     mixV: "Changing the volume changes both partial pressures by the same factor (Boyle's law for each gas), so the mole fractions stay the same."
   };
+  if (S.mode === "hits") { $("why").innerHTML = explainHits(kind); return; }
   let h = T[kind];
-  if (S.mode === "laws" && kind !== "lock" && kind !== "free") h += warnHeld();
+  if (S.mode === "laws" && kind !== "lock" && kind !== "free" && !kind.startsWith("coll")) h += warnHeld();
   $("why").innerHTML = h;
+}
+const COLLTXT = {
+  on: "The molecules now collide with <b>each other</b> too, as the kinetic molecular theory says. Every collision (✳) is <b>elastic</b>: the two molecules trade speed and direction, but their total kinetic energy stays the same. The box is 3D: pale molecules are further back, so two molecules that overlap on screen may just be passing in front of each other. Watch the gauge: the pressure does not change.",
+  off: "The molecules now pass through each other and only hit the walls. The pressure is the <b>same</b> as before: in an ideal gas, collisions between molecules do not change the total kinetic energy, so they do not change the push on the walls."
+};
+function explainHits(kind) {
+  const H = {
+    start: "Pressure is the push of the molecules <b>hitting the walls</b>. Each orange spike is one hit on the piston: <b>more spikes</b> = the molecules hit <b>more often</b>, <b>taller spikes</b> = they hit <b>harder</b>. Change one thing and compare with the reference in the table.",
+    hotter: "Hotter: the molecules move faster. Faster molecules reach the piston <b>more often</b> AND hit it <b>harder</b>, and both are ×√(T₂/T₁). Together the pressure goes up in proportion to the Kelvin temperature.",
+    colder: "Colder: slower molecules hit the piston <b>less often</b> AND <b>less hard</b>, so the pressure drops twice over: P ∝ T (in kelvin).",
+    smaller: "Smaller volume: the molecules have a shorter trip between hits, so they hit the piston <b>more often</b>. They are not moving faster (same temperature), so each hit is <b>just as hard</b>: the spikes are just as tall.",
+    bigger: "Bigger volume: longer trips between hits, so <b>fewer hits</b> each second. Each hit is <b>just as hard</b> (same temperature, same speeds).",
+    more: "More gas: more molecules means <b>more hits</b> each second. Each hit is <b>just as hard</b>, because the molecules move at the same speeds.",
+    less: "Less gas: fewer molecules, <b>fewer hits</b> each second, but each hit is just as hard.",
+    gas: "A different gas at the same temperature: the molecules have the <b>same average kinetic energy</b> (½mv²). Heavy molecules move slower, so they hit <b>less often</b>, but each hit is <b>harder</b>. The two effects cancel exactly, so the <b>pressure does not depend on which gas it is</b>, only on n, T and V.",
+    collon: COLLTXT.on, colloff: COLLTXT.off,
+    ref: "The current setup is now the reference. Change one thing and watch the Change column."
+  };
+  const a = S.ref, b = stNow(), ra = hitRate(b) / hitRate(a), pa = pushPer(b) / pushPer(a);
+  let h = H[kind] || H.start;
+  if (!["ref", "start", "collon", "colloff"].includes(kind)) h += `<br><span style="color:#047857">Compared with the reference: hits ${fmtX(ra)}, push per hit ${fmtX(pa)}, so the pressure is ${fmtX(ra * pa)}.</span>`;
+  return h;
 }
 function warnHeld() {
   if (S.recs.length < 2) return "";
@@ -384,9 +533,8 @@ function setHold(h) {
   S.hold = h; layout(); showVals(); explain(h === "V" ? "lock" : "free");
 }
 function layout() {
-  const laws = S.mode === "laws";
-  for (const e of document.querySelectorAll(".lw")) e.style.display = laws ? "" : "none";
-  for (const e of document.querySelectorAll(".mx")) e.style.display = laws ? "none" : "";
+  const laws = S.mode === "laws", cls = {laws: "lw", mix: "mx", hits: "ht"}[S.mode];
+  for (const e of document.querySelectorAll(".lw, .mx, .ht")) e.style.display = e.classList.contains(cls) ? "" : "none";
   const free = laws && S.hold === "P";
   for (const e of document.querySelectorAll(".fr")) e.style.display = free ? "" : "none";
   $("vlbl").style.display = $("vrow").style.display = free ? "none" : "";
@@ -394,7 +542,7 @@ function layout() {
   $("degc-l").style.display = AX[S.axis].x === "T" ? "" : "none";
 }
 $("b-lock").onclick = () => setHold("V"); $("b-free").onclick = () => setHold("P");
-$("n").addEventListener("input", e => { const v = +e.target.value, up = v > S.n; S.n = v; setCount("N2", Math.round(v / PER), up); showVals(); explain(up ? "more" : "less"); });
+$("n").addEventListener("input", e => { const v = +e.target.value, up = v > S.n; S.n = v; setCount(S.mode === "hits" ? S.gas : "N2", Math.round(v / PER), up); showVals(); explain(up ? "more" : "less"); });
 $("na").addEventListener("input", e => { S.na = +e.target.value; setCount("He", Math.round(S.na / PER), true); showVals(); explain(Math.abs(S.na - S.nb) < 1e-9 && S.na > 0 ? "mixsame" : "mixamt"); });
 $("nb").addEventListener("input", e => { S.nb = +e.target.value; setCount("Xe", Math.round(S.nb / PER), true); showVals(); explain(Math.abs(S.na - S.nb) < 1e-9 && S.na > 0 ? "mixsame" : "mixamt"); });
 $("temp").addEventListener("input", e => { const v = +e.target.value, up = v > S.T; S.T = v; showVals(); explain(S.mode === "mix" ? "mixT" : up ? "hotter" : "colder"); });
@@ -409,6 +557,14 @@ $("b-rec").onclick = () => {
   const r = nowRec(); r.V = Math.round(r.V * 10) / 10; r.P = r.n * RL * r.T / r.V;
   S.recs.push(r); drawTable(); explain(lastWhy === "lock" || lastWhy === "free" ? "start" : lastWhy);
 };
+$("gas").innerHTML = HITGASES.map(k => `<option value="${k}">${GASES[k].f} (${(GASES[k].M * 1000).toFixed(0)} g/mol)</option>`).join("");
+$("gas").onchange = () => {
+  S.gas = $("gas").value; S.parts = []; setCount(S.gas, Math.round(S.n / PER)); S.trail = []; S.myHits = 0; explain("gas");
+};
+$("coll").onchange = () => { S.coll = $("coll").checked; S.cfx = []; explain(S.coll ? "collon" : "colloff"); };
+$("slow").onchange = () => { S.slow = $("slow").checked; };
+$("follow").onchange = () => { S.follow = $("follow").checked; S.trail = []; S.myHits = 0; };
+$("b-ref").onclick = () => { S.ref = stNow(); drawTable(); explain("ref"); };
 $("b-clear").onclick = () => { S.recs = []; drawTable(); explain("start"); };
 $("axis").onchange = () => { S.axis = $("axis").value; layout(); drawTable(); explain(lastWhy); };
 $("degc").onchange = () => { S.degC = $("degc").checked; };
@@ -427,21 +583,32 @@ box.addEventListener("pointermove", ev => {
 });
 box.addEventListener("pointerup", () => { pDrag = false; });
 function legend() {
+  if (S.mode === "hits") {
+    $("legend").innerHTML = `<span>Color shows speed: slow<span class="grad"></span>fast</span><span><span class="dot" style="background:#ea580c;border-radius:2px"></span>hit on a wall</span><span>✳ two molecules colliding</span><span>pale = further back</span>`;
+    $("glegend").innerHTML = `<span><span class="dot" style="background:#ea580c;border-radius:2px"></span>one hit on the piston</span><span style="color:#059669">- - average push per hit</span>`;
+    return;
+  }
   $("legend").innerHTML = S.mode === "mix"
-    ? `<span><span class="dot" style="background:${GASES.He.col}"></span>He (4 g/mol)</span><span><span class="dot" style="background:${GASES.Xe.col}"></span>Xe (131 g/mol)</span><span><span class="dot" style="background:#ea580c;border-radius:2px"></span>hit on a wall</span>`
-    : `<span>Color shows speed: slow<span class="grad"></span>fast</span><span><span class="dot" style="background:#ea580c;border-radius:2px"></span>hit on a wall</span>`;
+    ? `<span><span class="dot" style="background:${GASES.He.col}"></span>He (4 g/mol)</span><span><span class="dot" style="background:${GASES.Xe.col}"></span>Xe (131 g/mol)</span><span><span class="dot" style="background:#ea580c;border-radius:2px"></span>hit on a wall</span><span>✳ two molecules colliding</span><span>pale = further back</span>`
+    : `<span>Color shows speed: slow<span class="grad"></span>fast</span><span><span class="dot" style="background:#ea580c;border-radius:2px"></span>hit on a wall</span><span>✳ two molecules colliding</span><span>pale = further back</span>`;
   $("glegend").innerHTML = S.mode === "mix" ? "" : `<span><span class="dot" style="background:#1d4ed8"></span>recorded points</span><span><span class="dot" style="background:#fff;border:2.5px solid #dc2626"></span>the gas right now</span><span style="color:#059669">- - trend through your points</span>`;
 }
 function setMode(m) {
-  S.mode = m; S.parts = []; S.T = 300; $("temp").value = 300;
+  S.mode = m; S.parts = []; S.T = 300; $("temp").value = 300; S.spikes = []; S.trail = []; S.myHits = 0;
   for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m ? "true" : "false");
   for (const s of document.querySelectorAll(".mode")) s.classList.toggle("active", s.id === "m-" + m);
   if (m === "laws") { S.hold = "V"; S.V = 9.8; S.n = 0.4; $("n").value = S.n; setCount("N2", Math.round(S.n / PER)); }
+  else if (m === "hits") {
+    S.hold = "V"; S.V = 9.8; S.n = 0.4; $("n").value = S.n; $("gas").value = S.gas; setCount(S.gas, Math.round(S.n / PER));
+    S.ref = {gas: S.gas, n: S.n, T: S.T, V: S.V};
+  }
   else { S.V = 12.3; S.na = 0.3; S.nb = 0.3; $("na").value = S.na; $("nb").value = S.nb; setCount("He", Math.round(S.na / PER)); setCount("Xe", Math.round(S.nb / PER)); }
   $("vol").value = S.V; S.h = S.V / VMAX * HMAX;
-  $("foot").innerHTML = m === "laws"
-    ? "This is an ideal gas: the molecules have no size and do not attract each other, so they only collide with the walls. Each drawn molecule stands for 0.005 mol. The speeds are real (about 500 m/s for N₂ at room temperature) but slowed down about 8,000 times."
-    : "Ideal gases: the molecules do not attract each other, so each gas behaves as if it were alone in the container. The push per hit is proportional to √(mass × T).";
+  $("foot").innerHTML = m === "hits"
+    ? "Ideal gas: the molecules collide elastically with the walls and with each other, and do not attract each other. The table shows the averages that the kinetic molecular theory predicts; the spikes are the real hits in the box, so they scatter around those averages. Each drawn molecule stands for 0.005 mol, and the motion is slowed down about 8,000 times (real gas molecules hit each square centimetre of wall about 10<sup>23</sup> times per second)."
+    : m === "laws"
+    ? "This is an ideal gas: the molecules do not attract each other, and every collision (with a wall or with another molecule) is elastic. Real molecules are much smaller compared with the container than the drawn ones. Each drawn molecule stands for 0.005 mol. The speeds are real (about 500 m/s for N₂ at room temperature) but slowed down about 8,000 times."
+    : "Ideal gases: the molecules collide elastically but do not attract each other, so each gas behaves as if it were alone in the container. The push per hit is proportional to √(mass × T).";
   layout(); showVals(); legend(); drawTable(); explain("start");
   if (tour.els && tour.mode !== m) tourEnd(false);
   if (tour.auto && !tourSeen(m)) setTimeout(() => tourStart(m), 500);
@@ -452,13 +619,18 @@ for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.onclick 
 const TOURS = {
   laws: [
     ["#box", "Gas molecules in a container with a piston on top. Every orange flash is a molecule hitting a wall: those hits are the gas pressure. The gauge shows the pressure."],
-    ["#ctl", "Lock the piston to keep the volume constant, or let it move freely to keep the pressure constant. Then change <b>one</b> thing: the amount of gas, the temperature, or the volume (you can also drag the piston)."],
+    ["#ctl", "<b>Locked piston</b>: the gas cannot move it, only you can (volume slider or drag), so heating or adding gas changes the pressure. <b>Floating piston</b>: it moves until the gas pressure equals the outside pressure, so heating or adding gas changes the volume. Then change <b>one</b> thing: the amount of gas, the temperature, or the volume (you can also drag the piston)."],
     ["#graphcard", "After each change, press <b>Record data point</b>. Choose the graph that matches what you changed. The table's last column shows what stays constant."]
   ],
   mix: [
     ["#box", "A mixture of helium (small, fast) and xenon (big, slow). Each gas hits the walls on its own."],
     ["#ctl", "Change the amount of each gas, the temperature or the volume."],
     ["#graphcard", "The pressure of each gas alone (its partial pressure) and the total. The table compares how often and how hard each gas hits the walls."]
+  ],
+  hits: [
+    ["#box", "Gas molecules in a closed container. Every orange flash is a molecule hitting a wall. Colour shows speed."],
+    ["#ctl", "Change one thing: the gas, the amount, the temperature or the volume (you can also drag the piston). Slow motion and Follow one molecule help you see single hits."],
+    ["#graphcard", "Every hit on the piston is a spike: more spikes = more often, taller spikes = harder. The table compares how often × how hard = pressure with the reference."]
   ]
 };
 const tour = {mode: null, i: 0, els: null, auto: true};
@@ -489,7 +661,7 @@ function tourShow(scroll) {
   const r = document.querySelector(sel).getBoundingClientRect(), sx = window.scrollX, sy = window.scrollY, pad = 6;
   const hx = r.left + sx - pad, hy = r.top + sy - pad, hw = r.width + 2 * pad, hh = r.height + 2 * pad;
   Object.assign(hole.style, {left: hx + "px", top: hy + "px", width: hw + "px", height: hh + "px"});
-  const names = {laws: "Gas laws", mix: "Partial pressures"};
+  const names = {laws: "Gas laws", mix: "Partial pressures", hits: "Pressure = collisions"};
   card.innerHTML = `<div class="tstep">${names[tour.mode]} · ${tour.i + 1} of ${n}</div><div>${text}</div>
     <div class="tbtns"><button class="skip" data-t="skip">Skip tour</button>${tour.i ? '<button data-t="back">Back</button>' : ""}
     <button class="primary" data-t="next">${tour.i < n - 1 ? "Next" : "Got it"}</button></div>`;
@@ -520,9 +692,9 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape" && tour.els
 let last = performance.now(), tableT = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (!S.paused) step(dt);
-  drawBox(); S.mode === "mix" ? drawMix() : drawLaws();
-  if (S.mode === "mix" && (tableT -= dt) <= 0) { tableT = 0.5; drawTable(); }
+  if (!S.paused) step(S.mode === "hits" && S.slow ? dt / 4 : dt);
+  drawBox(); S.mode === "mix" ? drawMix() : S.mode === "hits" ? drawHits() : drawLaws();
+  if (S.mode !== "laws" && (tableT -= dt) <= 0) { tableT = 0.5; drawTable(); }
   requestAnimationFrame(frame);
 }
 (function init() {
@@ -531,7 +703,9 @@ function frame(now) {
   if (q.get("tour") === "0") tour.auto = false;
   const g = q.get("graph"); if (g && AX[g]) { S.axis = g; $("axis").value = g; }
   $("tour-btn").onclick = () => tourStart(S.mode);
-  setMode(q.get("mode") === "mix" ? "mix" : "laws");
+  const gq = (q.get("gas") || "").toUpperCase().replace("HE", "He").replace("NE", "Ne").replace("AR", "Ar").replace("XE", "Xe");
+  if (HITGASES.includes(gq)) S.gas = gq;
+  setMode(["mix", "hits"].includes(q.get("mode")) ? q.get("mode") : "laws");
   requestAnimationFrame(frame);
 })();
 // tell an embedding page (filter_chemsim) how tall we are
@@ -552,7 +726,7 @@ function frame(now) {
   var bar = document.createElement("div");
   bar.setAttribute("style", "position:sticky;top:0;z-index:50;background:#1e293b;margin:-12px -16px 12px;padding:8px 16px;display:flex;align-items:center;gap:12px");
   var a = document.createElement("a");
-  a.href = u.href; a.textContent = "\u2190 Back to Moodle";
+  a.href = u.href; a.textContent = "\u2190 Back to FHSChem";
   a.setAttribute("style", "color:#fff;font:bold 15px Arial,sans-serif;text-decoration:none;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#334155");
   bar.appendChild(a);
   document.body.insertBefore(bar, document.body.firstChild);
@@ -614,6 +788,64 @@ function frame(now) {
   var busy = false;
   new MutationObserver(function () { if (busy) return; busy = true; requestAnimationFrame(function () { sync(); busy = false; }); })
     .observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"]});
+})();
+</script>
+<script>
+// Full-screen view on a big screen: zoom the whole sim to fill the window, as far as the height allows (no scrolling).
+// Not inside Moodle (the frame there sizes itself), never smaller than normal, ?fit=0 turns it off.
+(function () {
+  if (window.parent !== window || new URLSearchParams(location.search).get("fit") === "0") return;
+  var body = document.body, de = document.documentElement, z = 1, busy = false, tallest = 0, inner = "";
+  var NATW = 1180;                                  // the layout's max-width
+  function natural() {                              // the page height at normal size
+    return (body.getBoundingClientRect().bottom + window.scrollY) / z;
+  }
+  function fit() {
+    busy = false;
+    var size = window.innerWidth + "x" + window.innerHeight;
+    if (size !== inner) { inner = size; tallest = 0; }           // new window size: start over
+    tallest = Math.max(tallest, natural());                        // same size on every tab: fit the tallest one seen
+    var want = Math.min(window.innerWidth / NATW, (window.innerHeight - 16) / tallest, 2);
+    if (want < 1.05) want = 1;
+    if (Math.abs(want - z) < 0.02) return;
+    z = want; body.style.zoom = z === 1 ? "" : String(z);
+    window.dispatchEvent(new Event("resize"));                     // lets an open tour and the sim re-measure
+  }
+  function later() { if (!busy) { busy = true; requestAnimationFrame(fit); } }
+  // the guided tour measures the screen; keep its layers outside the zoomed page
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      m.addedNodes.forEach(function (n) {
+        if (n.nodeType === 1 && (n.id === "tour-focus" || /\btour-(block|hole|card)\b/.test(n.className))) de.appendChild(n);
+      });
+    });
+    later();
+  }).observe(body, {childList: true, subtree: true});
+  window.addEventListener("resize", later);
+  window.addEventListener("load", later);
+  later();
+})();
+</script>
+<script>
+// "Reset" button next to the "?" button: starts the simulation over exactly as it was opened (useful in the Moodle web app,
+// which has no reload button). Inside a Moodle page only the simulation reloads.
+(function () {
+  var tb = document.getElementById("tour-btn");
+  if (!tb) return;
+  var css = document.createElement("style");
+  css.textContent = ".resetbtn{margin-left:auto;align-self:center;height:34px;min-height:34px;padding:0 12px;border-radius:17px;" +
+    "border:2px solid #cbd5e1;background:#fff;color:#475569;font-weight:bold;font-size:14px}" +
+    ".resetbtn:hover{background:#f1f5f9}.resetbtn+.tourbtn{margin-left:8px}";
+  document.head.appendChild(css);
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "resetbtn"; b.textContent = "↺ Reset";
+  b.title = "Start this simulation over"; b.setAttribute("aria-label", "Start this simulation over");
+  b.addEventListener("click", function () {
+    if (window.confirm("Start this simulation over? Everything you did here will be cleared.")) window.location.reload();
+  });
+  if (getComputedStyle(tb).cssFloat === "right") {              // "?" floats right (equilibrium): float Reset just left of it
+    b.style.cssFloat = "right"; b.style.margin = "0 8px 0 0"; tb.parentNode.insertBefore(b, tb.nextSibling);
+  } else tb.parentNode.insertBefore(b, tb);
 })();
 </script>
 </body>

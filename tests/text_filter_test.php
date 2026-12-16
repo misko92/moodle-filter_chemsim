@@ -108,6 +108,8 @@ final class text_filter_test extends \advanced_testcase {
         $this->assertStringContainsString('gaslaws.html?mode=mix&amp;graph=VT', $out);
         $this->assertStringContainsString('kinetics.html?mode=identify&amp;order=2&amp;v=', $out);
         $this->assertStringNotContainsString('k=5', $out);
+        $hits = $this->run_filter('[chemsim gaslaws mode=hits gas=Xe]');
+        $this->assertStringContainsString('gaslaws.html?mode=hits&amp;gas=Xe', $hits);
     }
 
     public function test_every_sim_has_a_file_and_a_title(): void {

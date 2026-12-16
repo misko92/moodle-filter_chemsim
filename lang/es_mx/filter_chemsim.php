@@ -33,7 +33,7 @@ $string['sim_cathoderay'] = 'Tubo de rayos catódicos de Thomson: e/m del electr
 $string['sim_electrolysis'] = 'Electrólisis: ley de Faraday y productos';
 $string['sim_equilibrium'] = 'Caja de equilibrio: principio de Le Chatelier';
 $string['sim_galvanic'] = 'Celda galvánica';
-$string['sim_gaslaws'] = 'Leyes de los gases: pistón y presiones parciales';
+$string['sim_gaslaws'] = 'Leyes de los gases: pistón, presiones parciales y colisiones';
 $string['sim_gibbs'] = 'Energía libre de Gibbs: ΔG = ΔH − TΔS';
 $string['sim_goldfoil'] = 'Experimento de la lámina de oro de Rutherford';
 $string['sim_imf'] = 'Fuerzas intermoleculares y puntos de ebullición';
