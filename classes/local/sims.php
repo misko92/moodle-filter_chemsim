@@ -58,6 +58,7 @@ class sims {
             'file' => 'photoelectric.html', 'height' => 1000,
             'options' => ['mode', 'metal', 'lambda', 'title', 'tour'],
         ],
+        'polarity' => ['file' => 'polarity.html', 'height' => 760, 'options' => ['mode', 'molecule', 'shape', 'title', 'tour']],
         'solubility' => ['file' => 'solubility.html', 'height' => 1050, 'options' => ['mode', 'salt', 'predict', 'title', 'tour']],
         'spectra' => ['file' => 'spectra.html', 'height' => 900, 'options' => ['mode', 'el', 'title', 'tour']],
         'titration' => ['file' => 'titration.html', 'height' => 1000, 'options' => ['mode', 'analyte', 'title', 'tour']],

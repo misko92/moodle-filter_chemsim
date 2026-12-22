@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bond Polarity and Molecular Polarity</title>
+<style>
+:root { --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --card: #f8fafc; --accent: #1d4ed8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); font-family: Arial, Helvetica, sans-serif; font-size: 15px; }
+body { padding: 12px 16px 24px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 6px; }
+h2 { font-size: 15px; margin: 0 0 4px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 10px; align-items: flex-end; }
+.tabs button[data-mode] { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 12px; color: var(--muted); font-weight: bold; margin-bottom: -2px; min-height: 0; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.card { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+button { font: inherit; font-size: 14px; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; min-height: 40px; }
+button:hover { background: #f1f5f9; }
+button.on, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+select, input[type=text] { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1px solid #cbd5e1; min-height: 40px; background: #fff; max-width: 100%; }
+input[type=text] { width: 7em; }
+.ctl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 10px; align-items: center; margin-top: 10px; }
+.ctl > b { font-size: 13px; color: var(--muted); font-weight: normal; text-align: right; }
+.ctl > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+input[type=range] { flex: 1 1 160px; height: 32px; min-width: 140px; }
+.val { font-weight: bold; min-width: 6.5em; }
+.legend { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; align-items: center; }
+.why { font-size: 14px; line-height: 1.5; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
+.big { font-size: 15px; line-height: 1.6; margin-top: 8px; }
+.note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+.ok { color: #047857; } .bad { color: #b91c1c; }
+.mode { display: none; } .mode.active { display: block; }
+.opts button { margin: 4px 6px 0 0; }
+.tourbtn { margin-left: auto; align-self: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); background: #fff; font-weight: bold; font-size: 17px; }
+.tour-block { position: absolute; left: 0; top: 0; z-index: 900; }
+.tour-hole { position: absolute; z-index: 901; border: 3px solid #facc15; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(15, 23, 42, .55); pointer-events: none; transition: all .25s ease; }
+.tour-card { position: absolute; z-index: 902; width: 340px; max-width: calc(100vw - 32px); background: #fff; border-radius: 12px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: 15px; line-height: 1.45; }
+.tour-card .tstep { font-size: 12px; color: var(--muted); font-weight: bold; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
+.tour-card .tbtns { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.tour-card .tbtns .skip { margin-right: auto; border: none; background: none; color: var(--muted); padding: 8px 4px; text-decoration: underline; }
+#view { position: relative; width: 100%; aspect-ratio: 600 / 440; background: radial-gradient(circle at 50% 42%, #fff 0, #eef2ff 100%); border-radius: 8px; overflow: hidden; }
+#view canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+#ov { touch-action: none; cursor: grab; } #ov:focus-visible { outline: 3px solid #f59e0b; outline-offset: -3px; }
+.dim { font-size: 13px; color: var(--muted); font-weight: normal; }
+.chk { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; font-size: 14px; } .chk input { width: 20px; height: 20px; margin: 0; }
+.chk i, .orb i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; flex: 0 0 auto; }
+.opts2 { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 6px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; } .seg button { flex: 1 1 60px; line-height: 1.35; } #types b { font-size: 17px; }
+#orbs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; } .orb { display: flex; align-items: center; gap: 8px; text-align: left; } .orb span { margin-left: auto; font-size: 12px; color: var(--muted); } .orb.off { opacity: .45; } .orb.off b { text-decoration: line-through; }
+#mixwhy { min-height: 112px; }
+button:disabled { opacity: .55; cursor: default; }
+.cnt { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; } .cnt b { flex: 1; font-size: 15px; } .cnt i { width: 16px; height: 16px; border-radius: 50%; } .cnt button { width: 46px; font-size: 20px; font-weight: bold; padding: 0; } .cnt span { min-width: 26px; text-align: center; font-size: 19px; font-weight: bold; }
+.names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; } .names div { border-radius: 8px; padding: 8px 10px; background: #ccfbf1; } .names div + div { background: #dbeafe; } .names span, .names em { display: block; font-size: 12px; font-style: normal; color: #475569; } .names b { font-size: 16px; }
+#orders button { flex: 0 1 58px; font-size: 18px; padding: 4px; } .num { display: inline-block; width: 20px; height: 20px; line-height: 20px; border-radius: 50%; background: #475569; color: #fff; font-size: 12px; font-weight: bold; margin-right: 5px; vertical-align: 2px; } #mols button { flex: 1 1 62px; padding: 8px 4px; } button.small { min-height: 34px; padding: 4px 9px; }
+#bwhy { min-height: 86px; } #showbox[hidden] { display: none; } .done { font-size: 14px; margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: #dcfce7; } .done span { color: #475569; }
+.names .yes { background: #fce7f3; } .names .no { background: #e2e8f0; } .names .yes b { color: #9d174d; }
+#addbox { display: flex; align-items: center; gap: 10px; margin-top: 10px; } #go { flex: 0 0 auto; min-width: 158px; } #result[hidden] { display: none; }
+#shapes button { flex: 1 1 auto; padding: 8px; } #outer button { flex: 0 1 62px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: bold; } #outer i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #94a3b8; } #why { min-height: 104px; }
+</style>
+</head>
+<body>
+<h1 id="title">Bond Polarity and Molecular Polarity</h1>
+<nav class="tabs" id="tabs">
+  <button data-mode="molecules">Molecules</button>
+  <button data-mode="build">Build</button>
+  <button data-mode="practice">Practice</button>
+  <button id="tour-btn" class="tourbtn" aria-label="Show how this page works" title="How this page works">?</button>
+</nav>
+
+<div class="row">
+  <div class="card" style="flex:1 1 560px" id="viewcard">
+    <div id="view"><canvas id="gl"></canvas><canvas id="ov" tabindex="0" role="img" aria-label="3D picture of the molecule. Drag, or use the arrow keys, to turn it."></canvas></div>
+    <div class="ctl" id="viewctl">
+      <b>View</b>
+      <div><button data-view="front">Front</button><button data-view="top">Top</button><button data-view="side">Side</button><label class="chk"><input type="checkbox" id="spin"> Keep turning</label><input type="range" id="zoom" min="60" max="180" step="5" value="100" aria-label="zoom"></div>
+    </div>
+  </div>
+
+  <div class="card" style="flex:1 1 380px" id="sidecard">
+    <section class="mode" id="m-molecules"><h2>Molecule</h2><div class="seg" id="mols"></div></section>
+    <section class="mode" id="m-build">
+      <h2>Shape</h2><div class="seg" id="shapes"></div>
+      <h2 style="margin-top:10px">Outer atoms <span class="dim">(tap here or in the picture to change one)</span></h2><div class="seg" id="outer"></div>
+    </section>
+    <div id="result">
+      <div class="names" id="names"></div>
+      <div class="why" id="why"></div>
+      <div id="addbox"><button id="go" class="primary"></button><input type="range" id="add" min="0" max="100" step="1" value="0" aria-label="adding the arrows"></div>
+      <div class="opts2" id="shows"><label class="chk"><input type="checkbox" id="sh-bd" checked> <i style="background:#db2777"></i>Bond dipoles</label><label class="chk"><input type="checkbox" id="sh-net" checked> <i style="background:#1d4ed8"></i>Molecular dipole</label><label class="chk"><input type="checkbox" id="sh-del" checked> δ+ and δ−</label><label class="chk"><input type="checkbox" id="sh-en"> Electronegativity</label><label class="chk"><input type="checkbox" id="sh-lp" checked> <i style="background:#14b8a6"></i>Lone pairs</label></div>
+    </div>
+    <section class="mode" id="m-practice">
+      <div class="big" id="pq"></div>
+      <div id="psteps"></div>
+      <div class="why" id="pf" hidden aria-live="polite"></div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button id="pn">Next question</button><span class="dim" id="ps"></span></div>
+    </section>
+  </div>
+</div>
+<p class="note">Arrows point to the more electronegative atom, with a + at the δ+ end. Within one molecule, a longer arrow means a more polar bond. A bond with ΔEN of 0.4 or less is treated as nonpolar. The molecular dipole here is the sum of the bond dipoles; in real molecules lone pairs change its size too. Some molecules you can build are not real ones.</p>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+// ---------------------------------------------------------------- small vector tools
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(...a), mul = (a, k) => a.map(x => x * k), add = (a, b) => a.map((x, i) => x + b[i]), unit = a => mul(a, 1 / (len(a) || 1));
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const mm = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, x, k) => s + x * B[k][j], 0)));
+const mv = (A, v) => A.map(r => dot(r, v)), turnX = a => [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]], turnY = a => [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]];
+const frame = d => { const x = unit(d), h = Math.abs(x[1]) < .9 ? [0, 1, 0] : [1, 0, 0], y = unit(cross(h, x)); return [x, y, cross(x, y)]; };
+
+// ---------------------------------------------------------------- 3D drawing (WebGL, no library)
+const gl = $("gl").getContext("webgl", {alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true}), ov = $("ov"), o2 = ov.getContext("2d");
+const W = 600, H = 440, DIST = 7; let prog, U = {}, verts = 0;
+function setup() {
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, `attribute vec2 a; uniform float c0, P, K, tube; uniform mat3 B, V; uniform vec3 C, St; uniform vec2 F; varying vec3 vN, vP; varying float vS;
+    void main() { float ct = cos(a.x), st = sin(a.x), cp = cos(a.y), sp = sin(a.y); vec3 n = vec3(ct, st * cp, st * sp), t = vec3(-st, ct * cp, ct * sp);
+      float f = c0 + P * ct, s = f < 0. ? -1. : 1.; vec3 p = K * f * f * n, m = s * (f * n + 2. * P * st * t);
+      if (tube > .5) { p = vec3(a.x / 1.5707963 - 1., cp, sp); m = vec3(0., cp, sp); s = 1.; }
+      vec3 v = V * (C + B * (St * p)); vN = V * (B * (m / St)); vP = v; vS = s; float w = ${DIST}. - v.z; gl_Position = vec4(v.x * F.x, v.y * F.y, 1.2 * w - 2.2, w); }`));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision mediump float; uniform vec3 col, neg; uniform float al; varying vec3 vN, vP; varying float vS;
+    void main() { vec3 N = normalize(vN), E = normalize(vec3(0., 0., ${DIST}.) - vP); if (dot(N, E) < 0.) N = -N; vec3 L = normalize(vec3(-.45, .75, .7)); float d = max(dot(N, L), 0.), b = .5 + .5 * dot(N, L), sp = pow(max(dot(N, normalize(L + E)), 0.), 40.), rim = 1. - max(dot(N, E), 0.);
+      vec3 c = vS < 0. ? neg : col; c = c * (.34 + .30 * b + .46 * d) * (1. - .28 * rim * rim) + vec3(.42 * sp); float A = al + (1. - al) * .55 * rim * rim * step(al, .98); gl_FragColor = vec4(c * A, A); }`));
+  gl.linkProgram(prog); gl.useProgram(prog); for (const u of ["c0", "P", "K", "tube", "B", "V", "C", "St", "F", "col", "neg", "al"]) U[u] = gl.getUniformLocation(prog, u);
+  const n = 72, m = 48, v = [], ix = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) v.push(i / n * Math.PI, j / m * 2 * Math.PI); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const k = i * (m + 1) + j; ix.push(k, k + 1, k + m + 1, k + 1, k + m + 2, k + m + 1); }
+  verts = ix.length; gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.enable(gl.DEPTH_TEST);
+}
+if (gl) {
+  setup();
+  // a tablet can take the graphics away while the page is in the background: set them up again when they come back
+  $("gl").addEventListener("webglcontextlost", e => e.preventDefault());
+  $("gl").addEventListener("webglcontextrestored", () => { setup(); dirty = true; });
+}
+const zoomF = () => 2.55 * S.zoom, project = p => { const v = mv(S.V, p), w = DIST - v[2]; return [W / 2 + v[0] * zoomF() / w * H / 2, H / 2 - v[1] * zoomF() / w * H / 2, v[2]]; };
+// things to draw: an orbital {c0, p, pos, col, neg, al}, a ball {ball: radius}, a stick {to}, a cloud {St}
+const orbital = (row, pos, col, o = {}) => ({c0: row[0], P: Math.sqrt(3) * len(row.slice(1)), K: .32, dir: len(row.slice(1)) > .001 ? row.slice(1) : [1, 0, 0], pos, col, ...o});
+const ball = (pos, r, col, o = {}) => ({c0: 1, P: 0, K: r, dir: [1, 0, 0], pos, col, ...o}), stick = (a, b) => ({c0: 1, P: 0, K: 1, tube: 1, dir: add(b, mul(a, -1)), pos: mul(add(a, b), .5), St: [len(add(b, mul(a, -1))) / 2, .075, .075], col: [148, 163, 184]});
+const cloud = (pos, dir, St, col, al) => ({c0: 1, P: 0, K: 1, dir, pos, St, col, al});
+function scene(list) {
+  if (!gl || gl.isContextLost()) return; const r = Math.min(2, window.devicePixelRatio || 1), w = Math.round(W * r * 1.2), h = Math.round(H * r * 1.2), c = $("gl"); if (c.width !== w) { c.width = w; c.height = h; }
+  gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform2f(U.F, zoomF() * H / W, zoomF()); gl.uniformMatrix3fv(U.V, false, [0, 1, 2].flatMap(j => S.V.map(row => row[j])));
+  const one = o => { const k = x => x.map(v => v / 255); gl.uniform1f(U.c0, o.c0); gl.uniform1f(U.P, o.P); gl.uniform1f(U.K, o.K); gl.uniform1f(U.tube, o.tube || 0); gl.uniformMatrix3fv(U.B, false, frame(o.dir).flat()); gl.uniform3fv(U.C, o.pos); gl.uniform3fv(U.St, o.St || [1, 1, 1]); gl.uniform3fv(U.col, k(o.col)); gl.uniform3fv(U.neg, k(o.neg || o.col.map(x => x * .72))); gl.uniform1f(U.al, o.al ?? 1); gl.drawElements(gl.TRIANGLES, verts, gl.UNSIGNED_SHORT, 0); };
+  gl.disable(gl.BLEND); gl.depthMask(true); list.filter(o => (o.al ?? 1) >= .99).forEach(one);
+  const far = o => mv(S.V, add(o.pos, mul(unit(o.dir), o.P ? .6 : 0)))[2]; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.CULL_FACE); for (const o of list.filter(o => (o.al ?? 1) < .99 && o.al > .01).sort((a, b) => far(a) - far(b))) { gl.cullFace(gl.BACK); one(o); gl.cullFace(gl.FRONT); one(o); } gl.disable(gl.CULL_FACE); gl.depthMask(true);
+}
+function label(s, p, col = "#1f2937", size = 17, fade = true) { const [x, y, z] = project(p); o2.globalAlpha = fade ? Math.max(0, Math.min(1, 1 + (z + .1) * 1.8)) : 1; o2.font = "bold " + size + "px Arial"; o2.textAlign = "center"; o2.textBaseline = "middle"; o2.lineWidth = 4; o2.strokeStyle = "rgba(255,255,255,.9)"; o2.lineJoin = "round"; o2.strokeText(s, x, y); o2.fillStyle = col; o2.fillText(s, x, y); o2.globalAlpha = 1; }
+function arc(a, b, r, text) {                           // the angle between two directions
+  a = unit(a); b = unit(b); const c = Math.max(-1, Math.min(1, dot(a, b))), th = Math.acos(c); let e = add(b, mul(a, -c)); if (len(e) < .02) e = cross(a, Math.abs(a[2]) < .9 ? [0, .7, .7] : [1, 0, 0]); e = unit(e); const pt = q => mul(add(mul(a, Math.cos(q)), mul(e, Math.sin(q))), r);
+  o2.strokeStyle = "#b45309"; o2.lineWidth = 3; o2.beginPath(); for (let i = 0; i <= 30; i++) { const [x, y] = project(pt(th * i / 30)); if (i) o2.lineTo(x, y); else o2.moveTo(x, y); } o2.stroke(); o2.setLineDash([5, 5]); o2.lineWidth = 2; for (const d of [a, b]) { const [x, y] = project(mul(d, .2)), [u, v] = project(mul(d, r)); o2.beginPath(); o2.moveTo(x, y); o2.lineTo(u, v); o2.stroke(); } o2.setLineDash([]); label(text, mul(pt(th / 2), 1.16), "#92400e", 20, false);
+}
+
+// ---------------------------------------------------------------- shapes: where the electron domains go, for n domains with l lone pairs
+const X = [1, 0, 0], NX = [-1, 0, 0], Y = [0, 1, 0], NY = [0, -1, 0], Z = [0, 0, 1], NZ = [0, 0, -1], D = Math.PI / 180;
+const xy = a => [Math.sin(a * D), Math.cos(a * D), 0];                        // a° from straight up, in the plane of the screen
+const ring = (n, down, a0 = 0) => Array.from({length: n}, (_, i) => { const q = (a0 + i * 360 / n) * D, s = Math.sqrt(1 - down * down); return [s * Math.cos(q), -down, s * Math.sin(q)]; });
+const cone = t => Math.sqrt(1 - (1 - Math.cos(t * D)) / 1.5);                  // three bonds that are t° apart
+// a: the angles to show: [atom, atom, words when it is any molecule]
+const SHAPES = {
+  10: {B: [X], L: [], a: []}, 11: {B: [X], L: [NX], a: []}, 12: {B: [NY], L: [xy(60), xy(-60)], a: []}, 13: {B: [NY], L: ring(3, -1 / 3, 90), a: []},
+  20: {B: [X, NX], L: [], a: [[0, 1, "180°"]]},
+  30: {B: [xy(120), xy(-120), Y], L: [], a: [[0, 1, "120°"]]},
+  21: {B: [xy(120.5), xy(-120.5)], L: [Y], a: [[0, 1, "≈ 119°"]]},
+  40: {B: [Y, ...ring(3, 1 / 3, 90)], L: [], a: [[0, 3, "109.5°"]]},
+  31: {B: ring(3, cone(107), 90), L: [Y], a: [[0, 2, "≈ 107°"]]},
+  22: {B: [xy(127.75), xy(-127.75)], L: [[0, .545, .839], [0, .545, -.839]], a: [[0, 1, "≈ 104.5°"]]},
+  50: {B: [Y, NY, ...ring(3, 0, -15)], L: [], a: [[0, 2, "90°"], [2, 3, "120°"], [0, 1, "180°"]]},
+  41: {B: [xy(3.5), xy(176.5), [Math.cos(51 * D), 0, Math.sin(51 * D)], [Math.cos(51 * D), 0, -Math.sin(51 * D)]], L: [NX], a: [[0, 2, "< 90°"], [2, 3, "< 120°"], [0, 1, "< 180°"]]},
+  32: {B: [xy(2.5), xy(177.5), X], L: [[-.5, 0, .866], [-.5, 0, -.866]], a: [[0, 2, "< 90°"], [0, 1, "< 180°"]]},
+  23: {B: [Y, NY], L: ring(3, 0), a: [[0, 1, "180°"]]},
+  60: {B: [Y, NY, X, NX, Z, NZ], L: [], a: [[0, 2, "90°"], [0, 1, "180°"]]},
+  51: {B: [Y, ...ring(4, -Math.cos(84.8 * D))], L: [NY], a: [[0, 1, "< 90°"]]},
+  42: {B: [X, NX, Z, NZ], L: [Y, NY], a: [[0, 2, "90°"], [0, 1, "180°"]]}
+};
+const key = (b, l) => "" + b + l, DOMG = {1: "linear", 2: "linear", 3: "trigonal planar", 4: "tetrahedral", 5: "trigonal bipyramidal", 6: "octahedral"};
+const MOLG = {10: "linear", 11: "linear", 12: "linear", 13: "linear", 20: "linear", 30: "trigonal planar", 21: "bent", 40: "tetrahedral", 31: "trigonal pyramidal", 22: "bent", 50: "trigonal bipyramidal", 41: "seesaw", 32: "T-shaped", 23: "linear", 60: "octahedral", 51: "square pyramidal", 42: "square planar"};
+const LP = [20, 184, 166], CLOUD = [167, 139, 250], ACOL = {Be: [163, 230, 53], H: [241, 245, 249], B: [251, 146, 160], C: [71, 85, 105], N: [59, 130, 246], O: [239, 68, 68], F: [132, 204, 22], P: [249, 115, 22], S: [234, 179, 8], Cl: [34, 197, 94], Br: [170, 60, 40], Xe: [147, 112, 219], A: [71, 85, 105], X: [59, 130, 246]}, RAD = {H: .21, C: .33, N: .32, O: .3, F: .28, Cl: .35, X: .3};
+const BL = 1.42;
+function sticks(d, n) { const s = unit(cross(d, Math.abs(d[2]) < .8 ? Z : Y)), k = n === 1 ? [0] : n === 2 ? [-.1, .1] : [-.17, 0, .17]; return k.map(o => ({...stick(mul(s, o), add(mul(d, BL), mul(s, o))), St: [BL / 2, n === 1 ? .08 : .055, n === 1 ? .08 : .055]})); }
+// ---------------------------------------------------------------- molecules: [name, center, outer atoms, lone pairs, own directions]
+const EN = {H: 2.1, Be: 1.5, B: 2.0, C: 2.5, N: 3.0, O: 3.5, F: 4.0, P: 2.1, S: 2.5, Cl: 3.0, Br: 2.8, Xe: 2.6}, x4 = (e, n) => Array(n).fill(e);
+const MOLS = {
+  Cl2: ["Cl₂", "Cl", ["Cl"], 0], HCl: ["HCl", "H", ["Cl"], 0], CO2: ["CO₂", "C", ["O=", "O="], 0], HCN: ["HCN", "C", ["H", "N≡"], 0], BF3: ["BF₃", "B", x4("F", 3), 0], CH2O: ["CH₂O", "C", ["O=", "H", "H"], 0, [Y, xy(121.75), xy(-121.75)]],
+  SO2: ["SO₂", "S", ["O=", "O="], 1], CH4: ["CH₄", "C", x4("H", 4), 0], CCl4: ["CCl₄", "C", x4("Cl", 4), 0], CHCl3: ["CHCl₃", "C", ["H", "Cl", "Cl", "Cl"], 0], CH2Cl2: ["CH₂Cl₂", "C", ["H", "Cl", "H", "Cl"], 0], NH3: ["NH₃", "N", x4("H", 3), 1],
+  H2O: ["H₂O", "O", ["H", "H"], 2], SF4: ["SF₄", "S", x4("F", 4), 1], XeF4: ["XeF₄", "Xe", x4("F", 4), 2], SF6: ["SF₆", "S", x4("F", 6), 0]
+};
+// Build: a center atom for each shape, and the outer atoms that make sense on it
+const KITS = {20: ["Be", ["Cl", "H"]], 30: ["B", ["F", "Cl", "H"]], 22: ["O", ["H", "F"]], 40: ["C", ["Cl", "H", "F"]], 31: ["N", ["H", "F"]], 50: ["P", ["Cl", "F"]], 60: ["S", ["F", "Cl"]]};
+const S = {mode: "molecules", mol: "H2O", kit: 40, outer: {}, dom: [], add: 0, run: 0, V: null, zoom: 1, q: null, right: 0, asked: 0};
+const pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`, cap = s => s[0].toUpperCase() + s.slice(1), sub = n => n > 1 ? String(n).replace(/\d/g, d => "₀₁₂₃₄₅₆"[d]) : "";
+// Arrow lengths: in each molecule the longest one fills the space between its two atoms, and the others are in proportion to ΔEN.
+const space = (c, el) => [(RAD[c] || .36) + .05, BL - RAD[el] - .05];
+let dirty = true;
+function make(name, c, outer, l, own) {
+  const k = outer.length + "" + l, sh = own ? {B: own, L: []} : SHAPES[k], off = outer.length === 1 ? [-.71, 0, 0] : [0, 0, 0];
+  const at = outer.map((o, i) => { const el = o.replace(/[=≡]/, ""), dEN = Math.round((EN[el] - EN[c]) * 10) / 10; return {el, order: o.endsWith("=") ? 2 : o.endsWith("≡") ? 3 : 1, dir: sh.B[i], dEN, polar: Math.abs(dEN) > .4}; }), fits = at.filter(a => a.polar).map(a => { const [p, q] = space(c, a.el); return (q - p) / Math.abs(a.dEN); }), scale = fits.length ? Math.min(...fits) : 1;
+  for (const a of at) a.v = mul(a.dir, a.polar ? a.dEN * scale : 0);
+  const net = at.reduce((s, a) => add(s, a.v), [0, 0, 0]), polar = len(net) / scale > .05, arrows = at.filter(a => a.polar);
+  return {name, c, scale, at, lp: sh.L, off, net: polar ? net : [0, 0, 0], polar, arrows, shape: MOLG[k], same: new Set(at.map(a => a.el)).size === 1, qc: Math.sign(Math.round(10 * at.reduce((s, a) => s + (a.polar ? a.dEN : 0), 0)))};
+}
+const molOf = k => make(...MOLS[k]);
+function formula(c, els) {
+  const n = e => els.filter(x => x === e).length; if (c === "O") return n("H") === 2 ? "H₂O" : n("H") ? "HOF" : "OF₂";
+  return c + ["H", "Cl", "F"].map(e => n(e) ? e + sub(n(e)) : "").join("");
+}
+function kitMol() { const [c, opts] = KITS[S.kit], els = S.outer[S.kit] ||= x4(opts[0], +String(S.kit)[0]); return make(formula(c, els), c, els, +String(S.kit)[1]); }
+const current = () => S.mode === "build" ? kitMol() : S.mode === "practice" ? S.q && S.q.m : molOf(S.mol);
+
+// ---------------------------------------------------------------- drawing
+const PINK = "#db2777", BLUE = "#1d4ed8";
+function arrow(a, b, off, col, w, cross) {                // a flat arrow between two 3D points, moved sideways on the screen
+  let [x0, y0] = project(a), [x1, y1] = project(b); const L = Math.hypot(x1 - x0, y1 - y0); if (L < 3) return; const ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux; x0 += nx * off; x1 += nx * off; y0 += ny * off; y1 += ny * off;
+  const h = Math.min(w * 3.4, L * .6), path = () => { o2.beginPath(); o2.moveTo(x0, y0); o2.lineTo(x1 - ux * h * .8, y1 - uy * h * .8); if (cross) { const q = Math.min(w * 2.2, L * .3), k = w * 1.9; o2.moveTo(x0 + ux * q + nx * k, y0 + uy * q + ny * k); o2.lineTo(x0 + ux * q - nx * k, y0 + uy * q - ny * k); } o2.stroke(); o2.beginPath(); o2.moveTo(x1, y1); o2.lineTo(x1 - ux * h + nx * h * .55, y1 - uy * h + ny * h * .55); o2.lineTo(x1 - ux * h - nx * h * .55, y1 - uy * h - ny * h * .55); o2.closePath(); };
+  o2.lineJoin = "round"; o2.lineCap = "round"; o2.strokeStyle = "rgba(255,255,255,.95)"; o2.lineWidth = w + 4; path(); o2.lineWidth = 4; o2.stroke(); o2.strokeStyle = o2.fillStyle = col; o2.lineWidth = w; path(); o2.fill(); o2.lineCap = "butt";
+}
+const smooth = f => { f = Math.max(0, Math.min(1, f)); return f * f * (3 - 2 * f); };
+const partial = q => q > 0 ? "δ+" : q < 0 ? "δ−" : "";
+function drawMol(m, show, prog) {
+  const z0 = S.zoom, P = v => add(v, m.off), dim = 1 - .78 * smooth(prog * 3), al = dim < .99 ? {al: dim} : {}; S.zoom = z0 * 1.3;
+  const list = [ball(P([0, 0, 0]), RAD[m.c] || .36, ACOL[m.c], al)];
+  for (const a of m.at) { list.push(ball(P(mul(a.dir, BL)), RAD[a.el], ACOL[a.el], al), ...sticks(a.dir, a.order).map(s => ({...s, pos: P(s.pos), ...al}))); }
+  if (show.lp) for (const d of m.lp) { list.push(orbital([.5, ...mul(d, .866)], P([0, 0, 0]), LP, {K: .27, al: .5 * dim})); }
+  scene(list); o2.globalAlpha = Math.max(.35, dim);
+  // charges and electronegativities go on the outer side of each atom; at the center, in the widest gap between the bonds and the blue arrow
+  const pc = project(P([0, 0, 0])), way = v => { const [x, y] = project(P(v)); return [x - pc[0], y - pc[1]]; }, unit2 = ([x, y]) => { const l = Math.hypot(x, y); return l < 8 ? [0, -1] : [x / l, y / l]; };
+  const busy = [...m.at.map(a => way(a.dir)), ...(show.net && m.polar ? [way(mul(m.net, 1 / len(m.net)))] : [])].filter(v => Math.hypot(...v) > 8).map(unit2);
+  const gap = Array.from({length: 16}, (_, k) => [Math.cos(k * Math.PI / 8), Math.sin(k * Math.PI / 8)]).map(d => [Math.max(-1, ...busy.map(b => b[0] * d[0] + b[1] * d[1])), d]).sort((a, b) => a[0] - b[0])[0][1];
+  const tag = (el, p, q, d) => {
+    label(el, p, "#0f172a", 17, false); o2.globalAlpha = Math.max(.35, dim); const [x, y, z] = project(p), r = (RAD[el] || .36) * zoomF() / (DIST - z) * H / 2 + 13, both = show.en && show.del && q, sx = d[0] < -.3 ? -1 : 1, put = (t, col, dx) => { const X0 = x + d[0] * (r + 4) + dx, Y0 = Math.max(12, y + d[1] * r); o2.font = "bold 18px Arial"; o2.textAlign = "center"; o2.textBaseline = "middle"; o2.lineWidth = 4; o2.lineJoin = "round"; o2.strokeStyle = "rgba(255,255,255,.95)"; o2.strokeText(t, X0, Y0); o2.fillStyle = col; o2.fillText(t, X0, Y0); };
+    if (show.del && q) put(partial(q), q > 0 ? "#1d4ed8" : "#b91c1c", 0); if (show.en) put(EN[el].toFixed(1), "#92400e", both ? sx * 31 : 0);
+  };
+  for (const a of m.at) { const p = P(mul(a.dir, BL)); tag(a.el, p, a.polar ? -a.dEN : 0, unit2(way(mul(a.dir, BL)))); } tag(m.c, P([0, 0, 0]), m.qc, gap); o2.globalAlpha = 1;
+  if (show.net && m.polar && prog >= .999) arrow(P([0, 0, 0]), P(m.net), 0, BLUE, 7, true);
+  if (show.net && m.polar && prog <= 0) { const u = unit(m.net), along = m.arrows.some(a => dot(unit(a.v), u) > .95 && dot(a.dir, u) > .9), from = mul(u, along ? .3 : .44); arrow(P(from), P(add(from, m.net)), along ? -24 : 0, BLUE, 7, true); }
+  if (show.bd || prog > 0) { let at = [0, 0, 0]; const n = m.arrows.length; m.arrows.forEach((a, i) => { const f = smooth(prog * (n + .5) - i), s = Math.sign(a.dEN), v = a.v, [g0, g1] = space(m.c, a.el), home = add(mul(a.dir, (g0 + g1) / 2), mul(v, -.5)), p = add(mul(home, 1 - f), mul(at, f)); arrow(P(p), P(add(p, v)), (1 - f) * s * 21 + f * 7, PINK, 4, true); at = add(at, v); }); }
+  if (prog >= .999 && n0(m)) { const [x, y] = project(P([0, 0, 0])); o2.beginPath(); o2.arc(x, y, 8, 0, 7); o2.fillStyle = "#fff"; o2.fill(); o2.lineWidth = 4; o2.strokeStyle = BLUE; o2.stroke(); }
+  if (prog >= .999) { o2.font = "bold 18px Arial"; o2.textAlign = "center"; o2.textBaseline = "middle"; o2.fillStyle = BLUE; o2.fillText(m.polar ? "The arrows do not cancel. Blue is the total." : "The arrows end where they started: total = 0", W / 2, H - 16); }
+  S.zoom = z0;
+}
+const n0 = m => m.arrows.length > 0 && !m.polar;
+
+// ---------------------------------------------------------------- words
+const BOND = o => ["–", "=", "≡"][o - 1];
+function bonds(m) { const seen = {}; return m.at.filter(a => !(a.el in seen) && (seen[a.el] = 1)).map(a => { const hi = Math.max(EN[m.c], EN[a.el]).toFixed(1), lo = Math.min(EN[m.c], EN[a.el]).toFixed(1); return `<b>${m.c}${BOND(a.order)}${a.el}</b>: ${hi} − ${lo} = ${Math.abs(a.dEN).toFixed(1)} → ${a.polar ? "polar" : "nonpolar"}`; }).join("<br>") + (m.at.some(a => Math.abs(a.dEN) > 1.8) ? "<br><span class=\"dim\">Above 1.8 is only a rough guide for ionic. Two nonmetals still share electrons.</span>" : ""); }
+function reason(m) {
+  if (!m.arrows.length) return m.at.length > 1 ? "There are no polar bonds, so there is nothing to add up. The molecule is <b>nonpolar</b>." : "The bond is not polar, so the molecule is <b>nonpolar</b>.";
+  if (!m.polar) return `The bonds are polar, but ${m.at.length === 2 ? "they pull equally in <b>opposite directions</b>" : "they are spread <b>evenly</b> around the center, so the pulls balance"}. The arrows cancel, so the molecule is <b>nonpolar</b>.`;
+  if (m.at.length === 1) return "There is only one bond, so nothing can cancel it. The molecule is <b>polar</b>.";
+  if (m.lp.length && m.same) return `The ${m.lp.length > 1 ? "lone pairs make" : "lone pair makes"} the shape <b>${m.shape}</b>, so the arrows do not cancel. The molecule is <b>polar</b>.`;
+  return "The outer atoms are <b>not all the same</b>, so the arrows do not cancel. The molecule is <b>polar</b>.";
+}
+function text() {
+  if (S.mode === "practice") return; const m = current(), n = m.arrows.length;
+  if (S.mode === "molecules") for (const b of $("mols").children) { b.classList.toggle("on", b.dataset.mol === S.mol); b.setAttribute("aria-pressed", b.dataset.mol === S.mol); }
+  else { for (const b of $("shapes").children) { b.classList.toggle("on", +b.dataset.kit === S.kit); b.setAttribute("aria-pressed", +b.dataset.kit === S.kit); } $("outer").innerHTML = m.at.map((a, i) => `<button data-o="${i}" aria-label="Outer atom ${i + 1}: ${a.el}"><i style="background:rgb(${ACOL[a.el]})"></i>${a.el}</button>`).join(""); }
+  $("names").innerHTML = `<div class="${n ? "yes" : "no"}"><span>Bonds</span><b>${!n ? "Nonpolar" : n === m.at.length ? "Polar" : "Some polar"}</b><em>${pl(n, "bond dipole")}</em></div><div class="${m.polar ? "yes" : "no"}"><span>Molecule: ${m.name}</span><b>${m.polar ? "Polar" : "Nonpolar"}</b><em>${m.shape}</em></div>`;
+  $("why").innerHTML = bonds(m) + "<br>" + reason(m); $("addbox").style.visibility = n > 1 ? "visible" : "hidden"; $("add").value = Math.round(S.add * 100); $("go").innerHTML = S.run ? "❚❚&#xFE0E; Pause" : S.add > .99 ? "↺&#xFE0E; Put them back" : "▶&#xFE0E; Add the arrows";
+}
+function pick() { S.add = S.run = 0; text(); dirty = true; }
+function swap(i) { const o = KITS[S.kit][1], e = S.outer[S.kit]; e[i] = o[(o.indexOf(e[i]) + 1) % o.length]; pick(); }
+
+// ---------------------------------------------------------------- practice
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }; let deck = [];
+function steps(m) {
+  const others = shuffle(["linear", "bent", "trigonal planar", "trigonal pyramidal", "tetrahedral", "seesaw", "square planar", "octahedral"].filter(x => x !== m.shape)).slice(0, 3), els = [...new Set([m.c, ...m.at.map(a => a.el)])];
+  const st = [{n: "Polar bonds", t: `Does it have any polar bonds?<br><span class="dim">Electronegativity: ${els.map(e => e + " " + EN[e].toFixed(1)).join(", ")}</span>`, o: ["yes", "no"], a: m.arrows.length ? "yes" : "no", yes: bonds(m), no: "Subtract the two electronegativities for each kind of bond. More than 0.4 is polar."}];
+  if (m.at.length > 1) st.push({n: "Molecular geometry", t: "What is its molecular geometry?", o: shuffle([m.shape, ...others]), a: m.shape, yes: m.arrows.length ? "Now you can see the bond dipoles. Do they cancel?" : "Now look at the bonds again.", no: "Draw the Lewis structure. Count the bonded atoms and the lone pairs on the central atom."});
+  st.push({n: "Molecule", t: "Is the <b>molecule</b> polar or nonpolar?", o: ["polar", "nonpolar"], a: m.polar ? "polar" : "nonpolar", yes: reason(m), no: m.arrows.length ? "Imagine adding the arrows tip to tail. Do you end up back where you started?" : "A molecule needs at least one polar bond to have a dipole here."}); return st;
+}
+function ask() { if (!deck.length) { deck = shuffle(Object.keys(MOLS)); if (S.q && deck[deck.length - 1] === S.q.k) deck.reverse(); } const k = deck.pop(), m = molOf(k); S.q = {k, m, step: 0, miss: 0, st: steps(m)}; $("pq").innerHTML = `<b style="font-size:19px">${m.name}</b> <span class="dim">Draw the Lewis structure on paper first.</span>`; $("pf").hidden = true; showStep(); view("front"); }
+function showStep() { const q = S.q, s = q.st[q.step]; $("psteps").innerHTML = q.st.slice(0, q.step).map(x => `<div class="done"><span>${x.n}</span> <b>${x.a}</b></div>`).join("") + (s ? `<div class="big">${s.t}</div><div class="opts" id="po">${s.o.map((o, i) => `<button data-p="${i}">${o}</button>`).join("")}</div>` : ""); $("ps").textContent = S.asked ? `${S.right} of ${S.asked} right on the first try` : ""; dirty = true; }
+function answer(i) { const q = S.q, s = q.st[q.step], ok = s.o[i] === s.a; $("pf").hidden = false; if (ok) { q.step++; S.asked++; if (!q.miss) S.right++; q.miss = 0; showStep(); } else { q.miss++; $("po").children[i].disabled = true; } $("pf").innerHTML = `<b class="${ok ? "ok" : "bad"}">${ok ? "Correct." : "Not quite."}</b> ${ok ? s.yes : s.no}`; }
+
+// ---------------------------------------------------------------- view, input, loop
+function view(v) { S.V = v === "top" ? turnX(1.5) : v === "side" ? mm(turnX(.12), turnY(-Math.PI / 2)) : mm(turnX(.3), turnY(-.42)); dirty = true; }
+function draw() {
+  const r = Math.min(2, window.devicePixelRatio || 1) * 1.2; if (ov.width !== Math.round(W * r)) { ov.width = Math.round(W * r); ov.height = Math.round(H * r); } o2.setTransform(ov.width / W, 0, 0, ov.height / H, 0, 0); o2.clearRect(0, 0, W, H);
+  const on = id => $(id).checked; if (S.mode !== "practice") drawMol(current(), {bd: on("sh-bd"), net: on("sh-net"), del: on("sh-del"), en: on("sh-en"), lp: on("sh-lp")}, S.add);
+  else if (S.q) { const {m, step, st} = S.q, shown = st.length === 2 ? step > 0 : step > 1; if (shown) drawMol(m, {bd: 1, lp: 1, del: 1, net: step >= st.length}, 0); else { scene([ball([0, 0, 0], .36, ACOL[m.c])]); label(m.c, [0, 0, 0], "#0f172a", 19, false); } }
+  if (!gl) { o2.fillStyle = "#b91c1c"; o2.font = "bold 18px Arial"; o2.textAlign = "center"; o2.fillText("This browser cannot show 3D pictures (WebGL is off).", W / 2, 40); }
+  o2.fillStyle = "#94a3b8"; o2.font = "14px Arial"; o2.textAlign = "left"; o2.textBaseline = "alphabetic"; if (S.mode === "practice" || S.add < .999) o2.fillText(S.mode === "build" ? "Drag to turn. Tap an outer atom to change it." : "Drag to turn", 10, H - 10);
+}
+let hold = null; const turn = (dx, dy) => { S.V = mm(mm(turnX(dy), turnY(dx)), S.V); dirty = true; };
+ov.addEventListener("pointerdown", e => { if (hold) return; hold = {id: e.pointerId, x: e.clientX, y: e.clientY}; ov.setPointerCapture(e.pointerId); ov.style.cursor = "grabbing"; });
+ov.addEventListener("pointermove", e => { if (!hold || e.pointerId !== hold.id) return; turn((e.clientX - hold.x) * .01, (e.clientY - hold.y) * .01); hold.x = e.clientX; hold.y = e.clientY; });
+for (const n of ["pointerup", "pointercancel"]) ov.addEventListener(n, e => { if (hold && e.pointerId === hold.id) { hold = null; ov.style.cursor = "grab"; } });
+ov.addEventListener("keydown", e => { const k = {ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.15], ArrowDown: [0, .15]}[e.key]; if (k) { e.preventDefault(); turn(...k); } });
+
+let last = 0; function loop(now) {
+  const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
+  if (S.run) { S.add = Math.max(0, Math.min(1, S.add + S.run * dt / (S.run > 0 ? .9 * current().arrows.length + .6 : 1))); if (S.add <= 0 || S.add >= 1) S.run = 0; text(); dirty = true; }
+  if ($("spin").checked && !hold) { S.V = mm(S.V, turnY(dt * .6)); dirty = true; } if (dirty) { dirty = false; draw(); } requestAnimationFrame(loop);
+}
+$("viewctl").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) view(b.dataset.view); }); $("zoom").oninput = () => { S.zoom = $("zoom").value / 100; dirty = true; };
+$("go").onclick = () => { S.run = S.run ? 0 : S.add > .99 ? -1 : 1; text(); }; $("add").oninput = () => { S.run = 0; S.add = $("add").value / 100; text(); dirty = true; };
+$("shows").addEventListener("change", () => { dirty = true; });
+$("mols").innerHTML = Object.entries(MOLS).map(([k, m]) => `<button data-mol="${k}">${m[0]}</button>`).join(""); $("mols").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.mol = b.dataset.mol; pick(); } });
+$("shapes").innerHTML = Object.keys(KITS).map(k => `<button data-kit="${k}">${MOLG[k]}</button>`).join(""); $("shapes").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.kit = +b.dataset.kit; pick(); } });
+$("outer").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { swap(+b.dataset.o); $("outer").children[+b.dataset.o].focus(); } });
+function spots() { const m = current(), z0 = S.zoom; S.zoom = z0 * 1.3; const out = m.at.map(a => { const [x, y, z] = project(add(m.off, mul(a.dir, BL))); return [x, y, z, RAD[a.el] * zoomF() / (DIST - z) * H / 2]; }); S.zoom = z0; return out; }
+let tap = null; ov.addEventListener("pointerdown", e => { tap = e.isPrimary ? {x: e.clientX, y: e.clientY, far: false} : null; }); ov.addEventListener("pointermove", e => { if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8) tap.far = true; });
+ov.addEventListener("pointerup", e => { if (tap && !tap.far && S.mode === "build") { const r = ov.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H, near = spots().map((p, i) => ({i, z: p[2], d: Math.hypot(p[0] - x, p[1] - y), r: Math.max(26, p[3] + 4)})).filter(o => o.d < o.r).sort((a, b) => b.z - a.z); if (near.length) swap(near[0].i); } tap = null; });
+$("psteps").addEventListener("click", e => { const b = e.target.closest("[data-p]"); if (b) answer(+b.dataset.p); }); $("pn").onclick = ask;
+function setMode(m) {
+  S.mode = m; S.add = S.run = 0; for (const b of $("tabs").querySelectorAll("[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m); for (const s of document.querySelectorAll(".mode")) s.classList.toggle("active", s.id === "m-" + m);
+  $("result").hidden = m === "practice"; text(); if (m === "practice" && !S.q) ask(); dirty = true; if (tour.els && tour.mode !== m) tourEnd(false); if (tour.auto && !tourSeen(m)) setTimeout(() => tourStart(m), 500);
+}
+$("tabs").addEventListener("click", e => { const b = e.target.closest("[data-mode]"); if (b) setMode(b.dataset.mode); });
+// ---------------------------------------------------------------- tours
+const TOURS = {
+  molecules: [
+    ["#mols", "Choose a molecule. <b>Drag</b> the picture to turn it."],
+    ["#view", "<b>Pink</b> arrows are bond dipoles. They point to the more electronegative atom. The <b>blue</b> arrow is the dipole of the whole molecule."],
+    ["#addbox", "Press <b>Add the arrows</b> to line them up tip to tail. If they end where they started, they cancel."],
+    ["#why", "Each kind of bond is checked first, and then the shape."]
+  ],
+  build: [["#m-build", "Choose a shape and change the outer atoms one at a time. When do the arrows stop canceling?"]],
+  practice: [["#m-practice", "Check the bonds, then the shape, then decide if the molecule is polar. The picture fills in as you go."]]
+};
+const tour = {mode: null, i: 0, els: null, auto: true};
+const seenKey = m => "chemsim-polarity-tour-" + m;
+function tourSeen(m) { try { return localStorage.getItem(seenKey(m)) === "1"; } catch (e) { return false; } }
+function tourMark(m) { try { localStorage.setItem(seenKey(m), "1"); } catch (e) { /* private mode */ } }
+function tourStart(m) {
+  tourEnd(false); if (!TOURS[m]) return;
+  tour.mode = m; tour.i = 0;
+  const block = document.createElement("div"); block.className = "tour-block";
+  const hole = document.createElement("div"); hole.className = "tour-hole";
+  const card = document.createElement("div"); card.className = "tour-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-live", "polite");
+  document.body.append(block, hole, card);
+  tour.els = {block, hole, card};
+  card.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.t === "next") { if (tour.i < TOURS[m].length - 1) { tour.i++; tourShow(true); } else tourEnd(true); }
+    if (b.dataset.t === "back" && tour.i > 0) { tour.i--; tourShow(true); }
+    if (b.dataset.t === "skip") tourEnd(true);
+  });
+  tourShow(true);
+}
+function tourShow(scroll) {
+  if (!tour.els) return;
+  const steps = TOURS[tour.mode], [sel, text] = steps[tour.i], n = steps.length;
+  const {block, hole, card} = tour.els, de = document.documentElement;
+  block.style.width = de.scrollWidth + "px"; block.style.height = de.scrollHeight + "px";
+  const r = document.querySelector(sel).getBoundingClientRect(), sx = window.scrollX, sy = window.scrollY, pad = 6;
+  const hx = r.left + sx - pad, hy = r.top + sy - pad, hw = r.width + 2 * pad, hh = r.height + 2 * pad;
+  Object.assign(hole.style, {left: hx + "px", top: hy + "px", width: hw + "px", height: hh + "px"});
+  const names = {build: "Build", molecules: "Molecules", practice: "Practice"};
+  card.innerHTML = `<div class="tstep">${names[tour.mode]} · ${tour.i + 1} of ${n}</div><div>${text}</div>
+    <div class="tbtns"><button class="skip" data-t="skip">Skip tour</button>${tour.i ? '<button data-t="back">Back</button>' : ""}
+    <button class="primary" data-t="next">${tour.i < n - 1 ? "Next" : "Got it"}</button></div>`;
+  const cw = card.offsetWidth, ch = card.offsetHeight, docH = de.scrollHeight;
+  let cy = hy + hh + 12;
+  if (cy + ch > docH - 8 && hy - ch - 12 > 0) cy = hy - ch - 12;
+  const cx = Math.max(16 + sx, Math.min(hx, sx + de.clientWidth - cw - 16));
+  Object.assign(card.style, {left: cx + "px", top: cy + "px"});
+  if (scroll) {
+    const top = Math.min(hy, cy), h = Math.max(hy + hh, cy + ch) - top;
+    let f = document.getElementById("tour-focus");
+    if (!f) { f = document.createElement("div"); f.id = "tour-focus"; f.style.cssText = "position:absolute;left:0;width:1px;pointer-events:none"; document.body.appendChild(f); }
+    f.style.top = top + "px"; f.style.height = h + "px";
+    f.scrollIntoView({block: h < window.innerHeight * 0.9 ? "center" : "start", behavior: "smooth"});
+    card.querySelector('[data-t="next"]').focus({preventScroll: true});
+  }
+}
+function tourEnd(markSeen) {
+  if (!tour.els) return;
+  if (markSeen) tourMark(tour.mode);
+  for (const e of Object.values(tour.els)) e.remove();
+  tour.els = null; tour.mode = null;
+}
+window.addEventListener("resize", () => tourShow(false));
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && tour.els) tourEnd(true); });
+(function init() {
+  const q = new URLSearchParams(location.search), m = q.get("mode"), k = Object.keys(KITS).find(x => MOLG[x] === (q.get("shape") || "").replace(/-/g, " "));
+  if (q.get("title") === "0") $("title").style.display = "none";
+  if (q.get("tour") === "0") tour.auto = false;
+  if (MOLS[q.get("molecule")]) S.mol = q.get("molecule"); if (k) S.kit = +k;
+  $("tour-btn").onclick = () => tourStart(S.mode); view("front");
+  setMode(["build", "practice"].includes(m) ? m : "molecules"); requestAnimationFrame(loop);
+})();
+// tell an embedding page (filter_chemsim) how tall we are
+(function () {
+  if (window.parent === window) return;
+  const send = () => window.parent.postMessage({chemsim: "height", h: document.documentElement.scrollHeight}, "*");
+  new ResizeObserver(send).observe(document.body); window.addEventListener("load", send);
+})();
+</script>
+<script>
+// Full-screen view (opened from Moodle with ?back=...): show a bar that leads back to the course page.
+(function () {
+  if (window.parent !== window) return;
+  var b = new URLSearchParams(location.search).get("back"), u;
+  if (!b) return;
+  try { u = new URL(b, location.href); } catch (e) { return; }
+  if (u.origin !== location.origin) return;   // only ever lead back into this site
+  var bar = document.createElement("div");
+  bar.setAttribute("style", "position:sticky;top:0;z-index:50;background:#1e293b;margin:-12px -16px 12px;padding:8px 16px;display:flex;align-items:center;gap:12px");
+  var a = document.createElement("a");
+  a.href = u.href; a.textContent = "\u2190 Back to FHSChem";
+  a.setAttribute("style", "color:#fff;font:bold 15px Arial,sans-serif;text-decoration:none;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#334155");
+  bar.appendChild(a);
+  document.body.insertBefore(bar, document.body.firstChild);
+})();
+</script>
+<script>
+// − / + buttons on every slider (also sliders added later): one step per tap, hold to repeat.
+(function () {
+  var css = document.createElement("style");
+  css.textContent = ".rng{display:flex;align-items:center;gap:4px;flex:1 1 220px;min-width:210px}" +
+    ".rng>input[type=range]{flex:1 1 auto;min-width:90px;width:auto}" +
+    ".rng>button.nudge{flex:0 0 auto;min-width:38px;width:38px;min-height:38px;padding:0;font-size:20px;line-height:1;font-weight:bold;touch-action:manipulation;-webkit-user-select:none;user-select:none}" +
+    ".rng>button.nudge:disabled{opacity:.35}";
+  document.head.appendChild(css);
+  function dec(x) { var s = String(x); return s.indexOf(".") < 0 ? 0 : s.length - s.indexOf(".") - 1; }
+  function bump(r, dir) {
+    if (r.disabled) return false;
+    var step = parseFloat(r.step) || 1, min = parseFloat(r.min), max = parseFloat(r.max), v = parseFloat(r.value);
+    if (isNaN(min)) min = 0; if (isNaN(max)) max = 100;
+    var n = Math.round((v - min) / step + dir) * step + min;
+    n = Math.max(min, Math.min(max, +n.toFixed(Math.max(dec(step), dec(min)))));
+    if (n === v) return false;
+    r.value = n;
+    r.dispatchEvent(new Event("input", {bubbles: true}));
+    r.dispatchEvent(new Event("change", {bubbles: true}));
+    return true;
+  }
+  function button(r, dir) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "nudge"; b.textContent = dir < 0 ? "−" : "+";
+    b.setAttribute("aria-label", (dir < 0 ? "Decrease " : "Increase ") + (r.getAttribute("aria-label") || "value"));
+    var t1 = null, t2 = null;
+    function stop() { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
+    b.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); stop(); bump(r, dir);
+      t1 = setTimeout(function () { t2 = setInterval(function () { if (!bump(r, dir)) stop(); }, 70); }, 400);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, stop); });
+    b.addEventListener("click", function (e) { if (e.detail === 0) bump(r, dir); });   // keyboard
+    return b;
+  }
+  function wrap(r) {
+    if (r.dataset.nudge || !r.parentNode) return;
+    r.dataset.nudge = "1";
+    var w = document.createElement("span"); w.className = "rng";
+    r.parentNode.insertBefore(w, r);
+    var minus = button(r, -1), plus = button(r, 1);
+    w.appendChild(minus); w.appendChild(r); w.appendChild(plus);
+    r._nudge = [minus, plus];
+  }
+  function sync() {
+    var all = document.querySelectorAll('input[type=range]');
+    for (var i = 0; i < all.length; i++) {
+      wrap(all[i]);
+      var r = all[i]; if (r._nudge) { r._nudge[0].disabled = r._nudge[1].disabled = r.disabled; }
+    }
+  }
+  sync();
+  var busy = false;
+  new MutationObserver(function () { if (busy) return; busy = true; requestAnimationFrame(function () { sync(); busy = false; }); })
+    .observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"]});
+})();
+</script>
+<script>
+// Full-screen view on a big screen: zoom the whole sim to fill the window, as far as the height allows (no scrolling).
+// Not inside Moodle (the frame there sizes itself), never smaller than normal, ?fit=0 turns it off.
+(function () {
+  if (window.parent !== window || new URLSearchParams(location.search).get("fit") === "0") return;
+  var body = document.body, de = document.documentElement, z = 1, busy = false, tallest = 0, inner = "";
+  var NATW = 1180;                                  // the layout's max-width
+  function natural() {                              // the page height at normal size
+    return (body.getBoundingClientRect().bottom + window.scrollY) / z;
+  }
+  function fit() {
+    busy = false;
+    var size = window.innerWidth + "x" + window.innerHeight;
+    if (size !== inner) { inner = size; tallest = 0; }           // new window size: start over
+    tallest = Math.max(tallest, natural());                        // same size on every tab: fit the tallest one seen
+    var want = Math.min(window.innerWidth / NATW, (window.innerHeight - 16) / tallest, 2);
+    if (want < 1.05) want = 1;
+    if (Math.abs(want - z) < 0.02) return;
+    z = want; body.style.zoom = z === 1 ? "" : String(z);
+    window.dispatchEvent(new Event("resize"));                     // lets an open tour and the sim re-measure
+  }
+  function later() { if (!busy) { busy = true; requestAnimationFrame(fit); } }
+  // the guided tour measures the screen; keep its layers outside the zoomed page
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      m.addedNodes.forEach(function (n) {
+        if (n.nodeType === 1 && (n.id === "tour-focus" || /\btour-(block|hole|card)\b/.test(n.className))) de.appendChild(n);
+      });
+    });
+    later();
+  }).observe(body, {childList: true, subtree: true});
+  window.addEventListener("resize", later);
+  window.addEventListener("load", later);
+  later();
+})();
+</script>
+<script>
+// "Reset" button next to the "?" button: starts the simulation over exactly as it was opened (useful in the Moodle web app,
+// which has no reload button). Inside a Moodle page only the simulation reloads.
+(function () {
+  var tb = document.getElementById("tour-btn");
+  if (!tb) return;
+  var css = document.createElement("style");
+  css.textContent = ".resetbtn{margin-left:auto;align-self:center;height:34px;min-height:34px;padding:0 12px;border-radius:17px;" +
+    "border:2px solid #cbd5e1;background:#fff;color:#475569;font-weight:bold;font-size:14px}" +
+    ".resetbtn:hover{background:#f1f5f9}.resetbtn+.tourbtn{margin-left:8px}";
+  document.head.appendChild(css);
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "resetbtn"; b.textContent = "↺ Reset";
+  b.title = "Start this simulation over"; b.setAttribute("aria-label", "Start this simulation over");
+  b.addEventListener("click", function () {
+    if (window.confirm("Start this simulation over? Everything you did here will be cleared.")) window.location.reload();
+  });
+  if (getComputedStyle(tb).cssFloat === "right") {              // "?" floats right (equilibrium): float Reset just left of it
+    b.style.cssFloat = "right"; b.style.margin = "0 8px 0 0"; tb.parentNode.insertBefore(b, tb.nextSibling);
+  } else tb.parentNode.insertBefore(b, tb);
+})();
+</script>
+</body>
+</html>

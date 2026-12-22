@@ -76,6 +76,7 @@ $string['sim_massspec'] = 'Mass spectrometry of elements';
 $string['sim_orbitals'] = 'The quantum mechanical atom: shells, subshells and orbitals';
 $string['sim_pes'] = 'Photoelectron spectroscopy builder';
 $string['sim_photoelectric'] = 'The photoelectric effect';
+$string['sim_polarity'] = 'Bond polarity and molecular polarity in 3D';
 $string['sim_solubility'] = 'Solubility box: Ksp';
 $string['sim_spectra'] = 'Line spectra and energy levels';
 $string['sim_titration'] = 'Titrations and buffers';

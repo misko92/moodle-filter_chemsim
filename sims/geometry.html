@@ -53,7 +53,7 @@ input[type=range] { flex: 1 1 160px; height: 32px; min-width: 140px; }
 button:disabled { opacity: .55; cursor: default; }
 .cnt { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; } .cnt b { flex: 1; font-size: 15px; } .cnt i { width: 16px; height: 16px; border-radius: 50%; } .cnt button { width: 46px; font-size: 20px; font-weight: bold; padding: 0; } .cnt span { min-width: 26px; text-align: center; font-size: 19px; font-weight: bold; }
 .names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; } .names div { border-radius: 8px; padding: 8px 10px; background: #ccfbf1; } .names div + div { background: #dbeafe; } .names span, .names em { display: block; font-size: 12px; font-style: normal; color: #475569; } .names b { font-size: 16px; }
-#orders button { flex: 0 1 54px; font-size: 18px; padding: 4px; } #mols button { flex: 1 1 62px; padding: 8px 4px; } button.small { min-height: 34px; padding: 4px 9px; }
+#orders button { flex: 0 1 58px; font-size: 18px; padding: 4px; } .num { display: inline-block; width: 20px; height: 20px; line-height: 20px; border-radius: 50%; background: #475569; color: #fff; font-size: 12px; font-weight: bold; margin-right: 5px; vertical-align: 2px; } #mols button { flex: 1 1 62px; padding: 8px 4px; } button.small { min-height: 34px; padding: 4px 9px; }
 #bwhy { min-height: 86px; } #showbox[hidden] { display: none; } .done { font-size: 14px; margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: #dcfce7; } .done span { color: #475569; }
 </style>
 </head>
@@ -83,7 +83,7 @@ button:disabled { opacity: .55; cursor: default; }
         <button id="swap" style="margin-top:6px">Change one atom into a lone pair</button>
       </div>
       <div class="names" id="names"></div>
-      <h2 style="margin-top:10px">Bonds <span class="dim">(tap one to make it double or triple)</span></h2>
+      <h2 style="margin-top:10px">Bonds <span class="dim">(tap to make double or triple; numbers match the picture)</span></h2>
       <div class="seg" id="orders"></div>
       <div class="why" id="bwhy"></div>
     </section>
@@ -171,7 +171,7 @@ const SHAPES = {
   40: {B: [Y, ...ring(3, 1 / 3, 90)], L: [], a: [[0, 3, "109.5°"]]},
   31: {B: ring(3, cone(107), 90), L: [Y], a: [[0, 2, "≈ 107°"]]},
   22: {B: [xy(127.75), xy(-127.75)], L: [[0, .545, .839], [0, .545, -.839]], a: [[0, 1, "≈ 104.5°"]]},
-  50: {B: [Y, NY, ...ring(3, 0)], L: [], a: [[0, 2, "90°"], [2, 3, "120°"], [0, 1, "180°"]]},
+  50: {B: [Y, NY, ...ring(3, 0, -15)], L: [], a: [[0, 2, "90°"], [2, 3, "120°"], [0, 1, "180°"]]},
   41: {B: [xy(3.5), xy(176.5), [Math.cos(51 * D), 0, Math.sin(51 * D)], [Math.cos(51 * D), 0, -Math.sin(51 * D)]], L: [NX], a: [[0, 2, "< 90°"], [2, 3, "< 120°"], [0, 1, "< 180°"]]},
   32: {B: [xy(2.5), xy(177.5), X], L: [[-.5, 0, .866], [-.5, 0, -.866]], a: [[0, 2, "< 90°"], [0, 1, "< 180°"]]},
   23: {B: [Y, NY], L: ring(3, 0), a: [[0, 1, "180°"]]},
@@ -201,18 +201,30 @@ function change(b, l, swap) {
 function slerp(a, b, f) { const c = Math.max(-1, Math.min(1, dot(a, b))), th = Math.acos(c); if (th < 1e-4) return b; let e = add(b, mul(a, -c)); if (len(e) < 1e-3) e = cross(a, Math.abs(a[2]) < .9 ? Z : X); e = unit(e); return add(mul(a, Math.cos(th * f)), mul(e, Math.sin(th * f))); }
 
 // ---------------------------------------------------------------- drawing
+// five domains: two kinds of places. Axial = above and below, equatorial = around the middle
+const place5 = v => Math.abs(v[1]) > .9 ? "axial" : "equatorial", PCOL5 = {axial: "#c2410c", equatorial: "#1d4ed8"};
+const angleName = (n, u, v) => n === 5 ? `${place5(u)}–${place5(v)}` : "";
 const BL = 1.42;
 function sticks(d, n) { const s = unit(cross(d, Math.abs(d[2]) < .8 ? Z : Y)), k = n === 1 ? [0] : n === 2 ? [-.1, .1] : [-.17, 0, .17]; return k.map(o => ({...stick(mul(s, o), add(mul(d, BL), mul(s, o))), St: [BL / 2, n === 1 ? .08 : .055, n === 1 ? .08 : .055]})); }
+// where the atoms are on the screen (Build), for the numbers and for taps: [x, y, depth, radius]
+function spots() { const z0 = S.zoom; S.zoom = z0 * 1.3; const at = (p, r) => { const [x, y, z] = project(p); return [x, y, z, r * zoomF() / (DIST - z) * H / 2]; }, out = {c: at([0, 0, 0], .36), b: S.dom.filter(d => d.t === "b").map(d => at(mul(d.dir, BL), RAD.X))}; S.zoom = z0; return out; }
+function numbers() { const s = spots(), all = [s.c, ...s.b]; s.b.forEach(([x, y, z], i) => { if (all.some(o => o[2] > z + .01 && Math.hypot(o[0] - x, o[1] - y) < o[3])) return; o2.font = "bold 18px Arial"; o2.textAlign = "center"; o2.textBaseline = "middle"; o2.fillStyle = "#fff"; o2.fillText(i + 1, x, y + 1); }); }
+function hit(x, y) {                                    // the bond at this point: an atom first (the front one), then a stick
+  const s = spots(), near = s.b.map((p, i) => ({i, z: p[2], d: Math.hypot(p[0] - x, p[1] - y), r: Math.max(24, p[3] + 4)})).filter(o => o.d < o.r).sort((a, b) => b.z - a.z); if (near.length) return near[0].i;
+  let best = -1, bd = 16; s.b.forEach(([u, v], i) => { const dx = u - s.c[0], dy = v - s.c[1], f = Math.max(.3, Math.min(1, ((x - s.c[0]) * dx + (y - s.c[1]) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(s.c[0] + f * dx - x, s.c[1] + f * dy - y); if (d < bd) { bd = d; best = i; } }); return best;
+}
+function nextOrder(i) { const d = S.dom.filter(x => x.t === "b")[i]; d.order = d.order % 3 + 1; buildText(); dirty = true; }
 function drawShape(dom, center, show, angles) {
   const list = [ball([0, 0, 0], .36, ACOL[center])], z0 = S.zoom; S.zoom = z0 * 1.3;
   for (const d of dom) { const g = d.size ?? 1;
-    if (d.t === "b" && show.atoms) { list.push(ball(mul(d.dir, BL), (RAD[d.el || "X"]) * g, ACOL[d.el || "X"])); if (g > .5) list.push(...sticks(d.dir, d.order)); }
+    if (d.t === "b" && show.atoms) { list.push(ball(mul(d.dir, BL), (RAD[d.el || "X"]) * g, d.el ? ACOL[d.el] : dom.length === 5 && place5(d.to) === "axial" ? [249, 115, 22] : ACOL.X)); if (g > .5) list.push(...sticks(d.dir, d.order)); }
     if (d.t === "b" && show.clouds) list.push(orbital([.5, ...mul(d.dir, .866)], [0, 0, 0], CLOUD, {K: .3 * g, al: .4}));
     if (d.t === "l" && show.lp) { list.push(orbital([.5, ...mul(d.dir, .866)], [0, 0, 0], LP, {K: .3 * g, al: .62})); const s = unit(cross(d.dir, Math.abs(d.dir[2]) < .8 ? Z : Y)); if (g > .6) for (const o of [-.13, .13]) list.push(ball(add(mul(d.dir, .85), mul(s, o)), .07, [15, 23, 42])); }
   }
   scene(list);
   if (center !== "A") { label(center, [0, 0, 0], "#0f172a", 19, false); if (show.atoms) for (const d of dom) if (d.t === "b") label(d.el, mul(d.dir, BL), "#0f172a", 16, false); }
   if (show.lp) for (const d of dom) if (d.t === "l" && (d.size ?? 1) > .9) label("lone pair", mul(d.dir, 1.42), "#0f766e", 14);
+  if (dom.length === 5 && show.atoms) for (const d of dom) if (d.t === "b" && (d.size ?? 1) > .9) { const k = place5(d.to || d.dir), off = k === "axial" ? mul(S.V[0], .62) : mul(S.V[1], -.42); label(k, add(mul(d.dir, BL), off), PCOL5[k], 14, false); }   // beside or below it on the screen, whichever way it is turned
   if (angles && show.atoms) { const [i, j, text] = angles, at = k => dom.find(d => d.t === "b" && d.slot === k).dir; arc(at(i), at(j), .82, text); } S.zoom = z0;
 }
 
@@ -220,19 +232,19 @@ function drawShape(dom, center, show, angles) {
 const names = (n, l, b) => `<div><span>Electron-domain geometry</span><b>${cap(DOMG[n])}</b><em>${pl(n, "domain")}</em></div><div><span>Molecular geometry</span><b>${cap(MOLG[key(b, l)])}</b><em>atoms only</em></div>`;
 function place(n, b, l) {
   if (b === 1) return "Two atoms always make a straight line, so there is no bond angle.";
-  if (!l) return {2: "Two domains point in opposite directions.", 3: "Three domains spread out in a flat triangle.", 4: "Four domains get farther apart in 3D than they can in a flat square: 109.5° instead of 90°.", 5: "Three domains sit around the middle (<b>equatorial</b>, 120° apart). Two sit above and below (<b>axial</b>, 90° from the middle ones).", 6: "All six places are the same, and neighbors are 90° apart."}[n];
+  if (!l) return {2: "Two domains point in opposite directions.", 3: "Three domains spread out in a flat triangle.", 4: "Four domains get farther apart in 3D than they can in a flat square: 109.5° instead of 90°.", 5: "Three <b>equatorial</b> places around the middle, 120° apart. Two <b>axial</b> places above and below, 90° from the equatorial ones and 180° from each other.", 6: "All six places are the same, and neighbors are 90° apart."}[n];
   if (n === 3) return "The lone pair pushes harder than a bonding pair, so the bond angle is a little less than 120°: about 119° in SO₂.";
   if (n === 4) return l === 1 ? "The lone pair pushes the three bonds closer together: about 107° in NH₃, instead of 109.5°." : "Two lone pairs push the two bonds even closer together: about 104.5° in H₂O. Each lone pair takes away about 2.5° (109.5° → 107° → 104.5°).";
   if (n === 5) return "Lone pairs take the <b>equatorial</b> places, where they have only two neighbors at 90°." + (l === 3 ? " With three, the push is even all around, so the atoms stay in a straight line." : " They push the bonds away, so the angles shrink a little.");
   return l === 1 ? "All six places are the same, so the lone pair can take any one. It pushes the four nearest bonds away, a little under 90°." : "The two lone pairs sit on <b>opposite</b> sides, as far apart as possible. Their pushes balance, so the angles stay 90°.";
 }
-function angleButtons(a) { $("angs").innerHTML = a.length > 1 && $("sh-an").checked ? a.map((x, i) => `<button data-ang="${i}" class="small${i === S.ang ? " on" : ""}" aria-pressed="${i === S.ang}">${x[2]}</button>`).join(" ") : ""; }
+function angleButtons(a, n, B) { $("angs").innerHTML = a.length > 1 && $("sh-an").checked ? a.map((x, i) => `<button data-ang="${i}" class="small${i === S.ang ? " on" : ""}" aria-pressed="${i === S.ang}">${x[2]} ${angleName(n, B[x[0]], B[x[1]])}</button>`).join(" ") : ""; }
 function buildText() {
   const b = count("b"), l = count("l"), n = b + l, sh = SHAPES[key(b, l)]; $("nb").textContent = b; $("nl").textContent = l;
   for (const x of $("counts").querySelectorAll("[data-add]")) { const s = x.dataset.add[1] === "+" ? 1 : -1; x.disabled = !SHAPES[x.dataset.add[0] === "b" ? key(b + s, l) : key(b, l + s)]; } $("swap").disabled = !SHAPES[key(b - 1, l + 1)];
   $("names").innerHTML = names(n, l, b); const B = S.dom.filter(d => d.t === "b"), multi = B.some(d => d.order > 1);
-  $("orders").innerHTML = B.map((d, i) => `<button data-o="${i}" aria-label="Bond ${i + 1}: ${["single", "double", "triple"][d.order - 1]}">${["—", "=", "≡"][d.order - 1]}</button>`).join("");
-  $("bwhy").innerHTML = place(n, b, l) + (multi ? "<br><b>A double or triple bond still counts as one domain</b>, so the shape does not change." : ""); angleButtons(sh.a);
+  $("orders").innerHTML = B.map((d, i) => `<button data-o="${i}" aria-label="Bond ${i + 1}: ${["single", "double", "triple"][d.order - 1]}"><span class="num">${i + 1}</span>${["—", "=", "≡"][d.order - 1]}</button>`).join("");
+  $("bwhy").innerHTML = place(n, b, l) + (multi ? "<br><b>A double or triple bond still counts as one domain</b>, so the shape does not change." : ""); angleButtons(sh.a, n, sh.B);
 }
 
 // ---------------------------------------------------------------- tab 2: molecules. [center, [atom, bond order]..., lone pairs, measured angles, own directions]
@@ -247,7 +259,7 @@ const MOLS = {
 function mol(k) { const [name, c, at, l, ang, own] = MOLS[k], sh = own || SHAPES[key(at.length, l)]; return {name, c, b: at.length, l, n: at.length + l, a: sh.a.map((x, i) => [x[0], x[1], ang[i]]), multi: at.some(x => x[1] > 1), dom: [...sh.B.map((dir, i) => ({t: "b", dir, slot: i, el: at[i][0], order: at[i][1]})), ...sh.L.map((dir, i) => ({t: "l", dir, slot: i}))]}; }
 function molText() {
   const m = mol(S.mol); for (const b of $("mols").children) { b.classList.toggle("on", b.dataset.mol === S.mol); b.setAttribute("aria-pressed", b.dataset.mol === S.mol); }
-  $("mnames").innerHTML = names(m.n, m.l, m.b); $("mwhy").innerHTML = `The central <b>${m.c}</b> has ${pl(m.b, "bonded atom")} and ${pl(m.l, "lone pair")}: <b>${m.n} electron domains</b>.${m.multi ? " Each double or triple bond counts as one." : ""}<br>${S.mol === "CH2O" ? "The C=O double bond pushes a little harder than the single bonds, so the angles are not exactly 120°." : m.l === 1 && m.n === 4 || m.l === 2 && m.n === 4 ? place(m.n, m.b, m.l).replace(/: about.*/, `: ${m.a[0][2]} instead of 109.5°.`) : place(m.n, m.b, m.l)}`; angleButtons(m.a);
+  $("mnames").innerHTML = names(m.n, m.l, m.b); $("mwhy").innerHTML = `The central <b>${m.c}</b> has ${pl(m.b, "bonded atom")} and ${pl(m.l, "lone pair")}: <b>${m.n} electron domains</b>.${m.multi ? " Each double or triple bond counts as one." : ""}<br>${S.mol === "CH2O" ? "The C=O double bond pushes a little harder than the single bonds, so the angles are not exactly 120°." : m.l === 1 && m.n === 4 || m.l === 2 && m.n === 4 ? place(m.n, m.b, m.l).replace(/: about.*/, `: ${m.a[0][2]} instead of 109.5°.`) : place(m.n, m.b, m.l)}`; angleButtons(m.a, m.n, m.dom.filter(d => d.t === "b").map(d => d.dir));
 }
 
 // ---------------------------------------------------------------- tab 3: practice
@@ -258,7 +270,7 @@ function steps(m) {
   return [
     {t: "What is the <b>electron-domain</b> geometry?", o: ["linear", "trigonal planar", "tetrahedral", "trigonal bipyramidal", "octahedral"], a: DOMG[m.n], no: "Count the domains around the central atom: bonded atoms plus lone pairs. A double or triple bond counts as <b>one</b>.", yes: `${pl(m.b, "bonded atom")} + ${pl(m.l, "lone pair")} = ${m.n} domains.`},
     {t: "What is the <b>molecular</b> geometry?", o: ["linear", "bent", "trigonal planar", "trigonal pyramidal", "tetrahedral", "T-shaped", "seesaw", "trigonal bipyramidal", "square planar", "square pyramidal", "octahedral"], a: MOLG[k], no: m.l ? "Now look only at the atoms. Which places are taken by lone pairs?" : "There are no lone pairs, so the atoms fill every place.", yes: m.l ? "Name the shape from the atoms only." : "With no lone pairs, both names are the same."},
-    {t: "What are the bond angles between neighboring atoms?", o: [ANGLE[k], ...shuffle(al).slice(0, 3)].sort((x, y) => order.indexOf(x) - order.indexOf(y)), a: ANGLE[k], no: "Start from the ideal angle for this electron-domain geometry. Then decide if lone pairs push the bonds closer together." + (m.n === 4 && m.l ? " Here each lone pair takes away about 2.5°." : ""), yes: m.l || S.q.k === "CH2O" ? `Measured: ${m.a.filter(x => m.a.length === 1 || x[2] !== (m.n > 4 ? m.a[m.a.length - 1][2] : "")).map(x => x[2]).join(" and ")}.` : "The domains are spread out evenly."}
+    {t: "What are the bond angles between neighboring atoms?", o: [ANGLE[k], ...shuffle(al).slice(0, 3)].sort((x, y) => order.indexOf(x) - order.indexOf(y)), a: ANGLE[k], no: "Start from the ideal angle for this electron-domain geometry. Then decide if lone pairs push the bonds closer together." + (m.n === 4 && m.l ? " Here each lone pair takes away about 2.5°." : ""), yes: m.l || S.q.k === "CH2O" ? `Measured: ${m.a.filter(x => m.a.length === 1 || x[2] !== (m.n > 4 ? m.a[m.a.length - 1][2] : "")).map(x => x[2] + (m.n === 5 ? ` (${angleName(5, m.dom[x[0]].dir, m.dom[x[1]].dir)})` : "")).join(" and ")}.` : m.n === 5 ? "120° is between two <b>equatorial</b> atoms. 90° is between an <b>axial</b> and an <b>equatorial</b> atom." : "The domains are spread out evenly."}
   ];
 }
 function ask() {
@@ -277,11 +289,11 @@ function view(v) { S.V = v === "top" ? turnX(1.5) : v === "side" ? mm(turnX(.12)
 function draw() {
   const r = Math.min(2, window.devicePixelRatio || 1) * 1.2; if (ov.width !== Math.round(W * r)) { ov.width = Math.round(W * r); ov.height = Math.round(H * r); } o2.setTransform(ov.width / W, 0, 0, ov.height / H, 0, 0); o2.clearRect(0, 0, W, H);
   const show = {atoms: 1, lp: $("sh-lp").checked, clouds: $("sh-cl").checked}, an = $("sh-an").checked;
-  if (S.mode === "build") { const sh = SHAPES[key(count("b"), count("l"))]; drawShape(S.dom, "A", show, an && S.moving >= 1 ? sh.a[S.ang] : null); }
+  if (S.mode === "build") { const sh = SHAPES[key(count("b"), count("l"))]; drawShape(S.dom, "A", show, an && S.moving >= 1 ? sh.a[S.ang] : null); if (S.moving >= 1) numbers(); }
   else if (S.mode === "molecules") { const m = mol(S.mol); drawShape(m.dom, m.c, show, an ? m.a[S.ang] : null); }
   else if (S.q) { const {m, step} = S.q; drawShape(step ? m.dom : [], m.c, {atoms: step > 1, lp: step > 0, clouds: step === 1}, step > 2 ? m.a[0] : null); }
   if (!gl) { o2.fillStyle = "#b91c1c"; o2.font = "bold 18px Arial"; o2.textAlign = "center"; o2.fillText("This browser cannot show 3D pictures (WebGL is off).", W / 2, 40); }
-  o2.fillStyle = "#94a3b8"; o2.font = "14px Arial"; o2.textAlign = "left"; o2.textBaseline = "alphabetic"; o2.fillText("Drag to turn", 10, H - 10);
+  o2.fillStyle = "#94a3b8"; o2.font = "14px Arial"; o2.textAlign = "left"; o2.textBaseline = "alphabetic"; o2.fillText(S.mode === "build" ? "Drag to turn. Tap an atom to change its bond." : "Drag to turn", 10, H - 10);
 }
 let hold = null; const turn = (dx, dy) => { S.V = mm(mm(turnX(dy), turnY(dx)), S.V); dirty = true; };
 ov.addEventListener("pointerdown", e => { if (hold) return; hold = {id: e.pointerId, x: e.clientX, y: e.clientY}; ov.setPointerCapture(e.pointerId); ov.style.cursor = "grabbing"; });
@@ -296,7 +308,9 @@ let last = 0; function loop(now) {
 }
 $("viewctl").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) view(b.dataset.view); }); $("zoom").oninput = () => { S.zoom = $("zoom").value / 100; dirty = true; };
 $("counts").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const nb = count("b"), nl = count("l"); if (b.id === "swap") change(nb - 1, nl + 1, true); else { const s = b.dataset.add[1] === "+" ? 1 : -1; if (b.dataset.add[0] === "b") change(nb + s, nl); else change(nb, nl + s); } });
-$("orders").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const d = S.dom.filter(x => x.t === "b")[+b.dataset.o]; d.order = d.order % 3 + 1; buildText(); $("orders").children[+b.dataset.o].focus(); dirty = true; });
+$("orders").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; nextOrder(+b.dataset.o); $("orders").children[+b.dataset.o].focus(); });
+let tap = null; ov.addEventListener("pointerdown", e => { tap = e.isPrimary ? {x: e.clientX, y: e.clientY, far: false} : null; }); ov.addEventListener("pointermove", e => { if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8) tap.far = true; });
+ov.addEventListener("pointerup", e => { if (tap && !tap.far && S.mode === "build" && S.moving >= 1) { const r = ov.getBoundingClientRect(), i = hit((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); if (i >= 0) nextOrder(i); } tap = null; });
 const text = () => { if (S.mode === "build") buildText(); if (S.mode === "molecules") molText(); };
 for (const id of ["sh-lp", "sh-cl", "sh-an"]) $(id).onchange = () => { text(); dirty = true; }; $("angs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.ang = +b.dataset.ang; text(); dirty = true; } });
 $("mols").innerHTML = Object.entries(MOLS).map(([k, m]) => `<button data-mol="${k}">${m[0]}</button>`).join(""); $("mols").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.mol = b.dataset.mol; S.ang = 0; molText(); dirty = true; } });
@@ -310,7 +324,7 @@ $("tabs").addEventListener("click", e => { const b = e.target.closest("[data-mod
 const TOURS = {
   build: [
     ["#counts", "Add bonded atoms and lone pairs around a central atom. They push each other as far apart as they can."],
-    ["#view", "<b>Drag</b> with a finger or the mouse to turn the shape."],
+    ["#view", "<b>Drag</b> with a finger or the mouse to turn the shape. <b>Tap</b> an atom to make its bond double or triple."],
     ["#names", "The electron-domain geometry counts everything. The molecular geometry is named from the atoms only."],
     ["#showbox", "Hide the lone pairs to see just the molecular shape. Some shapes have more than one angle to show."]
   ],

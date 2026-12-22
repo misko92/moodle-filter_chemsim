@@ -76,6 +76,7 @@ $string['sim_massspec'] = 'Espectrometría de masas de los elementos';
 $string['sim_orbitals'] = 'El átomo cuántico: capas, subcapas y orbitales';
 $string['sim_pes'] = 'Constructor de espectroscopía fotoelectrónica';
 $string['sim_photoelectric'] = 'El efecto fotoeléctrico';
+$string['sim_polarity'] = 'Polaridad de enlaces y de moléculas en 3D';
 $string['sim_solubility'] = 'Caja de solubilidad: Ksp';
 $string['sim_spectra'] = 'Espectros de líneas y niveles de energía';
 $string['sim_titration'] = 'Valoraciones y disoluciones amortiguadoras';
