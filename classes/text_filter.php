@@ -16,13 +16,16 @@
 
 namespace filter_chemsim;
 
+use filter_chemsim\local\anims;
 use filter_chemsim\local\sims;
 
 /**
- * Turns [chemsim name option=value ...] shortcodes into embedded simulations.
+ * Turns [chemsim name option=value ...] shortcodes into embedded simulations and
+ * [chemanim name] shortcodes into embedded animations ([chemanim] alone is the gallery).
  *
  * Example: [chemsim pes mode=build el=Fe] or [chemsim equilibrium predict=1].
- * The simulations are self-contained HTML files in this plugin's sims/ folder.
+ * The simulations are self-contained HTML files in this plugin's sims/ folder;
+ * the animations share one player in the anims/ folder.
  * Shortcodes inside tags, <pre> or <code> are left alone, as are unknown
  * simulation names (so a typo stays visible to the teacher).
  *
@@ -31,13 +34,13 @@ use filter_chemsim\local\sims;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class text_filter extends \core_filters\text_filter {
-    /** @var string Shortcode pattern: name, then optional key=value pairs. */
-    private const PATTERN = '/\[chemsim(?:\s|&nbsp;|\x{00A0})+([a-z][a-z0-9_]*)' .
+    /** @var string Shortcode pattern: name, then optional key=value pairs. The name may be left out (gallery). */
+    private const PATTERN = '/\[(chemsim|chemanim)(?:(?:\s|&nbsp;|\x{00A0})+([a-z][a-z0-9_]*))?' .
         '((?:(?:\s|&nbsp;|\x{00A0})+[a-z][a-z0-9_]*=[^\s\x{00A0}\]&<"\']+)*)(?:\s|&nbsp;|\x{00A0})*\]/iu';
 
     #[\Override]
     public function filter($text, array $options = []) {
-        if (!is_string($text) || stripos($text, '[chemsim') === false) {
+        if (!is_string($text) || !self::has_shortcode($text)) {
             return $text;
         }
         $parts = preg_split('/(<[^>]*>)/', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
@@ -52,11 +55,21 @@ class text_filter extends \core_filters\text_filter {
                 }
                 continue;
             }
-            if (!$skip && stripos($part, '[chemsim') !== false) {
+            if (!$skip && self::has_shortcode($part)) {
                 $parts[$i] = preg_replace_callback(self::PATTERN, [$this, 'render'], $part);
             }
         }
         return implode('', $parts);
+    }
+
+    /**
+     * Quick check for either shortcode.
+     *
+     * @param string $text
+     * @return bool
+     */
+    private static function has_shortcode(string $text): bool {
+        return stripos($text, '[chemsim') !== false || stripos($text, '[chemanim') !== false;
     }
 
     /**
@@ -66,13 +79,15 @@ class text_filter extends \core_filters\text_filter {
      * @return string HTML
      */
     private function render(array $m): string {
-        $sim = sims::get($m[1]);
+        $isanim = strtolower($m[1]) === 'chemanim';
+        $name = strtolower($m[2]);
+        $sim = $isanim ? anims::get($name) : sims::get($name);
         if (!$sim) {
             return $m[0];
         }
-        $params = [];
+        $params = $sim['params'] ?? [];
         $height = $sim['height'];
-        preg_match_all('/([a-z][a-z0-9_]*)=([^\s\x{00A0}\]&<"\']+)/iu', $m[2], $pairs, PREG_SET_ORDER);
+        preg_match_all('/([a-z][a-z0-9_]*)=([^\s\x{00A0}\]&<"\']+)/iu', $m[3], $pairs, PREG_SET_ORDER);
         foreach ($pairs as [, $key, $value]) {
             $key = strtolower($key);
             if ($key === 'height' && ctype_digit($value)) {
@@ -82,8 +97,12 @@ class text_filter extends \core_filters\text_filter {
             }
         }
         $params['v'] = get_config('filter_chemsim', 'version');
-        $url = new \moodle_url('/filter/chemsim/sims/' . $sim['file'], $params);
-        $title = get_string('sim_' . strtolower($m[1]), 'filter_chemsim');
+        if ($isanim || $name === '') {
+            // Purging the caches also makes browsers fetch changed files.
+            $params['v'] .= '.' . theme_get_revision();
+        }
+        $url = new \moodle_url('/filter/chemsim/' . ($isanim ? 'anims/' : 'sims/') . $sim['file'], $params);
+        $title = get_string($sim['string'] ?? 'sim_' . $name, 'filter_chemsim');
 
         $html = \html_writer::tag('iframe', '', [
             'class' => 'filter-chemsim-frame',

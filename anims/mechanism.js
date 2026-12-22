@@ -1,0 +1,42 @@
+// NO2 + CO in two steps: NO3 is made in the slow step and used up in the fast one.
+"use strict";
+ChemAnim.define("mechanism", {
+  width: 1280, height: 592, duration: 54, S1: 9, S2: 22, ADD: 34, LAW: 44,
+  note: {en: "This mechanism is the one seen below about 225 °C. The energy diagram is not drawn to scale.", es: "Este mecanismo es el que se observa por debajo de unos 225 °C. El diagrama de energía no está a escala."},
+  steps: [
+    {t: 0, label: {en: "The overall reaction", es: "La reacción global"}, text: {en: "Overall: NO₂ + CO → NO + CO₂. It looks like one collision, but experiments show it happens in <b>two steps</b>. The list of steps is the <b>mechanism</b>.", es: "En total: NO₂ + CO → NO + CO₂. Parece un solo choque, pero los experimentos muestran que ocurre en <b>dos pasos</b>. La lista de pasos es el <b>mecanismo</b>."}},
+    {t: 9, label: {en: "Step 1: slow", es: "Paso 1: lento"}, text: {en: "Two NO₂ molecules collide and one O atom moves over. This makes NO and <b>NO₃</b>. It has the <b>higher energy hill</b>, so it is slow.", es: "Chocan dos moléculas de NO₂ y un átomo de O pasa de una a otra. Se forman NO y <b>NO₃</b>. Tiene la <b>cima de energía más alta</b>, así que es lento."}},
+    {t: 22, label: {en: "Step 2: fast", es: "Paso 2: rápido"}, text: {en: "NO₃ does not last. It hits a CO and gives it an O atom, making CO₂ and NO₂. The hill is small, so this step is <b>fast</b>.", es: "El NO₃ no dura. Choca con un CO y le da un átomo de O, formando CO₂ y NO₂. La cima es pequeña, así que este paso es <b>rápido</b>."}},
+    {t: 34, label: {en: "Add the steps", es: "Sumar los pasos"}, text: {en: "NO₃ is made in step 1 and used up in step 2, so it cancels. It is an <b>intermediate</b>. One NO₂ cancels too. What is left is the overall equation.", es: "El NO₃ se forma en el paso 1 y se consume en el paso 2, así que se cancela. Es un <b>intermediario</b>. También se cancela un NO₂. Lo que queda es la ecuación global."}},
+    {t: 44, label: {en: "Rate law", es: "Ley de rapidez"}, text: {en: "The slow step controls the rate, like the slowest person in a line. It uses two NO₂ and no CO, so <b>rate = k[NO₂]²</b>. Adding CO does not speed it up.", es: "El paso lento controla la rapidez, como la persona más lenta de una fila. Usa dos NO₂ y ningún CO, así que <b>rapidez = k[NO₂]²</b>. Agregar CO no la acelera."}}
+  ],
+  draw(g, t, say) {
+    const C = ChemAnim, ease = C.ease, K = 1.6, a = this.S1, b = this.S2, w = n => { const d = C.drift(n, t, 5); return [d.x, d.y]; };
+    C.panel(g, 0, 0, 700, 380, () => {
+      C.bg(g, 700, 380); const in1 = 1.5, hit1 = a + 5, hit2 = b + 3.6;
+      // centers of the pieces: P = first N, Q = second N, M = C of the CO; the traveling O goes P → Q → M
+      const P = C.key(t, [[a + in1, 130, 130], [hit1, 262, 200], [hit1 + 2.5, 262, 200], [hit1 + 5, 120, 110]]), Q = C.key(t, [[a + in1, 560, 130], [hit1, 398, 200], [hit1 + 2.5, 398, 200], [hit1 + 5, 380, 200], [b + 1, 380, 200], [hit2, 330, 200], [hit2 + 2, 330, 200], [hit2 + 4.5, 230, 290]]), M = C.key(t, [[b + 1, 600, 310], [hit2, 462, 200], [hit2 + 2, 462, 200], [hit2 + 4.5, 570, 180]]);
+      const s1 = ease(t, hit1 + .4, hit1 + 2), s2 = ease(t, hit2 + .3, hit2 + 1.6), dp = w(1), dq = w(2), dm = w(3), calm = t > a + 3 && t < hit1 + 3 ? 0 : 1, at = (c, d) => [c[0] + d[0] * calm, c[1] + d[1] * calm], p = at(P, dp), q = at(Q, dq), m = at(M, dm);
+      const mid = Math.sin(Math.PI * s1), mid2 = Math.sin(Math.PI * s2); if (mid > .05) C.fade(g, mid, () => C.ball(g, 330, 200, 150, "#fef3c7")); if (mid2 > .05) C.fade(g, mid2, () => C.ball(g, 396, 200, 150, "#dcfce7"));
+      const O = (x, y) => C.atoms(g, [["O", 0, 0]], x, y, 0, K), N = (x, y) => C.atoms(g, [["N", 0, 0]], x, y, 0, K), r = 25 * K;
+      // free O on P's right side at first; on Q's left side in NO3; on M's left side in CO2. In NO3 the O swings to Q's right before step 2.
+      const swing = ease(t, b, b + 1.6), onP = [p[0] + r, p[1] - 6], onQ = [q[0] - r * Math.cos(Math.PI * swing), q[1] - r * Math.sin(Math.PI * swing) * .99], onM = [m[0] - 28 * K, m[1]]; let f = [onP[0] + (onQ[0] - onP[0]) * s1, onP[1] + (onQ[1] - onP[1]) * s1]; f = [f[0] + (onM[0] - f[0]) * s2, f[1] + (onM[1] - f[1]) * s2];
+      O(p[0] - r, p[1] - 6); const turn = swing * Math.PI; for (const u of [-1, 1]) { const base = (s1 < .5 ? 0 : 1), ang0 = u * 1.05, A = ang0 * 1 + turn; O(q[0] + r * Math.cos(A), q[1] + r * Math.sin(A)); } O(...f); N(...p); N(...q); O(m[0] + 28 * K, m[1]); C.atoms(g, [["C", 0, 0]], m[0], m[1], 0, K);
+      const tag = (s, x, y, on, col = "#475569") => C.fade(g, on, () => C.text(g, s, x, y, 28, col));
+      const before = 1 - ease(t, hit1 - .4, hit1), after = ease(t, hit1 + 2.6, hit1 + 3.2); tag("NO₂", p[0], p[1] + 58, before); tag("NO₂", q[0], q[1] + 78, before); tag("NO", p[0] - 18, p[1] + 58, after); tag("NO₃", q[0], q[1] + 90, after * (1 - ease(t, hit2 - .5, hit2)), "#b45309"); tag("CO", m[0] + 20, m[1] + 58, 1 - ease(t, hit2 - .5, hit2)); const end = ease(t, hit2 + 2.2, hit2 + 3); tag("CO₂", m[0], m[1] + 58, end); tag("NO₂", q[0], q[1] - 78 + 0, end);
+      C.cap(g, t, 0, a, "NO₂ + CO → NO + CO₂", 350, 36, 32); C.cap(g, t, a, b, say({en: "Step 1 (slow)", es: "Paso 1 (lento)"}), 350, 36, 30, "#b91c1c"); C.cap(g, t, b, this.ADD, say({en: "Step 2 (fast)", es: "Paso 2 (rápido)"}), 350, 36, 30, "#166534"); C.cap(g, t, this.ADD, 999, say({en: "NO₃ came and went", es: "el NO₃ apareció y desapareció"}), 350, 36, 28, "#b45309");
+    });
+    C.panel(g, 0, 396, 700, 196, () => {
+      C.bg(g, 700, 196); const cut = ease(t, this.ADD + 1.5, this.ADD + 3), row = (y, on, lab, L, col) => C.fade(g, on, () => { C.text(g, lab, 20, y, 23, col, "left"); let x = 180; for (const [s, k] of L) { g.font = "bold 29px Arial"; const W = g.measureText(s).width; C.text(g, s, x, y, 29, k ? "#b45309" : "#1f2937", "left"); if (k && cut) { g.strokeStyle = "#dc2626"; g.lineWidth = 5; g.beginPath(); g.moveTo(x - 4, y + 13); g.lineTo(x - 4 + (W + 8) * cut, y + 13 - 26 * cut); g.stroke(); } x += W + 10; } });
+      row(34, ease(t, a, a + 1), say({en: "1. slow", es: "1. lento"}), [["NO₂", 0], ["+", 0], ["NO₂", 1], ["→", 0], ["NO", 0], ["+", 0], ["NO₃", 1]], "#b91c1c"); row(86, ease(t, b, b + 1), say({en: "2. fast", es: "2. rápido"}), [["NO₃", 1], ["+", 0], ["CO", 0], ["→", 0], ["NO₂", 1], ["+", 0], ["CO₂", 0]], "#166534");
+      C.fade(g, ease(t, this.ADD + 3, this.ADD + 4), () => { g.fillStyle = "#475569"; g.fillRect(20, 116, 560, 3); }); row(152, ease(t, this.ADD + 3, this.ADD + 4), say({en: "overall", es: "global"}), [["NO₂", 0], ["+", 0], ["CO", 0], ["→", 0], ["NO", 0], ["+", 0], ["CO₂", 0]], "#1f2937");
+    });
+    C.panel(g, 720, 0, 560, 592, () => {
+      C.bg(g, 560, 592); C.text(g, say({en: "Energy diagram", es: "Diagrama de energía"}), 300, 32, 27); C.arrow(g, 50, 440, 50, 64, "#475569", 4); C.arrow(g, 48, 440, 545, 440, "#475569", 4); g.save(); g.translate(24, 250); g.rotate(-Math.PI / 2); C.text(g, say({en: "potential energy", es: "energía potencial"}), 0, 0, 21, "#475569"); g.restore(); C.text(g, say({en: "reaction progress", es: "avance de la reacción"}), 300, 464, 21, "#475569");
+      const seg = [[0, 300], [.08, 300], [.3, 100], [.5, 235], [.66, 170], [.9, 385], [1, 385]], h = q => { let i = 0; while (i < seg.length - 2 && q > seg[i + 1][0]) i++; return seg[i][1] + (seg[i + 1][1] - seg[i][1]) * ease(q, seg[i][0], seg[i + 1][0]); }, X = q => 66 + q * 465;
+      g.strokeStyle = "#1f2937"; g.lineWidth = 5; g.beginPath(); for (let q = 0; q <= 1.001; q += .01) { if (q) g.lineTo(X(q), h(q)); else g.moveTo(X(q), h(q)); } g.stroke(); C.text(g, "NO₂ + CO", 116, 328, 21); C.text(g, "NO + CO₂", 486, 412, 21); C.fade(g, ease(t, a + 6, a + 7), () => C.text(g, "NO₃", X(.5), 262, 24, "#b45309")); C.fade(g, ease(t, a, a + 1), () => C.text(g, say({en: "step 1", es: "paso 1"}), X(.3) + 72, 104, 23, "#b91c1c")); C.fade(g, ease(t, b, b + 1), () => C.text(g, say({en: "step 2", es: "paso 2"}), X(.69), 146, 23, "#166534"));
+      const q = .04 + .26 * ease(t, a + 1.5, a + 6) + .2 * ease(t, a + 6, a + 8.5) + .16 * ease(t, b + 1.5, b + 4.2) + .28 * ease(t, b + 4.2, b + 7); C.ball(g, X(q), h(q) - 15, 14, "#f59e0b", "#92400e");
+      C.card(g, ease(t, this.LAW, this.LAW + 1), 14, 484, 532, 98, "#fee2e2", "#b91c1c", say({en: "The slow step sets the rate", es: "El paso lento fija la rapidez"}), say({en: "rate = k[NO₂]²", es: "rapidez = k[NO₂]²"}));
+    });
+  }
+});

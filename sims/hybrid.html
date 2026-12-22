@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid Orbitals</title>
+<style>
+:root { --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --card: #f8fafc; --accent: #1d4ed8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); font-family: Arial, Helvetica, sans-serif; font-size: 15px; }
+body { padding: 12px 16px 24px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 6px; }
+h2 { font-size: 15px; margin: 0 0 4px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 10px; align-items: flex-end; }
+.tabs button[data-mode] { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 12px; color: var(--muted); font-weight: bold; margin-bottom: -2px; min-height: 0; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.card { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+button { font: inherit; font-size: 14px; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; min-height: 40px; }
+button:hover { background: #f1f5f9; }
+button.on, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+select, input[type=text] { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1px solid #cbd5e1; min-height: 40px; background: #fff; max-width: 100%; }
+input[type=text] { width: 7em; }
+.ctl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 10px; align-items: center; margin-top: 10px; }
+.ctl > b { font-size: 13px; color: var(--muted); font-weight: normal; text-align: right; }
+.ctl > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+input[type=range] { flex: 1 1 160px; height: 32px; min-width: 140px; }
+.val { font-weight: bold; min-width: 6.5em; }
+.legend { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; align-items: center; }
+.why { font-size: 14px; line-height: 1.5; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
+.big { font-size: 15px; line-height: 1.6; margin-top: 8px; }
+.note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+.ok { color: #047857; } .bad { color: #b91c1c; }
+.mode { display: none; } .mode.active { display: block; }
+.opts button { margin: 4px 6px 0 0; }
+.tourbtn { margin-left: auto; align-self: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); background: #fff; font-weight: bold; font-size: 17px; }
+.tour-block { position: absolute; left: 0; top: 0; z-index: 900; }
+.tour-hole { position: absolute; z-index: 901; border: 3px solid #facc15; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(15, 23, 42, .55); pointer-events: none; transition: all .25s ease; }
+.tour-card { position: absolute; z-index: 902; width: 340px; max-width: calc(100vw - 32px); background: #fff; border-radius: 12px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: 15px; line-height: 1.45; }
+.tour-card .tstep { font-size: 12px; color: var(--muted); font-weight: bold; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
+.tour-card .tbtns { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.tour-card .tbtns .skip { margin-right: auto; border: none; background: none; color: var(--muted); padding: 8px 4px; text-decoration: underline; }
+#view { position: relative; width: 100%; aspect-ratio: 600 / 440; background: radial-gradient(circle at 50% 42%, #fff 0, #eef2ff 100%); border-radius: 8px; overflow: hidden; }
+#view canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+#ov { touch-action: none; cursor: grab; } #ov:focus-visible { outline: 3px solid #f59e0b; outline-offset: -3px; }
+.dim { font-size: 13px; color: var(--muted); font-weight: normal; }
+.chk { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; font-size: 14px; } .chk input { width: 20px; height: 20px; margin: 0; }
+.chk i, .orb i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; flex: 0 0 auto; }
+.opts2 { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 6px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; } .seg button { flex: 1 1 60px; line-height: 1.35; } #types b { font-size: 17px; }
+#orbs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; } .orb { display: flex; align-items: center; gap: 8px; text-align: left; } .orb span { margin-left: auto; font-size: 12px; color: var(--muted); } .orb.off { opacity: .45; } .orb.off b { text-decoration: line-through; }
+#mixwhy { min-height: 112px; }
+button:disabled { opacity: .55; cursor: default; }
+</style>
+</head>
+<body>
+<h1 id="title">Hybrid Orbitals: sp, sp² and sp³</h1>
+<nav class="tabs" id="tabs">
+  <button data-mode="mix">Mix orbitals</button>
+  <button data-mode="molecules">Molecules</button>
+  <button data-mode="practice">Practice</button>
+  <button id="tour-btn" class="tourbtn" aria-label="Show how this page works" title="How this page works">?</button>
+</nav>
+
+<div class="row">
+  <div class="card" style="flex:1 1 560px" id="viewcard">
+    <div id="view"><canvas id="gl"></canvas><canvas id="ov" tabindex="0" role="img" aria-label="3D picture of the orbitals. Drag, or use the arrow keys, to turn it."></canvas></div>
+    <div class="ctl" id="viewctl">
+      <b>View</b>
+      <div><button data-view="front">Front</button><button data-view="top">Top</button><button data-view="side">Side</button><label class="chk"><input type="checkbox" id="spin"> Keep turning</label><input type="range" id="zoom" min="60" max="180" step="5" value="100" aria-label="zoom"></div>
+    </div>
+  </div>
+
+  <div class="card" style="flex:1 1 380px" id="sidecard">
+    <section class="mode" id="m-mix">
+      <h2>Which orbitals mix?</h2>
+      <div class="seg" id="types"><button data-type="sp">s + 1 p<br><b>sp</b></button><button data-type="sp2">s + 2 p<br><b>sp²</b></button><button data-type="sp3">s + 3 p<br><b>sp³</b></button></div>
+      <div id="mixctl"><h2 style="margin-top:14px">Mix them</h2>
+        <div class="ctl" style="margin-top:4px"><b>separate</b><div><input type="range" id="mix" min="0" max="100" step="1" value="0" aria-label="mixing"><span class="dim">hybrids</span></div></div>
+        <button id="go" class="primary" style="margin-top:8px;min-width:130px">▶&#xFE0E; Mix</button></div>
+      <h2 style="margin-top:14px">Orbitals <span class="dim">(tap one to hide or show it)</span></h2>
+      <div id="orbs"></div>
+      <div class="opts2"><label class="chk"><input type="checkbox" id="angle" checked> Angle</label><label class="chk"><input type="checkbox" id="clear"> See-through</label><label class="chk"><input type="checkbox" id="phase"> Phases (+ and −)</label></div>
+      <div class="why" id="mixwhy"></div>
+    </section>
+
+    <section class="mode" id="m-molecules">
+      <h2>Molecule</h2>
+      <div class="seg" id="mols"></div>
+      <h2 style="margin-top:14px">Show</h2>
+      <div class="opts2" id="shows"><label class="chk"><input type="checkbox" id="sh-hyb" checked> <i style="background:#8b5cf6"></i>Hybrid orbitals</label><label class="chk"><input type="checkbox" id="sh-lp" checked> <i style="background:#14b8a6"></i>Lone pairs</label><label class="chk"><input type="checkbox" id="sh-p"> <i style="background:#2563eb"></i>Leftover p</label><label class="chk"><input type="checkbox" id="sh-pi" checked> <i style="background:#7cb8fb"></i>Pi bonds</label></div>
+      <div id="twistbox" hidden><h2 style="margin-top:14px">Turn one end</h2><div class="ctl" style="margin-top:4px"><b>angle</b><div><input type="range" id="twist" min="0" max="180" step="5" value="0" aria-label="angle"><span class="val" id="twistv" style="min-width:3.5em"></span></div></div></div>
+      <div class="why" id="molwhy"></div>
+    </section>
+
+    <section class="mode" id="m-practice">
+      <div class="big" id="pq"></div>
+      <div class="opts" id="pa"><button data-h="sp">sp</button><button data-h="sp2">sp²</button><button data-h="sp3">sp³</button></div>
+      <div id="pb" hidden><div class="big">In the whole molecule, how many of each bond?</div><div class="ctl" style="margin-top:4px;grid-template-columns:auto auto auto 1fr;justify-content:start"><b>σ</b><select id="ns" aria-label="sigma bonds"></select><b>π</b><div><select id="np" aria-label="pi bonds"></select><button id="pc" class="primary">Check</button></div></div></div>
+      <div class="why" id="pf" hidden aria-live="polite"></div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button id="pn">Next question</button><span class="dim" id="ps"></span></div>
+    </section>
+  </div>
+</div>
+<p class="note">The surfaces show how each orbital's electron density depends on direction, calculated from its s and p parts. Bond lengths and orbital sizes are not to scale. Hybridization is a model that helps explain the shapes we measure.</p>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NICE = {s: "s", p: "p", sp: "sp", sp2: "sp²", sp3: "sp³"}, HYB = [[139, 92, 246], [168, 85, 247], [124, 58, 237], [192, 132, 252]], LP = [20, 184, 166], PCOL = [37, 99, 235], SCOL = [239, 68, 68];
+const S = {mode: "mix", type: "sp3", mix: 0, vis: [1, 1, 1, 1], mol: "C2H4", twist: 0, V: null, zoom: 1, run: 0, q: null, right: 0, asked: 0};
+let dirty = true;
+
+// ---------------------------------------------------------------- small vector tools
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(...a), mul = (a, k) => a.map(x => x * k), add = (a, b) => a.map((x, i) => x + b[i]), unit = a => mul(a, 1 / (len(a) || 1));
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const mm = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, x, k) => s + x * B[k][j], 0)));
+const mv = (A, v) => A.map(r => dot(r, v)), turnX = a => [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]], turnY = a => [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]];
+const frame = d => { const x = unit(d), h = Math.abs(x[1]) < .9 ? [0, 1, 0] : [1, 0, 0], y = unit(cross(h, x)); return [x, y, cross(x, y)]; };
+
+// ---------------------------------------------------------------- mixing: a rotation that carries (s, px, pz, py) into the hybrids
+// Each orbital is a row [s, x, y, z]. At every point of the slider the four stay a proper (orthonormal) set.
+const R3 = 1 / Math.sqrt(3), T3 = Math.sqrt(2 / 3), at = d => [T3 * Math.cos(d * Math.PI / 180), 0, T3 * Math.sin(d * Math.PI / 180)];
+const GEN = (() => {
+  const a = Math.PI / 3 * R3, sp3 = [[0, -a, -a, -a], [a, 0, a, -a], [a, -a, 0, a], [a, a, -a, 0]];
+  const q = Math.PI / 4, sp = [[0, -q, 0, 0], [q, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+  const U = [[R3, ...at(225)], [R3, ...at(-15)], [0, 0, 1, 0], [R3, ...at(105)]], tr = U[0][0] + U[1][1] + U[3][3], th = Math.acos((tr - 1) / 2), k = th / (2 * Math.sin(th));
+  return {sp, sp3, sp2: U.map((r, i) => r.map((x, j) => i === 2 || j === 2 ? 0 : k * (x - U[j][i])))};
+})();
+function mixed(type, f) {                               // matrix exponential of f × generator
+  const L = GEN[type].map(r => mul(r, f)); let M = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], term = M;
+  for (let n = 1; n < 18; n++) { term = mm(term, L).map(r => mul(r, 1 / n)); M = M.map((r, i) => add(r, term[i])); }
+  return M;
+}
+const inMix = (type, i) => i === 0 || i === 1 || type === "sp3" || (type === "sp2" && i === 3);   // rows: s, px, py, pz; py is the last to be used
+
+// ---------------------------------------------------------------- 3D drawing (WebGL, no library)
+const gl = $("gl").getContext("webgl", {alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true}), ov = $("ov"), o2 = ov.getContext("2d");
+const W = 600, H = 440, DIST = 7; let prog, U = {}, count = 0;
+function setup() {
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, `attribute vec2 a; uniform float c0, P, K, tube; uniform mat3 B, V; uniform vec3 C, St; uniform vec2 F; varying vec3 vN, vP; varying float vS;
+    void main() { float ct = cos(a.x), st = sin(a.x), cp = cos(a.y), sp = sin(a.y); vec3 n = vec3(ct, st * cp, st * sp), t = vec3(-st, ct * cp, ct * sp);
+      float f = c0 + P * ct, s = f < 0. ? -1. : 1.; vec3 p = K * f * f * n, m = s * (f * n + 2. * P * st * t);
+      if (tube > .5) { p = vec3(a.x / 1.5707963 - 1., cp, sp); m = vec3(0., cp, sp); s = 1.; }
+      vec3 v = V * (C + B * (St * p)); vN = V * (B * (m / St)); vP = v; vS = s; float w = ${DIST}. - v.z; gl_Position = vec4(v.x * F.x, v.y * F.y, 1.2 * w - 2.2, w); }`));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision mediump float; uniform vec3 col, neg; uniform float al; varying vec3 vN, vP; varying float vS;
+    void main() { vec3 N = normalize(vN), E = normalize(vec3(0., 0., ${DIST}.) - vP); if (dot(N, E) < 0.) N = -N; vec3 L = normalize(vec3(-.45, .75, .7)); float d = max(dot(N, L), 0.), b = .5 + .5 * dot(N, L), sp = pow(max(dot(N, normalize(L + E)), 0.), 40.), rim = 1. - max(dot(N, E), 0.);
+      vec3 c = vS < 0. ? neg : col; c = c * (.34 + .30 * b + .46 * d) * (1. - .28 * rim * rim) + vec3(.42 * sp); float A = al + (1. - al) * .55 * rim * rim * step(al, .98); gl_FragColor = vec4(c * A, A); }`));
+  gl.linkProgram(prog); gl.useProgram(prog); for (const u of ["c0", "P", "K", "tube", "B", "V", "C", "St", "F", "col", "neg", "al"]) U[u] = gl.getUniformLocation(prog, u);
+  const n = 72, m = 48, v = [], ix = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) v.push(i / n * Math.PI, j / m * 2 * Math.PI); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const k = i * (m + 1) + j; ix.push(k, k + 1, k + m + 1, k + 1, k + m + 2, k + m + 1); }
+  count = ix.length; gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.enable(gl.DEPTH_TEST);
+}
+if (gl) {
+  setup();
+  // a tablet can take the graphics away while the page is in the background: set them up again when they come back
+  $("gl").addEventListener("webglcontextlost", e => e.preventDefault());
+  $("gl").addEventListener("webglcontextrestored", () => { setup(); dirty = true; });
+}
+const zoomF = () => 2.55 * S.zoom, project = p => { const v = mv(S.V, p), w = DIST - v[2]; return [W / 2 + v[0] * zoomF() / w * H / 2, H / 2 - v[1] * zoomF() / w * H / 2, v[2]]; };
+// things to draw: an orbital {c0, p, pos, col, neg, al}, a ball {ball: radius}, a stick {to}, a cloud {St}
+const orbital = (row, pos, col, o = {}) => ({c0: row[0], P: Math.sqrt(3) * len(row.slice(1)), K: .32, dir: len(row.slice(1)) > .001 ? row.slice(1) : [1, 0, 0], pos, col, ...o});
+const ball = (pos, r, col, o = {}) => ({c0: 1, P: 0, K: r, dir: [1, 0, 0], pos, col, ...o}), stick = (a, b) => ({c0: 1, P: 0, K: 1, tube: 1, dir: add(b, mul(a, -1)), pos: mul(add(a, b), .5), St: [len(add(b, mul(a, -1))) / 2, .075, .075], col: [148, 163, 184]});
+const cloud = (pos, dir, St, col, al) => ({c0: 1, P: 0, K: 1, dir, pos, St, col, al});
+function scene(list) {
+  if (!gl || gl.isContextLost()) return; const r = Math.min(2, window.devicePixelRatio || 1), w = Math.round(W * r * 1.2), h = Math.round(H * r * 1.2), c = $("gl"); if (c.width !== w) { c.width = w; c.height = h; }
+  gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform2f(U.F, zoomF() * H / W, zoomF()); gl.uniformMatrix3fv(U.V, false, [0, 1, 2].flatMap(j => S.V.map(row => row[j])));
+  const one = o => { const k = x => x.map(v => v / 255); gl.uniform1f(U.c0, o.c0); gl.uniform1f(U.P, o.P); gl.uniform1f(U.K, o.K); gl.uniform1f(U.tube, o.tube || 0); gl.uniformMatrix3fv(U.B, false, frame(o.dir).flat()); gl.uniform3fv(U.C, o.pos); gl.uniform3fv(U.St, o.St || [1, 1, 1]); gl.uniform3fv(U.col, k(o.col)); gl.uniform3fv(U.neg, k(o.neg || o.col.map(x => x * .72))); gl.uniform1f(U.al, o.al ?? 1); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0); };
+  gl.disable(gl.BLEND); gl.depthMask(true); list.filter(o => (o.al ?? 1) >= .99).forEach(one);
+  const far = o => mv(S.V, add(o.pos, mul(unit(o.dir), o.P ? .6 : 0)))[2]; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.CULL_FACE); for (const o of list.filter(o => (o.al ?? 1) < .99 && o.al > .01).sort((a, b) => far(a) - far(b))) { gl.cullFace(gl.BACK); one(o); gl.cullFace(gl.FRONT); one(o); } gl.disable(gl.CULL_FACE); gl.depthMask(true);
+}
+function label(s, p, col = "#1f2937", size = 17, fade = true) { const [x, y, z] = project(p); o2.globalAlpha = fade ? Math.max(0, Math.min(1, 1 + (z + .1) * 1.8)) : 1; o2.font = "bold " + size + "px Arial"; o2.textAlign = "center"; o2.textBaseline = "middle"; o2.lineWidth = 4; o2.strokeStyle = "rgba(255,255,255,.9)"; o2.lineJoin = "round"; o2.strokeText(s, x, y); o2.fillStyle = col; o2.fillText(s, x, y); o2.globalAlpha = 1; }
+function arc(a, b, r, text) {                           // the angle between two directions
+  a = unit(a); b = unit(b); const c = Math.max(-1, Math.min(1, dot(a, b))), th = Math.acos(c); let e = add(b, mul(a, -c)); if (len(e) < .02) e = cross(a, Math.abs(a[2]) < .9 ? [0, .7, .7] : [1, 0, 0]); e = unit(e); const pt = q => mul(add(mul(a, Math.cos(q)), mul(e, Math.sin(q))), r);
+  o2.strokeStyle = "#b45309"; o2.lineWidth = 3; o2.beginPath(); for (let i = 0; i <= 30; i++) { const [x, y] = project(pt(th * i / 30)); if (i) o2.lineTo(x, y); else o2.moveTo(x, y); } o2.stroke(); o2.setLineDash([5, 5]); o2.lineWidth = 2; for (const d of [a, b]) { const [x, y] = project(mul(d, .2)), [u, v] = project(mul(d, r)); o2.beginPath(); o2.moveTo(x, y); o2.lineTo(u, v); o2.stroke(); } o2.setLineDash([]); label(text, mul(pt(th / 2), 1.16), "#92400e", 20, false);
+}
+
+// ---------------------------------------------------------------- tab 1: mix
+const lerp = (a, b, f) => a.map((x, i) => x + (b[i] - x) * f);
+function drawMix() {
+  const M = mixed(S.type, S.mix), al = $("clear").checked ? .42 : S.mix > .6 ? 1 : .5 + .5 * S.mix / .6, z0 = S.zoom, list = [ball([0, 0, 0], .1, [31, 41, 55])];
+  S.zoom = z0 * 1.4;                                    // one atom: draw it larger than the molecules
+  M.forEach((row, i) => { if (!S.vis[i]) return; const m = inMix(S.type, i), col = lerp(i ? PCOL : SCOL, HYB[i], m ? S.mix : 0); list.push(orbital(row, [0, 0, 0], $("phase").checked ? [37, 99, 235] : i === 2 && !m ? lerp(PCOL, [125, 211, 252], .25) : col, {al: i || S.mix > .02 || $("clear").checked ? al : 1, neg: $("phase").checked ? [249, 115, 22] : undefined})); });
+  scene(list);
+  if (S.mix > .98) M.forEach((row, i) => { if (S.vis[i] && inMix(S.type, i)) label(NICE[S.type], mul(row.slice(1), 1.55), "#5b21b6", 18); });
+  M.forEach((row, i) => { if (S.vis[i] && i && (!inMix(S.type, i) || S.mix < .02)) label("p", mul(row.slice(1), 1.18), "#1e40af", 18); }); if (S.mix < .02 && S.vis[0]) label("s", [0, .02, .33], "#b91c1c", 17, false);
+  const [a, b] = S.type === "sp" ? [0, 1] : S.type === "sp2" ? [1, 3] : [1, 2], A = M[a].slice(1), B = M[b].slice(1), deg = Math.acos(Math.max(-1, Math.min(1, dot(unit(A), unit(B))))) * 180 / Math.PI;
+  if ($("angle").checked && S.vis[a] && S.vis[b] && len(A) > .25 && len(B) > .25) arc(A, B, 1.0, (Math.abs(deg - Math.round(deg)) < .06 ? Math.round(deg) : deg.toFixed(1)) + "°");
+  S.zoom = z0;
+}
+const INFO = {sp3: ["four", "tetrahedral", "109.5°", "No p orbitals are left over, so this atom makes only sigma bonds.", "CH₄, NH₃ and H₂O"], sp2: ["three", "trigonal planar", "120°", "One p orbital is left over, above and below the plane. It can make <b>one pi bond</b>.", "each C in C₂H₄"], sp: ["two", "linear", "180°", "Two p orbitals are left over. They can make <b>two pi bonds</b>.", "each C in C₂H₂, and the C in CO₂"]};
+function mixText() {
+  const M = mixed(S.type, S.mix), n = {sp: 2, sp2: 3, sp3: 4}[S.type], [w, shape, ang, left, ex] = INFO[S.type];
+  $("orbs").innerHTML = [0, 1, 3, 2].map(i => { const m = inMix(S.type, i), pct = Math.round(M[i][0] ** 2 * 100), name = m && S.mix > .98 ? NICE[S.type] : m && S.mix > .02 ? "mixing" : i ? "p" : "s", c = lerp(i ? PCOL : SCOL, HYB[i], m ? S.mix : 0).map(Math.round); return `<button data-orb="${i}" aria-pressed="${!!S.vis[i]}" class="orb${S.vis[i] ? "" : " off"}"><i style="background:rgb(${c})"></i><b>${name}</b><span>${pct}% s, ${100 - pct}% p</span></button>`; }).join("");
+  $("mixwhy").innerHTML = S.mix < .02 ? `An atom's valence shell has <b>one s</b> and <b>three p</b> orbitals. The p orbitals are 90° apart. Press <b>Mix</b> to blend the s with ${{sp: "one p", sp2: "two p", sp3: "all three p"}[S.type]} orbital${S.type === "sp" ? "" : "s"}.` : S.mix < .98 ? "As they mix, each orbital grows on one side and shrinks on the other, and they swing away from each other." : `<b>${n} orbitals in, ${n} hybrids out.</b> The ${w} ${NICE[S.type]} hybrids are identical and as far apart as possible: <b>${shape}, ${ang}</b>. ${left}<br>Examples: ${ex}.`;
+  $("go").innerHTML = S.run ? "❚❚&#xFE0E; Pause" : S.mix > .98 ? "↺&#xFE0E; Unmix" : "▶&#xFE0E; Mix"; $("mix").value = Math.round(S.mix * 100); for (const b of $("types").children) { b.classList.toggle("on", b.dataset.type === S.type); b.setAttribute("aria-pressed", b.dataset.type === S.type); }
+}
+
+// ---------------------------------------------------------------- tab 2: molecules
+const X = [1, 0, 0], NX = [-1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], C109 = -1 / 3, S109 = Math.sqrt(8) / 3;
+const round = (ax, up, n, c, s) => { const e = unit(up), f = cross(ax, e); return [ax, ...Array.from({length: n}, (_, i) => { const q = i * 2 * Math.PI / n; return add(mul(ax, c), mul(add(mul(e, Math.cos(q)), mul(f, Math.sin(q))), s)); })]; };
+const tet = (ax, up) => round(ax, up, 3, C109, S109), tri = (ax, up) => round(ax, up, 2, -.5, Math.sqrt(3) / 2), lin = ax => [ax, mul(ax, -1)];
+const HL = 1.42, atomC = (el, pos, h, dirs, lp = [], p = []) => ({el, pos, h, dirs, lp, p}), withH = (c, idx) => idx.map(i => ({el: "H", pos: add(c.pos, mul(c.dirs[i], HL)), to: c}));
+function build(k, tw = 0) {
+  const c = (...a) => atomC(...a), spin = v => mv(turnX(tw), v); let A, HS, bonds, pi = [];
+  if (k === "CH4") { A = [c("C", [0, 0, 0], "sp3", tet(Y, X))]; HS = withH(A[0], [0, 1, 2, 3]); bonds = []; }
+  if (k === "NH3") { A = [c("N", [0, 0, 0], "sp3", tet(Y, X), [0])]; HS = withH(A[0], [1, 2, 3]); bonds = []; }
+  if (k === "H2O") { A = [c("O", [0, 0, 0], "sp3", tet(unit([-.8165, -.5774, 0]), unit([-.5774, .8165, 0])).map(d => d), [])]; const d = [[.8165, -.5774, 0], [-.8165, -.5774, 0], [0, .5774, .8165], [0, .5774, -.8165]]; A[0].dirs = d; A[0].lp = [2, 3]; HS = withH(A[0], [0, 1]); bonds = []; }
+  if (k === "C2H6") { const a = c("C", [-.95, 0, 0], "sp3", tet(X, Y)), b = c("C", [.95, 0, 0], "sp3", tet(NX, spin([0, -1, 0]))); A = [a, b]; HS = [...withH(a, [1, 2, 3]), ...withH(b, [1, 2, 3])]; bonds = [[0, 1]]; }
+  if (k === "C2H4") { const a = c("C", [-.88, 0, 0], "sp2", tri(X, Z), [], [Y]), b = c("C", [.88, 0, 0], "sp2", tri(NX, spin(Z)), [], [spin(Y)]); A = [a, b]; HS = [...withH(a, [1, 2]), ...withH(b, [1, 2])]; bonds = [[0, 1]]; pi = [[0, 1, Y, Math.abs(Math.cos(tw))]]; }
+  if (k === "CH2O") { const a = c("C", [-.88, 0, 0], "sp2", tri(X, Z), [], [Y]), b = c("O", [.88, 0, 0], "sp2", tri(NX, Z), [1, 2], [Y]); A = [a, b]; HS = withH(a, [1, 2]); bonds = [[0, 1]]; pi = [[0, 1, Y, 1]]; }
+  if (k === "C2H2" || k === "HCN") { const a = c("C", [-.82, 0, 0], "sp", lin(X), [], [Y, Z]), b = c(k === "HCN" ? "N" : "C", [.82, 0, 0], "sp", lin(NX), k === "HCN" ? [1] : [], [Y, Z]); A = [a, b]; HS = [...withH(a, [1]), ...(k === "HCN" ? [] : withH(b, [1]))]; bonds = [[0, 1]]; pi = [[0, 1, Y, 1], [0, 1, Z, 1]]; }
+  if (k === "CO2") { const o = 1.76; A = [c("C", [0, 0, 0], "sp", lin(X), [], [Y, Z]), c("O", [-o, 0, 0], "sp2", tri(X, Z), [1, 2], [Y]), c("O", [o, 0, 0], "sp2", tri(NX, Y), [1, 2], [Z])]; HS = []; bonds = [[0, 1], [0, 2]]; pi = [[0, 1, Y, 1], [0, 2, Z, 1]]; }
+  return {A, HS, bonds, pi, sigma: HS.length + bonds.length};
+}
+const MOLS = {CH4: "CH₄", NH3: "NH₃", H2O: "H₂O", C2H6: "C₂H₆", C2H4: "C₂H₄", CH2O: "CH₂O", C2H2: "C₂H₂", HCN: "HCN", CO2: "CO₂"}, ACOL = {C: [71, 85, 105], N: [59, 130, 246], O: [239, 68, 68], H: [241, 245, 249]}, CFRAC = {sp: Math.SQRT1_2, sp2: R3, sp3: .5};
+function drawMol(k, show, mark) {
+  const m = build(k, S.twist * Math.PI / 180), list = [], big = k === "CO2" ? .8 : 1, z0 = S.zoom; S.zoom = z0 * big;
+  m.A.forEach((a, i) => { list.push(ball(a.pos, .24, mark === i ? [250, 204, 21] : ACOL[a.el])); a.dirs.forEach((d, j) => { const lp = a.lp.includes(j); if (lp ? show.lp : show.hyb) list.push(orbital([CFRAC[a.h], ...mul(unit(d), Math.sqrt(1 - CFRAC[a.h] ** 2))], a.pos, lp ? LP : HYB[j % 2 ? 1 : 0], {K: .3, al: lp ? .8 : .72})); }); if (show.p) a.p.forEach(d => list.push(orbital([0, ...d], a.pos, PCOL, {K: .34, al: .75}))); });
+  for (const h of m.HS) { list.push(ball(h.pos, .17, ACOL.H), stick(h.to.pos, h.pos)); if (show.hyb) list.push(ball(h.pos, .36, [244, 114, 182], {al: .3})); } for (const [i, j] of m.bonds) list.push(stick(m.A[i].pos, m.A[j].pos));
+  if (show.pi) for (const [i, j, d, on] of m.pi) { const a = Math.max(0, on * 1.15 - .15), mid = mul(add(m.A[i].pos, m.A[j].pos), .5); if (a > .02) for (const s of [-1, 1]) list.push(cloud(add(mid, mul(d, s * .66)), add(m.A[j].pos, mul(m.A[i].pos, -1)), [1.12, .3, .3], [96, 165, 250], .62 * a)); }
+  scene(list); m.A.forEach(a => label(a.el, a.pos, "#0f172a", 19, false)); m.HS.forEach(h => label("H", h.pos, "#334155", 15, false));
+  if (show.lp) m.A.forEach(a => a.lp.forEach(j => label("lone pair", add(a.pos, mul(unit(a.dirs[j]), 1.42)), "#0f766e", 14))); S.zoom = z0; return m;
+}
+const WORD = ["no", "one", "two", "three", "four", "five", "six", "seven"];
+function molText() {
+  const m = build(S.mol), nd = {sp: 2, sp2: 3, sp3: 4}, seen = new Set(), rows = [];
+  for (const a of m.A) { const key = a.el + a.h; if (seen.has(key)) continue; seen.add(key); const n = m.A.filter(b => b.el + b.h === key).length, lp = a.lp.length, at = a.dirs.length - lp; rows.push(`<b>${n > 1 ? "Each " : ""}${a.el}</b>: ${at} bonded atom${at > 1 ? "s" : ""}${lp ? ` + ${lp} lone pair${lp > 1 ? "s" : ""}` : ""} = ${nd[a.h]} electron domains → <b>${NICE[a.h]}</b>`); }
+  let t = rows.join("<br>") + `<br><b>${m.sigma} σ</b> and <b>${m.pi.length} π</b> bond${m.pi.length === 1 ? "" : "s"}.`;
+  if (S.mol === "C2H4") { const c = Math.abs(Math.cos(S.twist * Math.PI / 180)); t += "<br><br>" + (c > .97 ? "The two leftover p orbitals are lined up, so the <b>pi bond</b> is strong. Try turning one end." : c > .15 ? "The p orbitals overlap less, so the pi bond is getting <b>weaker</b>. This takes a lot of energy." : "The p orbitals no longer overlap: the <b>pi bond is broken</b>. That is why a double bond does not turn freely."); }
+  if (S.mol === "C2H6") t += "<br><br>A sigma bond is the same all the way around, so one end can turn and the bond <b>does not break</b>. Try it."; if (S.mol === "NH3") t += "<br><br>The lone pair takes one of the four places. It pushes the bonds closer together, so the real angle is about 107°."; if (S.mol === "H2O") t += "<br><br>Two of the four places are lone pairs. They push the bonds closer together, so the real angle is about 104.5°."; if (S.mol === "CO2") t += "<br><br>The two pi bonds are at right angles to each other, because the C uses a different p orbital for each. Turn it to see."; if (S.mol === "C2H2" || S.mol === "HCN") t += "<br><br>A triple bond is one sigma bond with two pi bonds around it, at right angles."; if (S.mol === "CH2O") t += "<br><br>O is sp² too: it needs a leftover p orbital for its half of the pi bond.";
+  $("molwhy").innerHTML = t; $("twistbox").hidden = !(S.mol === "C2H4" || S.mol === "C2H6"); $("twistv").textContent = S.twist + "°"; for (const b of $("mols").children) { b.classList.toggle("on", b.dataset.mol === S.mol); b.setAttribute("aria-pressed", b.dataset.mol === S.mol); }
+}
+
+// ---------------------------------------------------------------- tab 3: practice
+const BANK = Object.keys(MOLS).flatMap(k => { const seen = new Set(); return build(k).A.flatMap((a, i) => seen.has(a.el) ? [] : (seen.add(a.el), [[k, i]])); }); let deck = [];
+function ask() {
+  if (!deck.length) { deck = BANK.slice(); for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } if (S.q && deck[deck.length - 1][0] === S.q.k) deck.reverse(); }
+  const [k, i] = deck.pop(), m = build(k); S.q = {k, i, m, step: 0, miss: 0}; S.twist = 0;
+  $("pq").innerHTML = `<b style="font-size:19px">${MOLS[k]}</b><br>What is the hybridization of the <b>${m.A[i].el}</b> atom shown in yellow? Draw the Lewis structure first. The sticks only show which atoms are joined.`; for (const b of $("pa").children) { b.disabled = false; b.className = ""; } $("pb").hidden = $("pf").hidden = true; $("ns").value = $("np").value = ""; $("ns").disabled = $("np").disabled = $("pc").disabled = false; view("front"); score();
+}
+const score = () => { $("ps").textContent = S.asked ? `${S.right} of ${S.asked} right on the first try` : ""; };
+function tell(ok, html) { $("pf").hidden = false; $("pf").innerHTML = `<b class="${ok ? "ok" : "bad"}">${ok ? "Correct." : "Not quite."}</b> ${html}`; }
+function answerH(h) {
+  const q = S.q, a = q.m.A[q.i], b = [...$("pa").children].find(x => x.dataset.h === h), lp = a.lp.length, at = a.dirs.length - lp; if (q.step) return;
+  if (h === a.h) { q.step = 1; S.asked++; if (!q.miss) S.right++; b.className = "primary"; for (const x of $("pa").children) x.disabled = true; tell(true, `${a.el} has ${at} bonded atom${at > 1 ? "s" : ""} and ${WORD[lp]} lone pair${lp === 1 ? "" : "s"}: ${a.dirs.length} electron domains, so <b>${NICE[a.h]}</b>. Now you can see the orbitals.`); $("pb").hidden = false; }
+  else { q.miss++; b.disabled = true; tell(false, "Count the electron domains around the atom: bonded atoms plus lone pairs. A double or triple bond counts as <b>one</b> domain."); } score(); dirty = true;
+}
+function answerN() {
+  const q = S.q, s = +$("ns").value, p = +$("np").value; if ($("ns").value === "" || $("np").value === "") { tell(false, "Choose a number for both σ and π."); return; }
+  const ok = s === q.m.sigma && p === q.m.pi.length; S.asked++; if (ok && !q.miss2) S.right++; else if (!ok) { q.miss2 = 1; S.asked--; }
+  if (ok) { q.step = 2; $("ns").disabled = $("np").disabled = $("pc").disabled = true; tell(true, `Every bond has one σ. ${q.m.pi.length ? `The extra bond${q.m.pi.length > 1 ? "s are" : " is"} π.` : "There are no double or triple bonds, so there is no π."} Total: ${q.m.sigma} σ and ${q.m.pi.length} π.`); } else tell(false, s !== q.m.sigma ? "Count one σ for every pair of atoms that are joined, including the H atoms." : "The first bond between two atoms is σ. Only the extra bonds in a double or triple bond are π."); score();
+}
+
+// ---------------------------------------------------------------- view, input, loop
+function view(v) { const t = v === "top" ? mm(turnX(1.5), turnY(-.0)) : v === "side" ? mm(turnX(.12), turnY(-Math.PI / 2)) : mm(turnX(.36), turnY(-.5)); S.V = t; dirty = true; }
+function draw() {
+  const r = Math.min(2, window.devicePixelRatio || 1) * 1.2; if (ov.width !== Math.round(W * r)) { ov.width = Math.round(W * r); ov.height = Math.round(H * r); } o2.setTransform(ov.width / W, 0, 0, ov.height / H, 0, 0); o2.clearRect(0, 0, W, H);
+  if (S.mode === "mix") drawMix(); else if (S.mode === "molecules") drawMol(S.mol, {hyb: $("sh-hyb").checked, lp: $("sh-lp").checked, p: $("sh-p").checked, pi: $("sh-pi").checked}); else if (S.q) drawMol(S.q.k, S.q.step ? {hyb: 1, lp: 1, pi: 1} : {}, S.q.step ? undefined : S.q.i);
+  if (!gl) { o2.fillStyle = "#b91c1c"; o2.font = "bold 18px Arial"; o2.textAlign = "center"; o2.fillText("This browser cannot show 3D pictures (WebGL is off).", W / 2, 40); }
+  o2.fillStyle = "#94a3b8"; o2.font = "14px Arial"; o2.textAlign = "left"; o2.textBaseline = "alphabetic"; o2.fillText("Drag to turn", 10, H - 10);
+}
+let hold = null; const turn = (dx, dy) => { S.V = mm(mm(turnX(dy), turnY(dx)), S.V); dirty = true; };
+ov.addEventListener("pointerdown", e => { if (hold) return; hold = {id: e.pointerId, x: e.clientX, y: e.clientY}; ov.setPointerCapture(e.pointerId); ov.style.cursor = "grabbing"; });
+ov.addEventListener("pointermove", e => { if (!hold || e.pointerId !== hold.id) return; turn((e.clientX - hold.x) * .01, (e.clientY - hold.y) * .01); hold.x = e.clientX; hold.y = e.clientY; });
+for (const n of ["pointerup", "pointercancel"]) ov.addEventListener(n, e => { if (hold && e.pointerId === hold.id) { hold = null; ov.style.cursor = "grab"; } });
+ov.addEventListener("keydown", e => { const k = {ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.15], ArrowDown: [0, .15]}[e.key]; if (k) { e.preventDefault(); turn(...k); } });
+let last = 0; function loop(now) {
+  const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
+  if (S.run) { S.mix = Math.max(0, Math.min(1, S.mix + S.run * dt / 3)); if (S.mix <= 0 || S.mix >= 1) S.run = 0; mixText(); dirty = true; }
+  if ($("spin").checked && !hold) { S.V = mm(S.V, turnY(dt * .6)); dirty = true; } if (dirty) { dirty = false; draw(); } requestAnimationFrame(loop);
+}
+$("viewctl").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) view(b.dataset.view); }); $("zoom").oninput = () => { S.zoom = $("zoom").value / 100; dirty = true; };
+$("types").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.type = b.dataset.type; S.vis = [1, 1, 1, 1]; mixText(); dirty = true; });
+$("orbs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const i = +b.dataset.orb; S.vis[i] ^= 1; mixText(); $("orbs").querySelector(`[data-orb="${i}"]`).focus(); dirty = true; });
+$("mix").oninput = () => { S.run = 0; S.mix = $("mix").value / 100; mixText(); dirty = true; }; $("go").onclick = () => { S.run = S.run ? 0 : S.mix > .98 ? -1 : 1; mixText(); };
+for (const id of ["angle", "clear", "phase", "sh-hyb", "sh-lp", "sh-p", "sh-pi"]) $(id).onchange = () => { dirty = true; };
+$("mols").innerHTML = Object.entries(MOLS).map(([k, n]) => `<button data-mol="${k}">${n}</button>`).join(""); $("mols").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.mol = b.dataset.mol; S.twist = 0; $("twist").value = 0; molText(); dirty = true; }); $("twist").oninput = () => { S.twist = +$("twist").value; molText(); dirty = true; };
+for (const [id, n] of [["ns", 8], ["np", 3]]) $(id).innerHTML = "<option value=''>?</option>" + Array.from({length: n}, (_, i) => `<option>${i}</option>`).join(""); $("pa").addEventListener("click", e => { const b = e.target.closest("button"); if (b) answerH(b.dataset.h); }); $("pc").onclick = answerN; $("pn").onclick = () => { ask(); dirty = true; };
+function setMode(m) {
+  S.mode = m; S.run = 0; if (m !== "practice") S.twist = +$("twist").value; for (const b of $("tabs").querySelectorAll("[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m); for (const s of document.querySelectorAll(".mode")) s.classList.toggle("active", s.id === "m-" + m);
+  if (m === "mix") mixText(); if (m === "molecules") molText(); if (m === "practice" && !S.q) ask(); if (m === "practice") S.twist = 0; dirty = true;
+  if (tour.els && tour.mode !== m) tourEnd(false); if (tour.auto && !tourSeen(m)) setTimeout(() => tourStart(m), 500);
+}
+$("tabs").addEventListener("click", e => { const b = e.target.closest("[data-mode]"); if (b) setMode(b.dataset.mode); });
+// ---------------------------------------------------------------- tours
+const TOURS = {
+  mix: [
+    ["#view", "One atom's valence orbitals in 3D. <b>Drag</b> with a finger or the mouse to turn them."],
+    ["#types", "Choose how many p orbitals mix with the s orbital."],
+    ["#mixctl", "Press <b>Mix</b>, or move the slider yourself. Stop anywhere to see the orbitals partway."],
+    ["#orbs", "Tap an orbital to hide it. This helps you see one hybrid, or just the leftover p."]
+  ],
+  molecules: [
+    ["#mols", "Choose a molecule and turn it to see how its orbitals overlap."],
+    ["#shows", "Turn each kind of orbital on or off. <b>Leftover p</b> shows where the pi bonds come from."],
+    ["#molwhy", "How the hybridization was found, and how many σ and π bonds there are. For C₂H₄ and C₂H₆ you can also turn one end."]
+  ],
+  practice: [["#m-practice", "Find the hybridization of the yellow atom, then count the σ and π bonds. You can turn the molecule. The orbitals appear once you have the right answer."]]
+};
+const tour = {mode: null, i: 0, els: null, auto: true};
+const seenKey = m => "chemsim-hybrid-tour-" + m;
+function tourSeen(m) { try { return localStorage.getItem(seenKey(m)) === "1"; } catch (e) { return false; } }
+function tourMark(m) { try { localStorage.setItem(seenKey(m), "1"); } catch (e) { /* private mode */ } }
+function tourStart(m) {
+  tourEnd(false); if (!TOURS[m]) return;
+  tour.mode = m; tour.i = 0;
+  const block = document.createElement("div"); block.className = "tour-block";
+  const hole = document.createElement("div"); hole.className = "tour-hole";
+  const card = document.createElement("div"); card.className = "tour-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-live", "polite");
+  document.body.append(block, hole, card);
+  tour.els = {block, hole, card};
+  card.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.t === "next") { if (tour.i < TOURS[m].length - 1) { tour.i++; tourShow(true); } else tourEnd(true); }
+    if (b.dataset.t === "back" && tour.i > 0) { tour.i--; tourShow(true); }
+    if (b.dataset.t === "skip") tourEnd(true);
+  });
+  tourShow(true);
+}
+function tourShow(scroll) {
+  if (!tour.els) return;
+  const steps = TOURS[tour.mode], [sel, text] = steps[tour.i], n = steps.length;
+  const {block, hole, card} = tour.els, de = document.documentElement;
+  block.style.width = de.scrollWidth + "px"; block.style.height = de.scrollHeight + "px";
+  const r = document.querySelector(sel).getBoundingClientRect(), sx = window.scrollX, sy = window.scrollY, pad = 6;
+  const hx = r.left + sx - pad, hy = r.top + sy - pad, hw = r.width + 2 * pad, hh = r.height + 2 * pad;
+  Object.assign(hole.style, {left: hx + "px", top: hy + "px", width: hw + "px", height: hh + "px"});
+  const names = {mix: "Mix orbitals", molecules: "Molecules", practice: "Practice"};
+  card.innerHTML = `<div class="tstep">${names[tour.mode]} · ${tour.i + 1} of ${n}</div><div>${text}</div>
+    <div class="tbtns"><button class="skip" data-t="skip">Skip tour</button>${tour.i ? '<button data-t="back">Back</button>' : ""}
+    <button class="primary" data-t="next">${tour.i < n - 1 ? "Next" : "Got it"}</button></div>`;
+  const cw = card.offsetWidth, ch = card.offsetHeight, docH = de.scrollHeight;
+  let cy = hy + hh + 12;
+  if (cy + ch > docH - 8 && hy - ch - 12 > 0) cy = hy - ch - 12;
+  const cx = Math.max(16 + sx, Math.min(hx, sx + de.clientWidth - cw - 16));
+  Object.assign(card.style, {left: cx + "px", top: cy + "px"});
+  if (scroll) {
+    const top = Math.min(hy, cy), h = Math.max(hy + hh, cy + ch) - top;
+    let f = document.getElementById("tour-focus");
+    if (!f) { f = document.createElement("div"); f.id = "tour-focus"; f.style.cssText = "position:absolute;left:0;width:1px;pointer-events:none"; document.body.appendChild(f); }
+    f.style.top = top + "px"; f.style.height = h + "px";
+    f.scrollIntoView({block: h < window.innerHeight * 0.9 ? "center" : "start", behavior: "smooth"});
+    card.querySelector('[data-t="next"]').focus({preventScroll: true});
+  }
+}
+function tourEnd(markSeen) {
+  if (!tour.els) return;
+  if (markSeen) tourMark(tour.mode);
+  for (const e of Object.values(tour.els)) e.remove();
+  tour.els = null; tour.mode = null;
+}
+window.addEventListener("resize", () => tourShow(false));
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && tour.els) tourEnd(true); });
+(function init() {
+  const q = new URLSearchParams(location.search), m = q.get("mode");
+  if (q.get("title") === "0") $("title").style.display = "none";
+  if (q.get("tour") === "0") tour.auto = false;
+  if (GEN[q.get("type")]) S.type = q.get("type"); if (MOLS[q.get("molecule")]) S.mol = q.get("molecule");
+  $("tour-btn").onclick = () => tourStart(S.mode); view("front");
+  setMode(["molecules", "practice"].includes(m) ? m : "mix"); requestAnimationFrame(loop);
+})();
+// tell an embedding page (filter_chemsim) how tall we are
+(function () {
+  if (window.parent === window) return;
+  const send = () => window.parent.postMessage({chemsim: "height", h: document.documentElement.scrollHeight}, "*");
+  new ResizeObserver(send).observe(document.body); window.addEventListener("load", send);
+})();
+</script>
+<script>
+// Full-screen view (opened from Moodle with ?back=...): show a bar that leads back to the course page.
+(function () {
+  if (window.parent !== window) return;
+  var b = new URLSearchParams(location.search).get("back"), u;
+  if (!b) return;
+  try { u = new URL(b, location.href); } catch (e) { return; }
+  if (u.origin !== location.origin) return;   // only ever lead back into this site
+  var bar = document.createElement("div");
+  bar.setAttribute("style", "position:sticky;top:0;z-index:50;background:#1e293b;margin:-12px -16px 12px;padding:8px 16px;display:flex;align-items:center;gap:12px");
+  var a = document.createElement("a");
+  a.href = u.href; a.textContent = "\u2190 Back to FHSChem";
+  a.setAttribute("style", "color:#fff;font:bold 15px Arial,sans-serif;text-decoration:none;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#334155");
+  bar.appendChild(a);
+  document.body.insertBefore(bar, document.body.firstChild);
+})();
+</script>
+<script>
+// − / + buttons on every slider (also sliders added later): one step per tap, hold to repeat.
+(function () {
+  var css = document.createElement("style");
+  css.textContent = ".rng{display:flex;align-items:center;gap:4px;flex:1 1 220px;min-width:210px}" +
+    ".rng>input[type=range]{flex:1 1 auto;min-width:90px;width:auto}" +
+    ".rng>button.nudge{flex:0 0 auto;min-width:38px;width:38px;min-height:38px;padding:0;font-size:20px;line-height:1;font-weight:bold;touch-action:manipulation;-webkit-user-select:none;user-select:none}" +
+    ".rng>button.nudge:disabled{opacity:.35}";
+  document.head.appendChild(css);
+  function dec(x) { var s = String(x); return s.indexOf(".") < 0 ? 0 : s.length - s.indexOf(".") - 1; }
+  function bump(r, dir) {
+    if (r.disabled) return false;
+    var step = parseFloat(r.step) || 1, min = parseFloat(r.min), max = parseFloat(r.max), v = parseFloat(r.value);
+    if (isNaN(min)) min = 0; if (isNaN(max)) max = 100;
+    var n = Math.round((v - min) / step + dir) * step + min;
+    n = Math.max(min, Math.min(max, +n.toFixed(Math.max(dec(step), dec(min)))));
+    if (n === v) return false;
+    r.value = n;
+    r.dispatchEvent(new Event("input", {bubbles: true}));
+    r.dispatchEvent(new Event("change", {bubbles: true}));
+    return true;
+  }
+  function button(r, dir) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "nudge"; b.textContent = dir < 0 ? "−" : "+";
+    b.setAttribute("aria-label", (dir < 0 ? "Decrease " : "Increase ") + (r.getAttribute("aria-label") || "value"));
+    var t1 = null, t2 = null;
+    function stop() { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
+    b.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); stop(); bump(r, dir);
+      t1 = setTimeout(function () { t2 = setInterval(function () { if (!bump(r, dir)) stop(); }, 70); }, 400);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, stop); });
+    b.addEventListener("click", function (e) { if (e.detail === 0) bump(r, dir); });   // keyboard
+    return b;
+  }
+  function wrap(r) {
+    if (r.dataset.nudge || !r.parentNode) return;
+    r.dataset.nudge = "1";
+    var w = document.createElement("span"); w.className = "rng";
+    r.parentNode.insertBefore(w, r);
+    var minus = button(r, -1), plus = button(r, 1);
+    w.appendChild(minus); w.appendChild(r); w.appendChild(plus);
+    r._nudge = [minus, plus];
+  }
+  function sync() {
+    var all = document.querySelectorAll('input[type=range]');
+    for (var i = 0; i < all.length; i++) {
+      wrap(all[i]);
+      var r = all[i]; if (r._nudge) { r._nudge[0].disabled = r._nudge[1].disabled = r.disabled; }
+    }
+  }
+  sync();
+  var busy = false;
+  new MutationObserver(function () { if (busy) return; busy = true; requestAnimationFrame(function () { sync(); busy = false; }); })
+    .observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"]});
+})();
+</script>
+<script>
+// Full-screen view on a big screen: zoom the whole sim to fill the window, as far as the height allows (no scrolling).
+// Not inside Moodle (the frame there sizes itself), never smaller than normal, ?fit=0 turns it off.
+(function () {
+  if (window.parent !== window || new URLSearchParams(location.search).get("fit") === "0") return;
+  var body = document.body, de = document.documentElement, z = 1, busy = false, tallest = 0, inner = "";
+  var NATW = 1180;                                  // the layout's max-width
+  function natural() {                              // the page height at normal size
+    return (body.getBoundingClientRect().bottom + window.scrollY) / z;
+  }
+  function fit() {
+    busy = false;
+    var size = window.innerWidth + "x" + window.innerHeight;
+    if (size !== inner) { inner = size; tallest = 0; }           // new window size: start over
+    tallest = Math.max(tallest, natural());                        // same size on every tab: fit the tallest one seen
+    var want = Math.min(window.innerWidth / NATW, (window.innerHeight - 16) / tallest, 2);
+    if (want < 1.05) want = 1;
+    if (Math.abs(want - z) < 0.02) return;
+    z = want; body.style.zoom = z === 1 ? "" : String(z);
+    window.dispatchEvent(new Event("resize"));                     // lets an open tour and the sim re-measure
+  }
+  function later() { if (!busy) { busy = true; requestAnimationFrame(fit); } }
+  // the guided tour measures the screen; keep its layers outside the zoomed page
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      m.addedNodes.forEach(function (n) {
+        if (n.nodeType === 1 && (n.id === "tour-focus" || /\btour-(block|hole|card)\b/.test(n.className))) de.appendChild(n);
+      });
+    });
+    later();
+  }).observe(body, {childList: true, subtree: true});
+  window.addEventListener("resize", later);
+  window.addEventListener("load", later);
+  later();
+})();
+</script>
+<script>
+// "Reset" button next to the "?" button: starts the simulation over exactly as it was opened (useful in the Moodle web app,
+// which has no reload button). Inside a Moodle page only the simulation reloads.
+(function () {
+  var tb = document.getElementById("tour-btn");
+  if (!tb) return;
+  var css = document.createElement("style");
+  css.textContent = ".resetbtn{margin-left:auto;align-self:center;height:34px;min-height:34px;padding:0 12px;border-radius:17px;" +
+    "border:2px solid #cbd5e1;background:#fff;color:#475569;font-weight:bold;font-size:14px}" +
+    ".resetbtn:hover{background:#f1f5f9}.resetbtn+.tourbtn{margin-left:8px}";
+  document.head.appendChild(css);
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "resetbtn"; b.textContent = "↺ Reset";
+  b.title = "Start this simulation over"; b.setAttribute("aria-label", "Start this simulation over");
+  b.addEventListener("click", function () {
+    if (window.confirm("Start this simulation over? Everything you did here will be cleared.")) window.location.reload();
+  });
+  if (getComputedStyle(tb).cssFloat === "right") {              // "?" floats right (equilibrium): float Reset just left of it
+    b.style.cssFloat = "right"; b.style.margin = "0 8px 0 0"; tb.parentNode.insertBefore(b, tb.nextSibling);
+  } else tb.parentNode.insertBefore(b, tb);
+})();
+</script>
+</body>
+</html>

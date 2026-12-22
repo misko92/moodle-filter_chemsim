@@ -127,6 +127,49 @@ final class text_filter_test extends \advanced_testcase {
         $this->assertStringContainsString('galvanic.html?left=Cu&amp;right=Ag&amp;predict=1', $out);
     }
 
+    public function test_animation(): void {
+        $out = $this->run_filter('<p>[chemanim dissolving title=0 src=x]</p>');
+        $this->assertStringContainsString('/filter/chemsim/anims/player.html?anim=dissolving&amp;lang=en&amp;title=0&amp;v=', $out);
+        $this->assertStringContainsString('title="Dissolving an ionic compound"', $out);
+        $this->assertStringNotContainsString('src=x', $out);
+        $this->assertStringContainsString('lang=es&amp;', $this->run_filter('[chemanim dissolving lang=es]'));
+    }
+
+    public function test_animation_gallery(): void {
+        $out = $this->run_filter('[chemanim] and [chemanim height=500]');
+        $this->assertSame(2, preg_match_all('~<iframe[^>]*anims/player\.html\?lang=en&amp;v=~', $out));
+        $this->assertStringContainsString('height:500px', $out);
+        $this->assertStringContainsString('title="Chemistry animations"', $out);
+    }
+
+    public function test_animation_and_simulation_names_are_separate(): void {
+        $text = '[chemanim pes] [chemsim dissolving]';
+        $this->assertSame($text, $this->run_filter($text));
+    }
+
+    public function test_every_animation_is_complete(): void {
+        $index = file_get_contents(__DIR__ . '/../anims/index.js');
+        preg_match_all('/name: "([a-z0-9_]+)"/', $index, $m);
+        $this->assertEqualsCanonicalizing(\filter_chemsim\local\anims::names(), $m[1]);
+        foreach (\filter_chemsim\local\anims::names() as $name) {
+            $this->assertFileExists(__DIR__ . '/../anims/' . $name . '.js');
+            $this->assertFileExists(__DIR__ . '/../anims/' . $name . '.jpg');
+            $this->assertTrue(get_string_manager()->string_exists('anim_' . $name, 'filter_chemsim'));
+        }
+    }
+
+    public function test_simulation_gallery(): void {
+        $out = $this->run_filter('[chemsim]');
+        $this->assertStringContainsString('/filter/chemsim/sims/gallery.html', $out);
+        // The gallery page lists exactly the registered simulations, and each one has a picture.
+        $dir = __DIR__ . '/../sims/';
+        preg_match_all('/^\s*\{"name": "(\w+)"/m', file_get_contents($dir . 'gallery.html'), $m);
+        $this->assertEqualsCanonicalizing(\filter_chemsim\local\sims::names(), $m[1]);
+        foreach ($m[1] as $name) {
+            $this->assertFileExists($dir . $name . '.jpg');
+        }
+    }
+
     public function test_text_without_shortcode_unchanged(): void {
         $text = '<p>No simulations here [chem] at all.</p>';
         $this->assertSame($text, $this->run_filter($text));

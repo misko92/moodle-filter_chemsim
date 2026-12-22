@@ -45,6 +45,12 @@ class sims {
         ],
         'gaslaws' => ['file' => 'gaslaws.html', 'height' => 1000, 'options' => ['mode', 'graph', 'gas', 'title', 'tour']],
         'gibbs' => ['file' => 'gibbs.html', 'height' => 900, 'options' => ['mode', 'reaction', 'title', 'tour']],
+        'geometry' => [
+            'file' => 'geometry.html',
+            'height' => 760,
+            'options' => ['mode', 'atoms', 'pairs', 'molecule', 'title', 'tour'],
+        ],
+        'hybrid' => ['file' => 'hybrid.html', 'height' => 760, 'options' => ['mode', 'type', 'molecule', 'title', 'tour']],
         'goldfoil' => ['file' => 'goldfoil.html', 'height' => 950, 'options' => ['mode', 'metal', 'model', 'title', 'tour']],
         'imf' => ['file' => 'imf.html', 'height' => 950, 'options' => ['mode', 'a', 'b', 'series', 'title', 'tour']],
         'kinetics' => ['file' => 'kinetics.html', 'height' => 1000, 'options' => ['mode', 'order', 'title', 'tour']],
@@ -59,12 +65,18 @@ class sims {
     ];
 
     /**
-     * Look up a simulation.
+     * Look up a simulation, or the gallery of all of them.
      *
-     * @param string $name shortcode name, e.g. "pes"
-     * @return array|null [file, height, options] or null if unknown
+     * @param string $name shortcode name, e.g. "pes", or '' for the gallery
+     * @return array|null [file, height, options, params, string] or null if unknown
      */
     public static function get(string $name): ?array {
+        if ($name === '') {
+            return [
+                'file' => 'gallery.html', 'height' => 600, 'options' => ['lang', 'title'],
+                'params' => ['lang' => current_language()], 'string' => 'simgallery',
+            ];
+        }
         return self::SIMS[strtolower($name)] ?? null;
     }
 

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chemistry simulations</title>
+<!-- [chemsim] without a name: a card for every simulation. Each one opens below an "All simulations" link. -->
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: #fff; color: #1f2937; font-family: Arial, Helvetica, sans-serif; font-size: 15px; }
+#page { padding: 12px 16px 16px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 8px; }
+#all { display: inline-block; padding: 12px 16px; color: #1d4ed8; }
+a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+#gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+#gallery a { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid #e5e7eb; border-radius: 10px; background: #f8fafc; color: inherit; text-decoration: none; }
+#gallery a:hover { border-color: #1d4ed8; }
+#gallery img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: top; border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 4px; background: #fff; }
+#gallery b { color: #1d4ed8; font-size: 16px; }
+#gallery span { font-size: 14px; color: #5b6472; }
+#sim { display: block; width: 100%; height: 1000px; border: 0; }
+</style>
+</head>
+<body>
+<a id="all" hidden></a>
+<div id="page"><h1 id="title"></h1><div id="gallery"></div></div>
+<iframe id="sim" allow="fullscreen" hidden></iframe>
+<script>
+"use strict";
+const SIMS = [
+  {"name": "beerslaw", "title": {"en": "Beer's law and spectrophotometry", "es": "Ley de Beer y espectrofotometría"}, "about": {"en": "Shine light through a solution and build a calibration line.", "es": "Haz pasar luz por una solución y construye una recta de calibración."}},
+  {"name": "massspec", "title": {"en": "Mass spectrometry of elements", "es": "Espectrometría de masas de los elementos"}, "about": {"en": "Read isotope peaks and find average atomic mass.", "es": "Lee los picos de los isótopos y calcula la masa atómica promedio."}},
+  {"name": "cathoderay", "title": {"en": "Thomson's cathode ray tube: e/m of the electron", "es": "Tubo de rayos catódicos de Thomson: e/m del electrón"}, "about": {"en": "Bend an electron beam with electric and magnetic fields.", "es": "Desvía un haz de electrones con campos eléctricos y magnéticos."}},
+  {"name": "goldfoil", "title": {"en": "Rutherford's gold foil experiment", "es": "Experimento de la lámina de oro de Rutherford"}, "about": {"en": "Fire alpha particles at a thin metal foil.", "es": "Dispara partículas alfa a una lámina metálica delgada."}},
+  {"name": "photoelectric", "title": {"en": "The photoelectric effect", "es": "El efecto fotoeléctrico"}, "about": {"en": "Change the light and see when electrons come off a metal.", "es": "Cambia la luz y observa cuándo salen electrones de un metal."}},
+  {"name": "spectra", "title": {"en": "Line spectra and energy levels", "es": "Espectros de líneas y niveles de energía"}, "about": {"en": "Match the colored lines to jumps between energy levels.", "es": "Relaciona las líneas de color con saltos entre niveles de energía."}},
+  {"name": "orbitals", "title": {"en": "The quantum mechanical atom: shells, subshells and orbitals", "es": "El átomo cuántico: capas, subcapas y orbitales"}, "about": {"en": "Explore shells, subshells and orbital shapes.", "es": "Explora capas, subcapas y formas de los orbitales."}},
+  {"name": "pes", "title": {"en": "Photoelectron spectroscopy builder", "es": "Constructor de espectroscopía fotoelectrónica"}, "about": {"en": "Build the PES graph of an element, peak by peak.", "es": "Construye el espectro PES de un elemento, pico por pico."}},
+  {"name": "trends", "title": {"en": "Periodic trends: radius, ionization energy, electronegativity and ions", "es": "Tendencias periódicas: radio, energía de ionización, electronegatividad e iones"}, "about": {"en": "Compare elements across the periodic table.", "es": "Compara elementos en la tabla periódica."}},
+  {"name": "lewis", "title": {"en": "Lewis structures and molecular shape", "es": "Estructuras de Lewis y geometría molecular"}, "about": {"en": "Draw Lewis structures and see the 3D shape.", "es": "Dibuja estructuras de Lewis y observa la forma en 3D."}},
+  {"name": "geometry", "title": {"en": "Molecular geometry in 3D (VSEPR)", "es": "Geometría molecular en 3D (RPECV)"}, "about": {"en": "Add atoms and lone pairs, and turn the shape they make.", "es": "Agrega átomos y pares libres, y gira la forma que producen."}},
+  {"name": "hybrid", "title": {"en": "Hybrid orbitals in 3D: sp, sp² and sp³", "es": "Orbitales híbridos en 3D: sp, sp² y sp³"}, "about": {"en": "Mix s and p orbitals, then turn them to see the shape from any side.", "es": "Mezcla orbitales s y p, y gíralos para ver la forma desde cualquier lado."}},
+  {"name": "gibbs", "title": {"en": "Gibbs free energy: ΔG = ΔH − TΔS", "es": "Energía libre de Gibbs: ΔG = ΔH − TΔS"}, "about": {"en": "See how temperature decides if a reaction is favorable.", "es": "Observa cómo la temperatura decide si una reacción es favorable."}},
+  {"name": "imf", "title": {"en": "Intermolecular forces and boiling points", "es": "Fuerzas intermoleculares y puntos de ebullición"}, "about": {"en": "Compare forces between molecules and their boiling points.", "es": "Compara las fuerzas entre moléculas y sus puntos de ebullición."}},
+  {"name": "vaporpressure", "title": {"en": "Vapor pressure and phase changes", "es": "Presión de vapor y cambios de fase"}, "about": {"en": "Heat a liquid and watch its vapor pressure.", "es": "Calienta un líquido y observa su presión de vapor."}},
+  {"name": "gaslaws", "title": {"en": "Gas laws: piston, partial pressures and collisions", "es": "Leyes de los gases: pistón, presiones parciales y colisiones"}, "about": {"en": "Change P, V, n and T with a piston.", "es": "Cambia P, V, n y T con un pistón."}},
+  {"name": "boltzmann", "title": {"en": "Maxwell-Boltzmann distribution", "es": "Distribución de Maxwell-Boltzmann"}, "about": {"en": "See how temperature and mass change molecular speeds.", "es": "Observa cómo la temperatura y la masa cambian las velocidades."}},
+  {"name": "kinetics", "title": {"en": "Integrated rate laws: concentration vs time", "es": "Leyes de velocidad integradas: concentración frente al tiempo"}, "about": {"en": "Find the reaction order from the straight-line graph.", "es": "Halla el orden de reacción con la gráfica que da una recta."}},
+  {"name": "equilibrium", "title": {"en": "Equilibrium box: Le Chatelier's principle", "es": "Caja de equilibrio: principio de Le Chatelier"}, "about": {"en": "Disturb an equilibrium and watch it shift.", "es": "Altera un equilibrio y observa cómo se desplaza."}},
+  {"name": "solubility", "title": {"en": "Solubility box: Ksp", "es": "Caja de solubilidad: Ksp"}, "about": {"en": "Add ions and see when a precipitate forms.", "es": "Agrega iones y observa cuándo se forma un precipitado."}},
+  {"name": "titration", "title": {"en": "Titrations and buffers", "es": "Valoraciones y disoluciones amortiguadoras"}, "about": {"en": "Add base drop by drop and follow the pH curve.", "es": "Agrega base gota a gota y sigue la curva de pH."}},
+  {"name": "galvanic", "title": {"en": "Galvanic cell", "es": "Celda galvánica"}, "about": {"en": "Choose two half-cells and predict the voltage.", "es": "Elige dos semiceldas y predice el voltaje."}},
+  {"name": "electrolysis", "title": {"en": "Electrolysis: Faraday's law and products", "es": "Electrólisis: ley de Faraday y productos"}, "about": {"en": "Use electricity to plate metals and split compounds.", "es": "Usa electricidad para depositar metales y separar compuestos."}}
+];
+(() => {
+  const q = new URLSearchParams(location.search), lang = (q.get("lang") || "en").slice(0, 2) === "es" ? "es" : "en", ver = q.get("v"), $ = id => document.getElementById(id);
+  const file = (f, more = {}) => f + "?" + new URLSearchParams({...more, ...(ver ? {v: ver} : {})}), sim = SIMS.find(s => s.name === q.get("sim"));
+  const send = () => { if (window.parent !== window) window.parent.postMessage({chemsim: "height", h: Math.ceil(document.body.getBoundingClientRect().height)}, "*"); };
+  document.documentElement.lang = lang;
+  if (sim) {
+    const p = new URLSearchParams(q); p.delete("sim");
+    $("page").hidden = true; $("all").hidden = $("sim").hidden = false;
+    $("all").href = "?" + p; $("all").textContent = {en: "← All simulations", es: "← Todas las simulaciones"}[lang];
+    document.title = $("sim").title = sim.title[lang];
+    window.addEventListener("message", e => { if (e.source === $("sim").contentWindow && e.data && e.data.chemsim === "height") { $("sim").style.height = Math.max(200, Math.min(4000, Math.ceil(+e.data.h || 0) + 4)) + "px"; send(); } });
+    $("sim").src = file(sim.name + ".html");
+  } else {
+    document.title = $("title").textContent = {en: "Chemistry simulations", es: "Simulaciones de química"}[lang]; $("title").hidden = q.get("title") === "0";
+    for (const s of SIMS) {
+      const p = new URLSearchParams(q); p.set("sim", s.name);
+      const card = document.createElement("a"), img = document.createElement("img"), b = document.createElement("b"), d = document.createElement("span");
+      card.href = "?" + p; img.src = file(s.name + ".jpg"); img.alt = ""; img.loading = "lazy"; b.textContent = s.title[lang]; d.textContent = s.about[lang];
+      card.append(img, b, d); $("gallery").appendChild(card);
+    }
+  }
+  new ResizeObserver(send).observe(document.body);
+  for (const ms of [0, 100, 400, 1000, 2500, 5000]) setTimeout(send, ms);
+  for (const e of ["load", "resize", "orientationchange", "pageshow"]) window.addEventListener(e, () => { send(); setTimeout(send, 300); });
+})();
+// Full-screen view (opened from Moodle with ?back=...): show a bar that leads back to the course page.
+(function () {
+  if (window.parent !== window) return;
+  var b = new URLSearchParams(location.search).get("back"), u;
+  if (!b) return;
+  try { u = new URL(b, location.href); } catch (e) { return; }
+  if (u.origin !== location.origin) return;   // only ever lead back into this site
+  var bar = document.createElement("div");
+  bar.setAttribute("style", "position:sticky;top:0;z-index:50;background:#1e293b;margin:-12px -16px 12px;padding:8px 16px;display:flex;align-items:center;gap:12px");
+  var a = document.createElement("a");
+  a.href = u.href; a.textContent = "\u2190 Back to FHSChem";
+  a.setAttribute("style", "color:#fff;font:bold 15px Arial,sans-serif;text-decoration:none;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#334155");
+  bar.appendChild(a);
+  document.body.insertBefore(bar, document.body.firstChild);
+})();
+</script>
+</body>
+</html>
