@@ -60,6 +60,7 @@ $string['openfull'] = 'Open full screen';
 $string['privacy:metadata'] = 'The Chemistry simulations filter does not store any personal data. The simulations run in the browser.';
 $string['sim_beerslaw'] = 'Beer\'s law and spectrophotometry';
 $string['sim_boltzmann'] = 'Maxwell-Boltzmann distribution';
+$string['sim_bondcurve'] = 'Bond energy: potential energy vs distance';
 $string['sim_cathoderay'] = 'Thomson\'s cathode ray tube: e/m of the electron';
 $string['sim_electrolysis'] = 'Electrolysis: Faraday\'s law and products';
 $string['sim_equilibrium'] = 'Equilibrium box: Le Chatelier\'s principle';

@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bond Energy: Potential Energy vs Distance</title>
+<style>
+:root { --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --card: #f8fafc; --accent: #1d4ed8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); font-family: Arial, Helvetica, sans-serif; font-size: 15px; }
+body { padding: 12px 16px 24px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 6px; }
+h2 { font-size: 15px; margin: 0 0 4px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 10px; align-items: flex-end; }
+.tabs button[data-mode] { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 12px; color: var(--muted); font-weight: bold; margin-bottom: -2px; min-height: 0; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.card { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+canvas { display: block; width: 100%; height: auto; touch-action: none; }
+button { font: inherit; font-size: 14px; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; min-height: 40px; }
+button:hover { background: #f1f5f9; }
+button.on, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+#rx { width: 100%; }
+select, input[type=text] { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1px solid #cbd5e1; min-height: 40px; background: #fff; max-width: 100%; }
+input[type=text] { width: 7em; }
+.ctl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 10px; align-items: center; margin-top: 10px; }
+.ctl > b { font-size: 13px; color: var(--muted); font-weight: normal; text-align: right; }
+.ctl > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+input[type=range] { flex: 1 1 160px; height: 32px; min-width: 140px; }
+.val { font-weight: bold; min-width: 6.5em; }
+.legend { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; align-items: center; }
+.why { font-size: 14px; line-height: 1.5; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
+.big { font-size: 15px; line-height: 1.6; margin-top: 8px; }
+.note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+.ok { color: #047857; } .bad { color: #b91c1c; }
+.mode { display: none; } .mode.active { display: block; }
+table.cases { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 8px; }
+table.cases td, table.cases th { border: 1px solid var(--line); padding: 5px 6px; text-align: center; }
+table.cases th { background: #f1f5f9; font-weight: normal; color: var(--muted); }
+table.cases td.hl { background: #fef3c7; font-weight: bold; outline: 2px solid #f59e0b; }
+.opts button { margin: 4px 6px 0 0; }
+.tourbtn { margin-left: auto; align-self: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); background: #fff; font-weight: bold; font-size: 17px; }
+.tour-block { position: absolute; left: 0; top: 0; z-index: 900; }
+.tour-hole { position: absolute; z-index: 901; border: 3px solid #facc15; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(15, 23, 42, .55); pointer-events: none; transition: all .25s ease; }
+.tour-card { position: absolute; z-index: 902; width: 340px; max-width: calc(100vw - 32px); background: #fff; border-radius: 12px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: 15px; line-height: 1.45; }
+.tour-card .tstep { font-size: 12px; color: var(--muted); font-weight: bold; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
+.tour-card .tbtns { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.tour-card .tbtns .skip { margin-right: auto; border: none; background: none; color: var(--muted); padding: 8px 4px; text-decoration: underline; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips button { flex: 0 1 auto; min-width: 48px; } .chips.small button { padding: 6px 8px; min-height: 36px; }
+#moves button { flex: 1 1 130px; } .dist { display: flex; margin: 10px 0 4px; } .why { min-height: 88px; margin-bottom: 10px; }
+.nums { display: flex; gap: 10px; } .nums div { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; } .nums span { display: block; font-size: 12px; color: var(--muted); } .nums b { font-size: 19px; }
+button:disabled { opacity: .45; cursor: default; } table.cases tr.hl td { background: #fef3c7; } table.cases td button { border: none; background: none; font-weight: bold; min-height: 32px; padding: 2px 10px; } table.cases tr[data-i] { cursor: pointer; }
+.score { font-size: 13px; color: var(--muted); } #m-practice .opts { display: flex; flex-wrap: wrap; } #m-practice .opts button { flex: 1 1 40%; min-height: 46px; }
+</style>
+</head>
+<body>
+<h1 id="title">Bond Energy: Potential Energy vs Distance</h1>
+<nav class="tabs" id="tabs">
+  <button data-mode="explore">One bond</button>
+  <button data-mode="compare">Compare bonds</button>
+  <button data-mode="practice">Practice</button>
+  <button id="tour-btn" class="tourbtn" aria-label="Show how this page works" title="How this page works">?</button>
+</nav>
+<div class="row">
+  <div class="card" style="flex:1 1 600px" id="graphcard">
+    <canvas id="cv" width="680" height="550" role="img" aria-label="Potential energy against the distance between two nuclei"></canvas>
+  </div>
+  <div class="card" style="flex:1 1 380px">
+    <section class="mode" id="m-explore">
+      <h2>Bond</h2>
+      <div class="chips" id="bonds"></div>
+      <h2 style="margin-top:12px">Move the atoms</h2>
+      <div class="chips" id="moves"><button id="b-join" class="primary">▶ Bring together</button><button id="b-apart">▶ Pull apart</button></div>
+      <div class="dist"><input type="range" id="dist" aria-label="Distance between the nuclei"></div>
+      <div class="nums"><div><span>Distance</span><b id="n-r"></b></div><div><span>Potential energy</span><b id="n-v"></b></div></div>
+      <div class="why" id="why"></div>
+      <div class="chips"><button id="b-mark" aria-pressed="false">Mark bond length and energy</button><button id="b-all" aria-pressed="false">Show whole curve</button></div>
+    </section>
+    <section class="mode" id="m-compare">
+      <h2>Compare</h2>
+      <div class="chips" id="sets"></div>
+      <h2 style="margin-top:12px">Or choose up to 4 bonds</h2>
+      <div class="chips small" id="pick"></div>
+      <table class="cases" id="tbl"></table>
+      <div class="why" id="cwhy"></div>
+    </section>
+    <section class="mode" id="m-practice">
+      <div class="score" id="score"></div>
+      <div class="big" id="pq"></div>
+      <div class="opts" id="popts"></div>
+      <div class="why" id="pfb" hidden></div>
+      <div style="margin-top:10px"><button id="b-next" class="primary" hidden>Next question</button></div>
+    </section>
+  </div>
+</div>
+<div class="note">Simplified model: the shape of each curve is calculated from the bond's length, energy and stiffness, and the depth of the well is drawn as the bond energy. For C–C, C=C and C≡C the rest of the molecule is left out and the energies are averages.</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+// ---------------------------------------------------------------- data: bond length (pm), bond energy (kJ/mol), stiffness (N/m), axis (pm), atoms
+const B = {
+  H2:  {n: "H–H", m: "H₂", r: 74, D: 436, k: 575, x: 350, a: "HH", o: 1},
+  HF:  {n: "H–F", m: "HF", r: 92, D: 567, k: 966, x: 450, a: "HF", o: 1},
+  HCl: {n: "H–Cl", m: "HCl", r: 127, D: 431, k: 516, x: 600, a: ["H", "Cl"], o: 1},
+  HBr: {n: "H–Br", m: "HBr", r: 141, D: 366, k: 412, x: 700, a: ["H", "Br"], o: 1},
+  HI:  {n: "H–I", m: "HI", r: 161, D: 299, k: 314, x: 800, a: "HI", o: 1},
+  F2:  {n: "F–F", m: "F₂", r: 142, D: 155, k: 470, x: 450, a: "FF", o: 1},
+  Cl2: {n: "Cl–Cl", m: "Cl₂", r: 199, D: 242, k: 323, x: 600, a: ["Cl", "Cl"], o: 1},
+  Br2: {n: "Br–Br", m: "Br₂", r: 228, D: 193, k: 246, x: 700, a: ["Br", "Br"], o: 1},
+  I2:  {n: "I–I", m: "I₂", r: 267, D: 151, k: 172, x: 800, a: "II", o: 1},
+  O2:  {n: "O=O", m: "O₂", r: 121, D: 498, k: 1177, x: 400, a: "OO", o: 2},
+  N2:  {n: "N≡N", m: "N₂", r: 110, D: 945, k: 2295, x: 400, a: "NN", o: 3},
+  C1:  {n: "C–C", m: "C–C", r: 154, D: 347, k: 450, x: 450, a: "CC", o: 1},
+  C2:  {n: "C=C", m: "C=C", r: 134, D: 614, k: 960, x: 450, a: "CC", o: 2},
+  C3:  {n: "C≡C", m: "C≡C", r: 120, D: 839, k: 1560, x: 450, a: "CC", o: 3}
+};
+for (const b of Object.values(B)) b.b = Math.sqrt(b.k * 6.022e23 / (2 * b.D * 1000)) * 1e-12;   // curve width, 1/pm
+const ATOM = {H: [41, "#94a3b8"], F: [78, "#65a30d"], Cl: [109, "#16a34a"], Br: [125, "#b45309"], I: [147, "#7c3aed"], O: [67, "#dc2626"], N: [61, "#2563eb"], C: [75, "#475569"]};
+const SETS = {
+  order: ["Single, double, triple", ["C1", "C2", "C3"], "Same two atoms, but more shared pairs. More electrons between the nuclei pull them closer together and hold them more tightly, so the bond is <b>shorter</b> and the well is <b>deeper</b>: more energy is needed to break it."],
+  hx: ["H–F to H–I", ["HF", "HCl", "HBr", "HI"], "Going down the group the halogen atom gets bigger. The shared electrons are farther from its nucleus, so the bond is <b>longer</b> and the well is <b>shallower</b>: the bond is weaker."],
+  hal: ["F₂ to I₂", ["F2", "Cl2", "Br2", "I2"], "From Cl₂ to I₂ the atoms get bigger, so the bond gets longer and weaker. <b>F₂ is an exception:</b> it is the shortest but not the strongest. The atoms are so small that their lone pairs are crowded together and repel."],
+  diat: ["N₂, O₂, F₂", ["N2", "O2", "F2"], "Triple, double and single bond. The atoms are about the same size, so the number of shared pairs decides: more shared pairs make a <b>shorter, stronger</b> bond."]
+};
+const COL = ["#1d4ed8", "#dc2626", "#047857", "#b45309"];
+const S = {mode: "explore", bond: "H2", r: 0, lo: 0, hi: 0, mark: false, all: false, set: "order", list: ["C1", "C2", "C3"], hot: -1, q: null, right: 0, done: 0, anim: 0};
+const PE = (b, r) => { const u = Math.exp(-b.b * (r - b.r)); return b.D * (u * u - 2 * u); };
+const rMin = b => Math.ceil(b.r - Math.log(1 + Math.sqrt(1.5)) / b.b), rMax = b => Math.round(b.x * 0.94);
+const num = v => (v < 0 ? "−" : "") + Math.abs(v), kj = v => num(Math.round(v) || 0);
+// ---------------------------------------------------------------- drawing
+const cv = $("cv"), g = cv.getContext("2d");
+let W = 0, H = 0;
+function size(h) { const w = innerWidth < 560 ? 430 : 680; if (h === H && w === W) return; H = h; W = w; P.x1 = W - 16; const k = Math.min(3, (window.devicePixelRatio || 1) * 1.5); cv.width = W * k; cv.height = h * k; g.setTransform(k, 0, 0, k, 0, 0); }
+const P = {x0: 66, x1: 664, y0: 0, y1: 0, xm: 350, lo: -500, hi: 250};
+const X = r => P.x0 + r / P.xm * (P.x1 - P.x0), Y = v => P.y0 + (P.hi - v) / (P.hi - P.lo) * (P.y1 - P.y0);
+function text(s, x, y, col = "#1f2937", font = "13px Arial", al = "center", halo = false) { g.font = font; g.textAlign = al; if (halo) { g.lineWidth = 4; g.lineJoin = "round"; g.strokeStyle = "rgba(255,255,255,.92)"; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); }
+function line(x0, y0, x1, y1, col, w = 1, dash = []) { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]); }
+function arrow(x0, y0, x1, y1, col, w = 3, both = false) {
+  const a = Math.atan2(y1 - y0, x1 - x0), s = 5 + w * 1.6, L = Math.hypot(x1 - x0, y1 - y0); if (L < 3) return; const n = Math.min(s, L);
+  line(x0 + (both ? n * 0.8 * Math.cos(a) : 0), y0 + (both ? n * 0.8 * Math.sin(a) : 0), x1 - n * 0.8 * Math.cos(a), y1 - n * 0.8 * Math.sin(a), col, w);
+  const head = (x, y, t) => { g.fillStyle = col; g.beginPath(); g.moveTo(x, y); g.lineTo(x - n * Math.cos(t - 0.45), y - n * Math.sin(t - 0.45)); g.lineTo(x - n * Math.cos(t + 0.45), y - n * Math.sin(t + 0.45)); g.fill(); };
+  head(x1, y1, a); if (both) head(x0, y0, a + Math.PI);
+}
+const step = (range, n) => { const s = range / n, p = Math.pow(10, Math.floor(Math.log10(s))); return [1, 2, 2.5, 5, 10].map(m => m * p).find(v => v >= s); };
+function axes(top, bottom, xm, lo, hi) {
+  Object.assign(P, {y0: top, y1: bottom, xm, lo, hi});
+  g.fillStyle = "#fff"; g.fillRect(P.x0, top, P.x1 - P.x0, bottom - top);
+  const sy = step(hi - lo, 7), sx = step(xm, W < 500 ? 5 : 8);
+  for (let v = Math.ceil(lo / sy) * sy; v <= hi; v += sy) { line(P.x0, Y(v), P.x1, Y(v), "#e2e8f0"); text(num(v), P.x0 - 6, Y(v) + 4, "#6b7280", "12px Arial", "right"); }
+  for (let r = 0; r <= xm; r += sx) { line(X(r), top, X(r), bottom, "#eef2f7"); text(r, X(r), bottom + 16, "#6b7280", "12px Arial"); }
+  line(P.x0, top, P.x0, bottom, "#475569", 1.5); line(P.x0, bottom, P.x1, bottom, "#475569", 1.5); line(P.x0, Y(0), P.x1, Y(0), "#1f2937", 1.5);
+  text("Distance between the nuclei (pm)", (P.x0 + P.x1) / 2, bottom + 36, "#1f2937", "bold 13px Arial");
+  g.save(); g.translate(15, (top + bottom) / 2); g.rotate(-Math.PI / 2); text("Potential energy (kJ/mol)", 0, 0, "#1f2937", "bold 13px Arial"); g.restore();
+}
+function curve(b, a, z, col, w = 3.5, dash = []) {
+  if (z <= a) return;
+  g.save(); g.beginPath(); g.rect(P.x0, P.y0, P.x1 - P.x0, P.y1 - P.y0); g.clip(); g.strokeStyle = col; g.lineWidth = w; g.lineJoin = "round"; g.setLineDash(dash); g.beginPath();
+  const n = 240; for (let i = 0; i <= n; i++) { const r = a + (z - a) * i / n; i ? g.lineTo(X(r), Y(PE(b, r))) : g.moveTo(X(r), Y(PE(b, r))); }
+  g.stroke(); g.restore();
+}
+function atom(el, x, y) {
+  const [rad, col] = ATOM[el], R = rad / P.xm * (P.x1 - P.x0), f = g.createRadialGradient(x, y, 2, x, y, R);
+  f.addColorStop(0, col + "cc"); f.addColorStop(0.55, col + "66"); f.addColorStop(1, col + "14");
+  g.fillStyle = f; g.beginPath(); g.arc(x, y, R, 0, 6.2832); g.fill(); g.strokeStyle = col + "88"; g.lineWidth = 1.2; g.stroke();
+}
+function nucleus(el, x, y) { g.fillStyle = "#fff"; g.strokeStyle = ATOM[el][1]; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 13, 0, 6.2832); g.fill(); g.stroke(); text(el, x, y + 5, "#1f2937", "bold 14px Arial"); }
+const MIDY = 104, GTOP = 218;
+function drawExplore() {
+  size(550); g.clearRect(0, 0, W, H);
+  const b = B[S.bond], r = S.r; axes(GTOP, H - 46, b.x, -b.D * 1.18, b.D * 0.55);
+  // the atoms, lined up with the graph: left nucleus at 0, right nucleus above the point
+  const xa = X(0), xb = X(r), vis = [b.a[0], b.a[1]];
+  g.save(); g.beginPath(); g.rect(0, 0, W, GTOP - 6); g.clip(); atom(vis[0], xa, MIDY); atom(vis[1], xb, MIDY); g.restore();
+  // attraction and repulsion on each atom; arrow length follows the square root of the force so both fit
+  const f = Math.exp(-b.b * (r - b.r)), L = v => Math.min(120, 46 * v), at = L(Math.sqrt(f)), re = L(f);
+  const up = 2 * at > xb - xa - 8 ? 13 : 0;   // very close: one arrow above the other, so they stay two arrows
+  if (at > 4) { arrow(xb, MIDY - 26, xb - at, MIDY - 26, "#1d4ed8", 4); arrow(xa, MIDY - 26 - up, xa + at, MIDY - 26 - up, "#1d4ed8", 4); }
+  if (re > 4) { arrow(xb, MIDY + 26, xb + re, MIDY + 26, "#dc2626", 4); arrow(xa, MIDY + 26, Math.max(4, xa - re), MIDY + 26, "#dc2626", 4); }
+  nucleus(vis[0], xa, MIDY); nucleus(vis[1], xb, MIDY);
+  text("→ ← attraction", P.x1, 18, "#1d4ed8", "bold 13px Arial", "right", true); text("← → repulsion", P.x1, 36, "#b91c1c", "bold 13px Arial", "right", true);
+  line(xb, MIDY + 14, xb, Y(Math.min(PE(b, r), P.hi)), "#94a3b8", 1.2, [4, 4]);
+  // curve so far
+  if (S.all) curve(b, rMin(b) - 10, b.x, "#93c5fd", 3);
+  curve(b, S.lo, S.hi, "#1d4ed8");
+  const seen = S.all || (S.lo <= b.r && S.hi >= b.r);
+  if (S.mark && seen) {
+    line(X(b.r), Y(0), X(b.r), P.y1, "#b45309", 2, [6, 4]); text(`bond length ${b.r} pm`, X(b.r) + 8, P.y1 - 7, "#92400e", "bold 13px Arial", "left", true);
+    const xe = X(Math.min(b.x * 0.62, b.r + 4.2 / b.b)); line(X(b.r), Y(-b.D), xe + 10, Y(-b.D), "#047857", 1.5, [6, 4]); arrow(xe, Y(0), xe, Y(-b.D), "#047857", 2.5, true);
+    text("bond energy", xe + 10, Y(-b.D / 2) - 3, "#047857", "bold 13px Arial", "left", true); text(`${b.D} kJ/mol`, xe + 10, Y(-b.D / 2) + 15, "#047857", "bold 13px Arial", "left", true);
+  }
+  g.beginPath(); g.arc(xb, Y(PE(b, r)), 8, 0, 6.2832); g.fillStyle = "#facc15"; g.fill(); g.strokeStyle = "#1f2937"; g.lineWidth = 2; g.stroke();
+}
+function status() {
+  const b = B[S.bond], r = S.r, v = PE(b, r), f = Math.exp(-b.b * (r - b.r)); let h;
+  if (Math.abs(r - b.r) < 1) h = `<b>Lowest energy: this is the bond length.</b> Attraction and repulsion are balanced. Forming 1 mol of ${b.n} bonds gives off <b>${b.D} kJ</b>. Breaking them takes the same ${b.D} kJ.`;
+  else if (f < 0.04) h = "<b>Too far apart.</b> The atoms hardly attract each other. The potential energy is about zero.";
+  else if (r > b.r) h = "<b>Attraction is stronger than repulsion.</b> Each nucleus pulls on the other atom’s electrons. The potential energy goes down as the atoms get closer.";
+  else h = "<b>Too close: repulsion is stronger.</b> The two positive nuclei (and the electron clouds) repel. The potential energy rises steeply.";
+  $("why").innerHTML = h; $("n-r").textContent = `${Math.round(r)} pm`; $("n-v").textContent = `${kj(v)} kJ/mol`; $("dist").value = r;
+  const seen = S.all || (S.lo <= b.r && S.hi >= b.r);
+  $("b-mark").disabled = !seen; $("b-mark").classList.toggle("on", S.mark && seen); $("b-mark").setAttribute("aria-pressed", S.mark && seen); $("b-all").classList.toggle("on", S.all); $("b-all").setAttribute("aria-pressed", S.all);
+}
+function moveTo(r) { const b = B[S.bond]; S.r = Math.max(rMin(b), Math.min(rMax(b), r)); S.lo = Math.min(S.lo, S.r); S.hi = Math.max(S.hi, S.r); drawExplore(); status(); }
+function setBond(k) {
+  stop(); S.bond = k; const b = B[k]; S.r = S.lo = S.hi = rMax(b);
+  $("dist").min = rMin(b); $("dist").max = rMax(b); $("dist").step = 1;
+  for (const e of $("bonds").children) e.classList.toggle("on", e.dataset.b === k); moveTo(S.r);
+}
+function stop() { cancelAnimationFrame(S.anim); S.anim = 0; $("b-join").textContent = "▶ Bring together"; $("b-apart").textContent = "▶ Pull apart"; }
+function glide(to, btn, label) {
+  if (S.anim) { const same = S.btn === btn; stop(); if (same) return; }
+  const from = S.r, d = to - from, T = Math.max(500, 4200 * Math.abs(d) / (rMax(B[S.bond]) - B[S.bond].r)); if (Math.abs(d) < 1) return;
+  let t0 = 0; S.btn = btn; $(btn).textContent = "⏸ " + label;
+  const tick = t => { t0 = t0 || t; const u = Math.min(1, (t - t0) / T), e = u * u * (3 - 2 * u); moveTo(u === 1 ? to : from + d * e); if (u < 1) S.anim = requestAnimationFrame(tick); else stop(); };
+  S.anim = requestAnimationFrame(tick);
+}
+// ---------------------------------------------------------------- compare
+function drawCompare() {
+  size(550); g.clearRect(0, 0, W, H);
+  const L = S.list.map(k => B[k]), D = Math.max(200, ...L.map(b => b.D)); axes(16, H - 46, 500, -D * 1.12, D * 0.42);
+  L.forEach((b, i) => { if (i !== S.hot) curve(b, 20, 500, COL[i] + (S.hot >= 0 ? "55" : ""), 3); }); if (S.hot >= 0 && L[S.hot]) curve(L[S.hot], 20, 500, COL[S.hot], 5);
+  L.forEach((b, i) => { const dim = S.hot >= 0 && i !== S.hot; if (dim) return; line(X(b.r), Y(-b.D), X(b.r), P.y1, COL[i] + "88", 1.3, [4, 4]); g.fillStyle = COL[i]; g.beginPath(); g.arc(X(b.r), Y(-b.D), 5, 0, 6.2832); g.fill(); });
+  // names in a key: labels at the wells would sit on top of each other
+  L.forEach((b, i) => { const x = P.x1 - 100, y = P.y1 - 18 - (L.length - 1 - i) * 23; line(x, y - 5, x + 28, y - 5, COL[i], S.hot === i ? 6 : 4); text(b.n, x + 38, y, COL[i], "bold 15px Arial", "left", true); });
+}
+function compare() {
+  const rows = S.list.map((k, i) => [k, i]).sort((a, b) => B[a[0]].r - B[b[0]].r);
+  $("tbl").innerHTML = "<tr><th>Bond</th><th>Bond length</th><th>Bond energy</th></tr>" + rows.map(([k, i]) => `<tr data-i="${i}" class="${S.hot === i ? "hl" : ""}"><td><button style="color:${COL[i]}" aria-pressed="${S.hot === i}">${B[k].n}</button></td><td>${B[k].r} pm</td><td>${B[k].D} kJ/mol</td></tr>`).join("");
+  $("tbl").querySelectorAll("tr[data-i]").forEach(t => t.onclick = () => { S.hot = S.hot === +t.dataset.i ? -1 : +t.dataset.i; compare(); });
+  for (const e of $("sets").children) e.classList.toggle("on", e.dataset.s === S.set); for (const e of $("pick").children) { const on = S.list.includes(e.dataset.b); e.classList.toggle("on", on); e.disabled = !on && S.list.length >= 4; e.setAttribute("aria-pressed", on); }
+  $("cwhy").innerHTML = S.set ? SETS[S.set][2] : "Farther left means a <b>shorter</b> bond. Deeper means a <b>stronger</b> bond: more energy is needed to break it. Is the shortest bond here also the strongest?";
+  drawCompare();
+}
+// ---------------------------------------------------------------- practice
+const rnd = a => a[Math.floor(Math.random() * a.length)], mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const near = v => Math.round(v / 5) * 5, uniq = a => { const o = []; for (const v of a) if (o.every(w => Math.abs(w - v) >= 0.12 * Math.max(v, w))) o.push(v); return o; };
+const READ = ["H2", "HF", "HCl", "HBr", "Cl2", "N2", "O2", "C1", "C2"];
+const pts = b => ({A: rMin(b) + 3, B: b.r, C: b.r + 0.9 / b.b, D: Math.min(rMax(b), b.r + 5.5 / b.b)});
+const PAIRS = [["N2", "O2", "N₂ has a triple bond and O₂ has a double bond. More shared pairs make a shorter, stronger bond."], ["HF", "HBr", "F is a smaller atom than Br, so the H–F bond is shorter and stronger."], ["Cl2", "I2", "Cl is a smaller atom than I, so the Cl–Cl bond is shorter and stronger."], ["C3", "C1", "A triple bond has more shared pairs than a single bond, so it is shorter and stronger."], ["C2", "C1", "A double bond has more shared pairs than a single bond, so it is shorter and stronger."], ["HCl", "HI", "Cl is a smaller atom than I, so the H–Cl bond is shorter and stronger."]];
+const MAKE = {
+  length() { const k = rnd(READ), b = B[k], a = near(b.r), o = uniq([a, near(b.r - Math.log(2) / b.b), near(b.r + 1.6 / b.b), near(b.r + 4 / b.b)]);
+    return {k, q: "What is the length of this bond?", a: `about ${a} pm`, o: o.map(v => `about ${v} pm`), ok: `The lowest point of the curve is at about ${a} pm. That distance is the bond length.`, no: "Find the lowest point of the curve, then read straight down to the distance axis."}; },
+  energy() { const k = rnd(READ), b = B[k], t = v => Math.round(v / 10) * 10, a = t(b.D), o = uniq([a, t(b.D * 0.5), t(b.D * 1.5), t(b.r)]);
+    return {k, q: "How much energy is needed to break 1 mol of these bonds?", a: `about ${a} kJ`, o: o.map(v => `about ${v} kJ`), ok: `The well is about ${a} kJ/mol deep. That much energy brings the atoms from the bottom back up to zero, where they are separated.`, no: "Compare the lowest point with zero, the energy of the separated atoms. Read the energy axis, not the distance axis."}; },
+  stable() { return {k: rnd(READ), pts: 1, q: "At which point is the pair of atoms most stable?", a: "B", o: ["A", "B", "C", "D"], ok: "B has the lowest potential energy, and lowest energy means most stable.", no: "The most stable arrangement has the lowest potential energy."}; },
+  far() { return {k: rnd(READ), pts: 1, q: "At which point do the atoms have almost no effect on each other?", a: "D", o: ["A", "B", "C", "D"], ok: "At D the atoms are far apart, so there is almost no attraction or repulsion. The potential energy is about zero.", no: "Look for the point where the atoms are farthest apart and the potential energy is about zero."}; },
+  close() { return {k: rnd(READ), pts: 1, q: "At which point is repulsion stronger than attraction?", a: "A", o: ["A", "B", "C", "D"], ok: "At A the atoms are closer than the bond length. The nuclei (and the electron clouds) repel strongly.", no: "Repulsion wins when the atoms are closer together than the bond length."}; },
+  form() { return {k: rnd(READ), pts: 1, q: "The atoms move from D to B and a bond forms. What happens to the energy?", a: "Energy is given off", o: ["Energy is given off", "Energy is taken in", "There is no energy change"], ok: "The potential energy goes down from D to B, so energy is given off. Forming a bond is exothermic.", no: "Compare the potential energy at D and at B. Does it go up or down?"}; },
+  brk() { return {k: rnd(READ), pts: 1, q: "The atoms move from B to D and the bond breaks. What happens to the energy?", a: "Energy is taken in", o: ["Energy is given off", "Energy is taken in", "There is no energy change"], ok: "The potential energy goes up from B to D, so energy must be taken in. Breaking a bond is endothermic.", no: "Compare the potential energy at B and at D. Does it go up or down?"}; },
+  which() { const p = rnd(PAIRS), flip = Math.random() < 0.5, ask = rnd([0, 1]), two = flip ? [p[1], p[0]] : [p[0], p[1]], a = two.indexOf(p[ask]) + 1;
+    return {two, q: `One curve is ${B[p[0]].n} and the other is ${B[p[1]].n}. Which curve is <b>${B[p[ask]].n}</b>?`, a: `Curve ${a}`, o: ["Curve 1", "Curve 2"], ok: p[2] + " Its curve is farther left and deeper.", no: "Decide which bond is shorter and stronger. Its curve is farther left and deeper."}; }
+};
+let deck = [];
+function drawPractice() {
+  size(550); g.clearRect(0, 0, W, H); const q = S.q;
+  if (q.two) {
+    const L = q.two.map(k => B[k]), D = Math.max(...L.map(b => b.D)); axes(16, H - 46, 500, -D * 1.12, D * 0.42);
+    L.forEach((b, i) => { curve(b, 20, 500, COL[i]); const x = P.x1 - 110, y = P.y1 - 41 + i * 23; line(x, y - 5, x + 28, y - 5, COL[i], 4); text(q.done ? b.n : `Curve ${i + 1}`, x + 38, y, COL[i], "bold 15px Arial", "left", true); });
+    return;
+  }
+  const b = B[q.k], xm = b.r + 6.5 / b.b > 400 ? 500 : 400; axes(16, H - 46, xm, -b.D * 1.18, b.D * 0.5); curve(b, 20, xm, "#1d4ed8");
+  if (q.pts) for (const [n, r] of Object.entries(pts(b))) { const x = X(r), y = Y(PE(b, r)); g.fillStyle = "#facc15"; g.strokeStyle = "#1f2937"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 7, 0, 6.2832); g.fill(); g.stroke(); text(n, x + (n === "B" ? 0 : 17), y + (n === "B" ? 26 : -9), "#1f2937", "bold 17px Arial", "center", true); }
+  if (q.done && !q.pts) { line(X(b.r), Y(0), X(b.r), P.y1, "#b45309", 2, [6, 4]); line(P.x0, Y(-b.D), X(b.r), Y(-b.D), "#047857", 2, [6, 4]); }
+}
+function ask() {
+  if (!deck.length) deck = mix(Object.keys(MAKE)); const q = S.q = MAKE[deck.pop()](); q.first = true; q.show = q.o.length === 4 && !q.pts ? mix(q.o) : q.o;
+  $("pq").innerHTML = q.q; $("pfb").hidden = $("b-next").hidden = true; $("popts").innerHTML = q.show.map(o => `<button>${o}</button>`).join("");
+  $("popts").querySelectorAll("button").forEach((e, i) => e.onclick = () => answer(i)); score(); drawPractice();
+}
+function answer(i) {
+  const q = S.q, e = $("popts").children[i], fb = $("pfb"); if (q.done) return; const ok = q.show[i] === q.a; fb.hidden = false;
+  if (!ok) { q.first = false; e.disabled = true; fb.innerHTML = `<span class="bad"><b>✗ Not quite.</b></span> ${q.no}`; return; }
+  q.done = true; S.done++; if (q.first) S.right++; e.classList.add("on"); for (const o of $("popts").children) o.disabled = o !== e;
+  fb.innerHTML = `<span class="ok"><b>✓ Correct.</b></span> ${q.ok}`; $("b-next").hidden = false; score(); drawPractice();
+}
+function score() { $("score").textContent = S.done ? `Right on the first try: ${S.right} of ${S.done}` : "Use the graph to answer."; }
+// ---------------------------------------------------------------- controls
+const chip = (attr, v, label) => `<button data-${attr}="${v}">${label}</button>`;
+$("bonds").innerHTML = ["H2", "HF", "HCl", "HBr", "HI", "F2", "Cl2", "Br2", "I2", "O2", "N2"].map(k => chip("b", k, B[k].m)).join("");
+$("pick").innerHTML = Object.keys(B).map(k => chip("b", k, B[k].n)).join(""); $("sets").innerHTML = Object.keys(SETS).map(k => chip("s", k, SETS[k][0])).join("");
+for (const e of $("bonds").children) e.onclick = () => setBond(e.dataset.b);
+for (const e of $("sets").children) e.onclick = () => { S.set = e.dataset.s; S.list = SETS[S.set][1].slice(); S.hot = -1; compare(); };
+for (const e of $("pick").children) e.onclick = () => { const k = e.dataset.b, i = S.list.indexOf(k); if (i < 0) S.list.push(k); else if (S.list.length > 1) S.list.splice(i, 1); S.hot = -1; S.set = Object.keys(SETS).find(s => SETS[s][1].length === S.list.length && SETS[s][1].every(x => S.list.includes(x))) || ""; compare(); };
+$("b-join").onclick = () => glide(B[S.bond].r, "b-join", "Pause"); $("b-apart").onclick = () => glide(rMax(B[S.bond]), "b-apart", "Pause");
+$("dist").addEventListener("input", e => { stop(); moveTo(+e.target.value); });
+$("b-mark").onclick = () => { S.mark = !S.mark; drawExplore(); status(); }; $("b-all").onclick = () => { S.all = !S.all; drawExplore(); status(); };
+$("b-next").onclick = ask;
+let drag = null;
+const at = ev => { const c = cv.getBoundingClientRect(); return ((ev.clientX - c.left) / c.width * W - P.x0) / (P.x1 - P.x0) * P.xm; };
+cv.addEventListener("pointerdown", ev => { if (S.mode !== "explore") return; stop(); const r = at(ev), px = Math.abs(X(r) - X(S.r)); drag = px < 60 ? S.r - r : 0; cv.setPointerCapture(ev.pointerId); moveTo(r + drag); });
+cv.addEventListener("pointermove", ev => { if (drag !== null) moveTo(at(ev) + drag); });
+for (const t of ["pointerup", "pointercancel"]) cv.addEventListener(t, () => { drag = null; });
+// ---------------------------------------------------------------- tabs
+function setMode(m) {
+  stop(); S.mode = m; cv.style.cursor = m === "explore" ? "ew-resize" : "default"; cv.style.touchAction = m === "explore" ? "none" : "auto";
+  for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m ? "true" : "false");
+  for (const s of document.querySelectorAll(".mode")) s.classList.toggle("active", s.id === "m-" + m);
+  if (m === "explore") { drawExplore(); status(); } else if (m === "compare") compare(); else if (S.q) { drawPractice(); score(); } else ask();
+  if (tour.els && tour.mode !== m) tourEnd(false);
+  if (tour.auto && !tourSeen(m)) setTimeout(() => { if (S.mode === m && !tour.els) tourStart(m); }, 500);
+}
+addEventListener("resize", () => { if ((innerWidth < 560 ? 430 : 680) !== W) ({explore: drawExplore, compare: drawCompare, practice: drawPractice})[S.mode](); });
+for (const b of document.querySelectorAll(".tabs button[data-mode]")) b.onclick = () => setMode(b.dataset.mode);
+// ---------------------------------------------------------------- tours
+const TOURS = {
+  explore: [
+    ["#graphcard", "Two atoms, with a graph below them. The yellow point is always directly under the right atom. Drag the atom left or right and the curve draws itself."],
+    ["#moves", "Or let the atoms move by themselves. They stop at the lowest energy."],
+    ["#why", "This box says what is happening at the current distance."],
+    ["#b-mark", "When you have found the lowest point, mark the bond length and the bond energy on the graph."]
+  ],
+  compare: [
+    ["#sets", "Choose a group of bonds. All curves use the same axes."],
+    ["#tbl", "Tap a bond to make its curve stand out."]
+  ],
+  practice: [["#m-practice", "Use the graph to answer. You can try again if you miss."]]
+};
+const tour = {mode: null, i: 0, els: null, auto: true};
+const seenKey = m => "chemsim-bondcurve-tour-" + m;
+function tourSeen(m) { try { return localStorage.getItem(seenKey(m)) === "1"; } catch (e) { return false; } }
+function tourMark(m) { try { localStorage.setItem(seenKey(m), "1"); } catch (e) { /* private mode */ } }
+function tourStart(m) {
+  tourEnd(false); if (!TOURS[m]) return;
+  tour.mode = m; tour.i = 0;
+  const block = document.createElement("div"); block.className = "tour-block";
+  const hole = document.createElement("div"); hole.className = "tour-hole";
+  const card = document.createElement("div"); card.className = "tour-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-live", "polite");
+  document.body.append(block, hole, card);
+  tour.els = {block, hole, card};
+  card.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.t === "next") { if (tour.i < TOURS[m].length - 1) { tour.i++; tourShow(true); } else tourEnd(true); }
+    if (b.dataset.t === "back" && tour.i > 0) { tour.i--; tourShow(true); }
+    if (b.dataset.t === "skip") tourEnd(true);
+  });
+  tourShow(true);
+}
+function tourShow(scroll) {
+  if (!tour.els) return;
+  const steps = TOURS[tour.mode], [sel, text] = steps[tour.i], n = steps.length;
+  const {block, hole, card} = tour.els, de = document.documentElement;
+  block.style.width = de.scrollWidth + "px"; block.style.height = de.scrollHeight + "px";
+  const r = document.querySelector(sel).getBoundingClientRect(), sx = window.scrollX, sy = window.scrollY, pad = 6;
+  const hx = r.left + sx - pad, hy = r.top + sy - pad, hw = r.width + 2 * pad, hh = r.height + 2 * pad;
+  Object.assign(hole.style, {left: hx + "px", top: hy + "px", width: hw + "px", height: hh + "px"});
+  const names = {explore: "One bond", compare: "Compare bonds", practice: "Practice"};
+  card.innerHTML = `<div class="tstep">${names[tour.mode]} · ${tour.i + 1} of ${n}</div><div>${text}</div>
+    <div class="tbtns"><button class="skip" data-t="skip">Skip tour</button>${tour.i ? '<button data-t="back">Back</button>' : ""}
+    <button class="primary" data-t="next">${tour.i < n - 1 ? "Next" : "Got it"}</button></div>`;
+  const cw = card.offsetWidth, ch = card.offsetHeight, docH = de.scrollHeight;
+  let cy = hy + hh + 12;
+  if (cy + ch > docH - 8 && hy - ch - 12 > 0) cy = hy - ch - 12;
+  const cx = Math.max(16 + sx, Math.min(hx, sx + de.clientWidth - cw - 16));
+  Object.assign(card.style, {left: cx + "px", top: cy + "px"});
+  if (scroll) {
+    const top = Math.min(hy, cy), h = Math.max(hy + hh, cy + ch) - top;
+    let f = document.getElementById("tour-focus");
+    if (!f) { f = document.createElement("div"); f.id = "tour-focus"; f.style.cssText = "position:absolute;left:0;width:1px;pointer-events:none"; document.body.appendChild(f); }
+    f.style.top = top + "px"; f.style.height = h + "px";
+    f.scrollIntoView({block: h < window.innerHeight * 0.9 ? "center" : "start", behavior: "smooth"});
+    card.querySelector('[data-t="next"]').focus({preventScroll: true});
+  }
+}
+function tourEnd(markSeen) {
+  if (!tour.els) return;
+  if (markSeen) tourMark(tour.mode);
+  for (const e of Object.values(tour.els)) e.remove();
+  tour.els = null; tour.mode = null;
+}
+window.addEventListener("resize", () => tourShow(false));
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && tour.els) tourEnd(true); });
+(function init() {
+  const q = new URLSearchParams(location.search), m = q.get("mode"), k = q.get("bond"), s = q.get("set");
+  if (q.get("title") === "0") $("title").style.display = "none";
+  if (q.get("tour") === "0") tour.auto = false;
+  if (Object.hasOwn(SETS, s)) { S.set = s; S.list = SETS[s][1].slice(); }
+  $("tour-btn").onclick = () => tourStart(S.mode);
+  setBond(k !== null && Object.hasOwn(B, k) && B[k].m !== B[k].n ? k : "H2"); setMode(["compare", "practice"].includes(m) ? m : "explore");
+})();
+// tell an embedding page (filter_chemsim) how tall we are
+(function () {
+  if (window.parent === window) return;
+  const send = () => window.parent.postMessage({chemsim: "height", h: document.documentElement.scrollHeight}, "*");
+  new ResizeObserver(send).observe(document.body); window.addEventListener("load", send);
+})();
+</script>
+<script>
+// Full-screen view (opened from Moodle with ?back=...): show a bar that leads back to the course page.
+(function () {
+  if (window.parent !== window) return;
+  var b = new URLSearchParams(location.search).get("back"), u;
+  if (!b) return;
+  try { u = new URL(b, location.href); } catch (e) { return; }
+  if (u.origin !== location.origin) return;   // only ever lead back into this site
+  var bar = document.createElement("div");
+  bar.setAttribute("style", "position:sticky;top:0;z-index:50;background:#1e293b;margin:-12px -16px 12px;padding:8px 16px;display:flex;align-items:center;gap:12px");
+  var a = document.createElement("a");
+  a.href = u.href; a.textContent = "\u2190 Back to FHSChem";
+  a.setAttribute("style", "color:#fff;font:bold 15px Arial,sans-serif;text-decoration:none;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#334155");
+  bar.appendChild(a);
+  document.body.insertBefore(bar, document.body.firstChild);
+})();
+</script>
+<script>
+// − / + buttons on every slider (also sliders added later): one step per tap, hold to repeat.
+(function () {
+  var css = document.createElement("style");
+  css.textContent = ".rng{display:flex;align-items:center;gap:4px;flex:1 1 220px;min-width:210px}" +
+    ".rng>input[type=range]{flex:1 1 auto;min-width:90px;width:auto}" +
+    ".rng>button.nudge{flex:0 0 auto;min-width:38px;width:38px;min-height:38px;padding:0;font-size:20px;line-height:1;font-weight:bold;touch-action:manipulation;-webkit-user-select:none;user-select:none}" +
+    ".rng>button.nudge:disabled{opacity:.35}";
+  document.head.appendChild(css);
+  function dec(x) { var s = String(x); return s.indexOf(".") < 0 ? 0 : s.length - s.indexOf(".") - 1; }
+  function bump(r, dir) {
+    if (r.disabled) return false;
+    var step = parseFloat(r.step) || 1, min = parseFloat(r.min), max = parseFloat(r.max), v = parseFloat(r.value);
+    if (isNaN(min)) min = 0; if (isNaN(max)) max = 100;
+    var n = Math.round((v - min) / step + dir) * step + min;
+    n = Math.max(min, Math.min(max, +n.toFixed(Math.max(dec(step), dec(min)))));
+    if (n === v) return false;
+    r.value = n;
+    r.dispatchEvent(new Event("input", {bubbles: true}));
+    r.dispatchEvent(new Event("change", {bubbles: true}));
+    return true;
+  }
+  function button(r, dir) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "nudge"; b.textContent = dir < 0 ? "−" : "+";
+    b.setAttribute("aria-label", (dir < 0 ? "Decrease " : "Increase ") + (r.getAttribute("aria-label") || "value"));
+    var t1 = null, t2 = null;
+    function stop() { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
+    b.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); stop(); bump(r, dir);
+      t1 = setTimeout(function () { t2 = setInterval(function () { if (!bump(r, dir)) stop(); }, 70); }, 400);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, stop); });
+    b.addEventListener("click", function (e) { if (e.detail === 0) bump(r, dir); });   // keyboard
+    return b;
+  }
+  function wrap(r) {
+    if (r.dataset.nudge || !r.parentNode) return;
+    r.dataset.nudge = "1";
+    var w = document.createElement("span"); w.className = "rng";
+    r.parentNode.insertBefore(w, r);
+    var minus = button(r, -1), plus = button(r, 1);
+    w.appendChild(minus); w.appendChild(r); w.appendChild(plus);
+    r._nudge = [minus, plus];
+  }
+  function sync() {
+    var all = document.querySelectorAll('input[type=range]');
+    for (var i = 0; i < all.length; i++) {
+      wrap(all[i]);
+      var r = all[i]; if (r._nudge) { r._nudge[0].disabled = r._nudge[1].disabled = r.disabled; }
+    }
+  }
+  sync();
+  var busy = false;
+  new MutationObserver(function () { if (busy) return; busy = true; requestAnimationFrame(function () { sync(); busy = false; }); })
+    .observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"]});
+})();
+</script>
+<script>
+// Full-screen view on a big screen: zoom the whole sim to fill the window, as far as the height allows (no scrolling).
+// Not inside Moodle (the frame there sizes itself), never smaller than normal, ?fit=0 turns it off.
+(function () {
+  if (window.parent !== window || new URLSearchParams(location.search).get("fit") === "0") return;
+  var body = document.body, de = document.documentElement, z = 1, busy = false, tallest = 0, inner = "";
+  var NATW = 1180;                                  // the layout's max-width
+  function natural() {                              // the page height at normal size
+    return (body.getBoundingClientRect().bottom + window.scrollY) / z;
+  }
+  function fit() {
+    busy = false;
+    var size = window.innerWidth + "x" + window.innerHeight;
+    if (size !== inner) { inner = size; tallest = 0; }           // new window size: start over
+    tallest = Math.max(tallest, natural());                        // same size on every tab: fit the tallest one seen
+    var want = Math.min(window.innerWidth / NATW, (window.innerHeight - 16) / tallest, 2);
+    if (want < 1.05) want = 1;
+    if (Math.abs(want - z) < 0.02) return;
+    z = want; body.style.zoom = z === 1 ? "" : String(z);
+    window.dispatchEvent(new Event("resize"));                     // lets an open tour and the sim re-measure
+  }
+  function later() { if (!busy) { busy = true; requestAnimationFrame(fit); } }
+  // the guided tour measures the screen; keep its layers outside the zoomed page
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      m.addedNodes.forEach(function (n) {
+        if (n.nodeType === 1 && (n.id === "tour-focus" || /\btour-(block|hole|card)\b/.test(n.className))) de.appendChild(n);
+      });
+    });
+    later();
+  }).observe(body, {childList: true, subtree: true});
+  window.addEventListener("resize", later);
+  window.addEventListener("load", later);
+  later();
+})();
+</script>
+<script>
+// "Reset" button next to the "?" button: starts the simulation over exactly as it was opened (useful in the Moodle web app,
+// which has no reload button). Inside a Moodle page only the simulation reloads.
+(function () {
+  var tb = document.getElementById("tour-btn");
+  if (!tb) return;
+  var css = document.createElement("style");
+  css.textContent = ".resetbtn{margin-left:auto;align-self:center;height:34px;min-height:34px;padding:0 12px;border-radius:17px;" +
+    "border:2px solid #cbd5e1;background:#fff;color:#475569;font-weight:bold;font-size:14px}" +
+    ".resetbtn:hover{background:#f1f5f9}.resetbtn+.tourbtn{margin-left:8px}";
+  document.head.appendChild(css);
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "resetbtn"; b.textContent = "↺ Reset";
+  b.title = "Start this simulation over"; b.setAttribute("aria-label", "Start this simulation over");
+  b.addEventListener("click", function () {
+    if (window.confirm("Start this simulation over? Everything you did here will be cleared.")) window.location.reload();
+  });
+  if (getComputedStyle(tb).cssFloat === "right") {              // "?" floats right (equilibrium): float Reset just left of it
+    b.style.cssFloat = "right"; b.style.margin = "0 8px 0 0"; tb.parentNode.insertBefore(b, tb.nextSibling);
+  } else tb.parentNode.insertBefore(b, tb);
+})();
+</script>
+</body>
+</html>

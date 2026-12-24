@@ -36,6 +36,7 @@ class sims {
         'pes' => ['file' => 'pes.html', 'height' => 1150, 'options' => ['mode', 'el', 'compare', 'tabs', 'tour']],
         'boltzmann' => ['file' => 'boltzmann.html', 'height' => 900, 'options' => ['mode', 'gas', 'title', 'tour']],
         'beerslaw' => ['file' => 'beerslaw.html', 'height' => 950, 'options' => ['mode', 'solution', 'title', 'tour']],
+        'bondcurve' => ['file' => 'bondcurve.html', 'height' => 760, 'options' => ['mode', 'bond', 'set', 'title', 'tour']],
         'cathoderay' => ['file' => 'cathoderay.html', 'height' => 950, 'options' => ['mode', 'title', 'tour']],
         'equilibrium' => ['file' => 'equilibrium.html', 'height' => 1000, 'options' => ['predict', 'title', 'tour']],
         'galvanic' => ['file' => 'galvanic.html', 'height' => 900, 'options' => ['left', 'right', 'predict', 'title', 'tour']],
