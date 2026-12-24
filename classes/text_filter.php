@@ -142,7 +142,8 @@ class text_filter extends \core_filters\text_filter {
 
     /**
      * A small script that sizes each frame to the height its
-     * simulation reports with postMessage (works wherever filtered text is shown,
+     * simulation reports with postMessage, and points the full-screen link at
+     * what the frame shows (works wherever filtered text is shown,
      * including quiz questions and content loaded later). It is added after every
      * shortcode, because filtered text is cached piece by piece; the window flag makes
      * sure only one listener is installed.
@@ -154,6 +155,14 @@ class text_filter extends \core_filters\text_filter {
             'window.addEventListener("message",function(e){var d=e.data;if(!d||d.chemsim!=="height")return;' .
             'document.querySelectorAll("iframe.filter-chemsim-frame").forEach(function(f){' .
             'if(f.contentWindow===e.source){var h=Math.max(200,Math.min(4000,Math.ceil(+d.h||0)+4));' .
-            'f.style.height=h+"px";}});});})();</script>';
+            'f.style.height=h+"px";' .
+            // Keep the full-screen link on what the frame shows now: in a gallery that is the chosen item.
+            'try{var a=f.parentNode.querySelector("a.filter-chemsim-open"),' .
+            'u=new URL(f.contentWindow.location.href),' .
+            'b=new URL(a.href).searchParams.get("back"),s=u.searchParams.get("sim");' .
+            'if(s&&/^[a-z]+$/.test(s)){u.searchParams.delete("sim");' .
+            'u.pathname=u.pathname.replace(/gallery\\.html$/,s+".html");}' .
+            'if(b)u.searchParams.set("back",b);a.href=u.href;}catch(x){}' .
+            '}});});})();</script>';
     }
 }

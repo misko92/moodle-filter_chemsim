@@ -24,9 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026122201;
+$plugin->version   = 2026122400;
 $plugin->requires  = 2026041000;
 $plugin->supported = [502, 503];
 $plugin->component = 'filter_chemsim';
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '0.10.0';
+$plugin->release   = '0.10.1';
