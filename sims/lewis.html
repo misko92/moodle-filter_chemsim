@@ -119,18 +119,29 @@ function center(id, name, c, terms, charge = 0) {
 }
 function chain(id, name, atoms, bonds, charge = 0) { SPECIES.push({id, name, atoms: atoms.map(([el, x, y]) => ({el, x, y})), bonds, charge, single: false}); }
 center("H2O", "H₂O", "O", ["H", "H"]);
+center("H2S", "H₂S", "S", ["H", "H"]);
+center("OF2", "OF₂", "O", ["F", "F"]);
 center("NH3", "NH₃", "N", ["H", "H", "H"]);
 center("CH4", "CH₄", "C", ["H", "H", "H", "H"]);
 center("CCl4", "CCl₄", "C", ["Cl", "Cl", "Cl", "Cl"]);
+center("CHCl3", "CHCl₃", "C", ["H", "Cl", "Cl", "Cl"]);
+center("SiBr4", "SiBr₄", "Si", ["Br", "Br", "Br", "Br"]);
 center("NH4", "NH₄⁺", "N", ["H", "H", "H", "H"], 1);
 center("H3O", "H₃O⁺", "O", ["H", "H", "H"], 1);
 center("CO2", "CO₂", "C", ["O", "O"]);
+center("CS2", "CS₂", "C", ["S", "S"]);
 center("HCN", "HCN", "C", ["H", "N"]);
 center("H2CO", "H₂CO (formaldehyde)", "C", ["O", "H", "H"]);
 center("BF3", "BF₃", "B", ["F", "F", "F"]);
+center("BF4m", "BF₄⁻", "B", ["F", "F", "F", "F"], -1);
 center("BeCl2", "BeCl₂", "Be", ["Cl", "Cl"]);
 center("PCl3", "PCl₃", "P", ["Cl", "Cl", "Cl"]);
+center("PI3", "PI₃", "P", ["I", "I", "I"]);
+center("PCl4p", "PCl₄⁺", "P", ["Cl", "Cl", "Cl", "Cl"], 1);
 center("O3", "O₃", "O", ["O", "O"]);
+center("N2O", "N₂O", "N", ["N", "O"]);
+center("SCNm", "SCN⁻", "C", ["S", "N"], -1);
+center("NO2p", "NO₂⁺", "N", ["O", "O"], 1);
 center("NO2m", "NO₂⁻", "N", ["O", "O"], -1);
 center("NO3m", "NO₃⁻", "N", ["O", "O", "O"], -1);
 center("CO3", "CO₃²⁻", "C", ["O", "O", "O"], -2);
@@ -152,6 +163,10 @@ center("XeF4", "XeF₄", "Xe", ["F", "F", "F", "F"]);
 center("I3", "I₃⁻", "I", ["I", "I"], -1);
 center("ICl4", "ICl₄⁻", "I", ["Cl", "Cl", "Cl", "Cl"], -1);
 chain("N2", "N₂", [["N", -0.7, 0], ["N", 0.7, 0]], [[0, 1]]);
+chain("O2", "O₂", [["O", -0.7, 0], ["O", 0.7, 0]], [[0, 1]]);
+chain("Cl2", "Cl₂", [["Cl", -0.7, 0], ["Cl", 0.7, 0]], [[0, 1]]);
+chain("HF", "HF", [["H", -0.7, 0], ["F", 0.7, 0]], [[0, 1]]);
+chain("HCl", "HCl", [["H", -0.7, 0], ["Cl", 0.7, 0]], [[0, 1]]);
 chain("CO", "CO", [["C", -0.7, 0], ["O", 0.7, 0]], [[0, 1]]);
 chain("CN", "CN⁻", [["C", -0.7, 0], ["N", 0.7, 0]], [[0, 1]], -1);
 chain("OH", "OH⁻", [["O", -0.6, 0], ["H", 0.7, 0]], [[0, 1]], -1);
@@ -381,6 +396,12 @@ function shapeInfo(sp) {
   const b = sp.best[0], nt = sp.atoms.length - 1, nlp = b.lp[0], n = nt + nlp, g = GEO[`${n},${nlp}`];
   return {b, nt, nlp, n, g};
 }
+// Polar because of the lone pairs on the central atom (AP reasoning); the 0.4 ΔEN cut-off is not used for these
+const LPPOLAR = {
+  H2S: "the two lone pairs on S make the molecule bent, so the S–H bond dipoles do not cancel. H₂S is <b>polar</b>.",
+  PI3: "the lone pair on P makes the molecule a trigonal pyramid, so the P–I bond dipoles do not cancel. PI₃ is <b>polar</b>."
+};
+const bondPolar = (sp, d) => LPPOLAR[sp.id] ? d !== 0 : polarBond(d);
 let dragging = null;
 function shape() {
   const sp = S.sp;
@@ -400,13 +421,14 @@ function shape() {
   sp.bonds.forEach(([x, y], k) => {
     const t = sp.atoms[y].el, sym = ["", "–", "=", "≡"][I.b.ord[k]], lbl = ce + sym + t; if (seen.has(lbl)) return; seen.add(lbl);
     const d = Math.abs(dEN(t, ce));
+    if (LPPOLAR[sp.id]) { bondRows.push(`${lbl}: the shared electrons are closer to ${dEN(t, ce) > 0 ? t : ce}`); return; }
     bondRows.push(`${lbl}: ΔEN = ${d.toFixed(1)}, ${d <= 0.4 + 1e-9 ? "nonpolar" : d > 1.8 ? "very polar (above 1.8)" : "polar"}`);
   });
   $("shapetab").innerHTML = [
     ["Electron domains on " + sp.atoms[0].el, `${I.n} (${I.nt} bonded atom${I.nt > 1 ? "s" : ""} + ${I.nlp} lone pair${I.nlp === 1 ? "" : "s"}); a double or triple bond counts as one domain`],
     ["Electron-domain geometry", I.g[0]], ["Molecular geometry", `<b>${I.g[1]}</b>`], ["Bond angle", I.g[2]], ["Hybridization", I.g[3]],
     ["Bonds", bondRows.join("<br>")],
-    ["Polarity", sp.charge ? "an ion (polarity is used for neutral molecules)" : pol ? "<b>polar</b>: the bond dipoles do not cancel" : !anyPolar ? "<b>nonpolar</b>: every bond is nonpolar (ΔEN ≤ 0.4)" : "<b>nonpolar</b>: the bond dipoles cancel"]
+    ["Polarity", sp.charge ? "an ion (polarity is used for neutral molecules)" : LPPOLAR[sp.id] ? `<b>polar</b>: the lone pair${I.nlp > 1 ? "s make" : " makes"} the shape uneven, so the bond dipoles do not cancel` : pol ? "<b>polar</b>: the bond dipoles do not cancel" : !anyPolar ? "<b>nonpolar</b>: every bond is nonpolar (ΔEN ≤ 0.4)" : "<b>nonpolar</b>: the bond dipoles cancel"]
   ].map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join("");
   const T = {
     0: "With no lone pairs on the central atom, the molecular geometry is the same as the electron-domain geometry.",
@@ -416,6 +438,7 @@ function shape() {
   let w = T[Math.min(3, I.nlp)];
   if (I.n === 5 && I.nlp) w += " In a trigonal bipyramid, lone pairs always go in the <b>equatorial</b> positions, where they have more room (fewer 90° neighbours).";
   if (sp.id === "O3") w += " <br><b>Note on O₃:</b> by ΔEN every O–O bond is nonpolar, but ozone is actually <b>slightly polar</b>: the central O carries a positive formal charge and the bent shape puts the negative charge toward the ends.";
+  if (LPPOLAR[sp.id]) w += ` <br><b>Why ${sp.name} is polar:</b> ${LPPOLAR[sp.id]}`;
   if (I.n === 6 && I.nlp === 2) w += " With two lone pairs in an octahedron, they sit <b>opposite</b> each other, leaving a square planar shape.";
   $("shapewhy").innerHTML = w;
 }
@@ -428,24 +451,26 @@ function draw3D() {
   const g = g3, sp = S.sp; if (!sp.single) return;
   g.clearRect(0, 0, 520, 360);
   const I = shapeInfo(sp), [lpd, bd] = domainDirs(I.n, I.nlp), C = [260, 185], L = 115, proj = v => { const r = rotV(v), s = 1 + r[2] * 0.12; return {x: C[0] + r[0] * L * s, y: C[1] - r[1] * L * s, z: r[2], s}; };
-  const items = [];
-  bd.forEach((d, k) => items.push({z: proj(d).z, k, type: "atom", d}));
-  if ($("showlp").checked) lpd.forEach(d => items.push({z: proj(d).z * 0.6, type: "lp", d}));
-  items.push({z: 0, type: "center"});
-  items.sort((p, q) => p.z - q.z);
+  // back to front; in front of the central atom: bonds and lone pairs, then its letter, then the outer atoms, so the letter stays readable
+  const items = [], CR = 27, layer = (z, l) => z < 0 ? 0 : l;
+  bd.forEach((d, k) => { const z = proj(d).z; items.push({z, l: layer(z, 2), k, type: "bond", d}, {z, l: layer(z, 4), k, type: "atom", d}); });
+  if ($("showlp").checked) lpd.forEach(d => { const z = proj(d).z * 0.6; items.push({z, l: layer(z, 2), type: "lp", d}); });
+  items.push({z: 0, l: 1, type: "center"}, {z: 0, l: 3, type: "letter"});
+  items.sort((p, q) => p.l - q.l || p.z - q.z);
   const ce = sp.atoms[0].el, o = proj([0, 0, 0]);
   for (const it of items) {
     if (it.type === "lp") {
       const p = proj(it.d.map(x => x * 0.62)), r = 30 * p.s;
       const gr = g.createRadialGradient(p.x, p.y, 2, p.x, p.y, r); gr.addColorStop(0, "rgba(147,197,253,.75)"); gr.addColorStop(1, "rgba(147,197,253,.05)");
       g.fillStyle = gr; g.beginPath(); g.ellipse(p.x, p.y, r, r * 0.75, Math.atan2(p.y - o.y, p.x - o.x), 0, 6.283); g.fill();
-      g.fillStyle = "#1d4ed8"; for (const s2 of [-4, 4]) { g.beginPath(); g.arc(p.x + s2, p.y, 2.6, 0, 6.283); g.fill(); }
-    } else if (it.type === "atom") {
-      const p = proj(it.d), t = sp.atoms[it.k + 1].el;
-      g.strokeStyle = "#64748b"; g.lineWidth = 7 * p.s; g.lineCap = "round"; g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(p.x, p.y); g.stroke();
+      const sd = 4 + 10 * Math.max(0, 1 - Math.hypot(p.x - o.x, p.y - o.y) / 22);     // the two dots move apart around the letter
+      g.fillStyle = "#1d4ed8"; for (const s2 of [-sd, sd]) { g.beginPath(); g.arc(p.x + s2, p.y, 2.6, 0, 6.283); g.fill(); }
+    } else if (it.type === "bond") {
+      const p = proj(it.d), t = sp.atoms[it.k + 1].el, q = proj(it.d.map(x => x * (CR + 2) / L));     // starts at the surface of the central atom
+      g.strokeStyle = "#64748b"; g.lineWidth = 7 * p.s; g.lineCap = "round"; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); g.stroke();
       if ($("showdip").checked) {
         const d = dEN(t, ce);
-        if (polarBond(d)) {
+        if (bondPolar(sp, d)) {
           // arrow toward the more electronegative atom, longer for a bigger ΔEN, crossed tail at the δ+ end
           const k = 0.08 + 0.11 * Math.min(Math.abs(d), 2), from = d > 0 ? 0.5 - k : 0.5 + k, to = d > 0 ? 0.5 + k : 0.5 - k;
           const a0 = proj(it.d.map(x => x * from)), b0 = proj(it.d.map(x => x * to)), ang = Math.atan2(b0.y - a0.y, b0.x - a0.x);
@@ -458,13 +483,17 @@ function draw3D() {
           g.beginPath(); g.moveTo(cx - 6 * Math.sin(ang), cy + 6 * Math.cos(ang)); g.lineTo(cx + 6 * Math.sin(ang), cy - 6 * Math.cos(ang)); g.stroke();
         }
       }
+    } else if (it.type === "atom") {
+      const p = proj(it.d), t = sp.atoms[it.k + 1].el;
       const r = (t === "H" ? 15 : 22) * p.s, gr = g.createRadialGradient(p.x - r / 3, p.y - r / 3, 2, p.x, p.y, r);
       gr.addColorStop(0, "#fff"); gr.addColorStop(1, CPK[t]); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, 6.283); g.fill(); g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 1; g.stroke();
       g.fillStyle = ["H", "F", "Cl", "S", "Be", "B"].includes(t) ? "#1f2937" : "#fff"; g.font = `bold ${Math.round(13 * p.s)}px Arial`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, p.x, p.y); g.textBaseline = "alphabetic";
+    } else if (it.type === "center") {
+      const r = CR, gr = g.createRadialGradient(o.x - 9, o.y - 9, 2, o.x, o.y, r); gr.addColorStop(0, "#fff"); gr.addColorStop(1, CPK[ce]);
+      g.fillStyle = gr; g.beginPath(); g.arc(o.x, o.y, r, 0, 6.283); g.fill(); g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 1; g.stroke();
     } else {
-      const r = 27, gr = g.createRadialGradient(o.x - 9, o.y - 9, 2, o.x, o.y, r); gr.addColorStop(0, "#fff"); gr.addColorStop(1, CPK[ce]);
-      g.fillStyle = gr; g.beginPath(); g.arc(o.x, o.y, r, 0, 6.283); g.fill(); g.strokeStyle = "rgba(0,0,0,.25)"; g.stroke();
-      g.fillStyle = ["H", "F", "Cl", "S", "Be", "B"].includes(ce) ? "#1f2937" : "#fff"; g.font = "bold 15px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ce, o.x, o.y); g.textBaseline = "alphabetic";
+      const dark = ["H", "F", "Cl", "S", "Be", "B"].includes(ce); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.6)";
+      g.fillStyle = dark ? "#1f2937" : "#fff"; g.font = "bold 15px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; if (dark) g.strokeText(ce, o.x, o.y); g.fillText(ce, o.x, o.y); g.textBaseline = "alphabetic";
     }
   }
   g.fillStyle = "#1f2937"; g.font = "bold 16px Arial"; g.textAlign = "left"; g.fillText(`${sp.name}: ${I.g[1]}`, 12, 24);
