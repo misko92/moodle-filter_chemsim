@@ -51,6 +51,7 @@ $string['anim_overwater'] = 'Recoger un gas sobre agua';
 $string['anim_precipitation'] = 'Precipitación: AgNO₃ + NaCl';
 $string['anim_reachequil'] = 'Llegar al equilibrio';
 $string['anim_sigmapi'] = 'Enlaces sigma y pi';
+$string['anim_states'] = 'Sólido, líquido y gas';
 $string['anim_sugarsalt'] = 'Disolver azúcar y sal';
 $string['anim_titrating'] = 'Titulación, partícula por partícula';
 $string['anim_zinccopper'] = 'Zinc en sulfato de cobre(II)';

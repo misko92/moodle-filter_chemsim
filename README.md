@@ -131,6 +131,7 @@ left/right arrow keys change step.
 | `precipitation` | Precipitation: AgNO₃ + NaCl: Two solutions mix, AgCl(s) forms, and the spectator ions keep floating. |
 | `reachequil` | Reaching equilibrium: The rates become equal, but both directions keep going. |
 | `sigmapi` | Sigma and pi bonds: End-to-end and side-by-side overlap in C₂H₄. |
+| `states` | Solid, liquid and gas: The same particles packed in place, sliding, and flying apart. |
 | `sugarsalt` | Dissolving sugar vs salt: Salt splits into ions. Sugar stays as whole molecules. |
 | `titrating` | Titration, particle by particle: Each OH⁻ turns one CH₃COOH into CH₃COO⁻. |
 | `zinccopper` | Zinc in copper(II) sulfate: Watch each electron go from Zn to Cu²⁺. |

@@ -39,6 +39,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .foot input { width: 20px; height: 20px; margin: 0; }
 #note { font-size: 13px; color: var(--muted); line-height: 1.4; margin: 6px 0 0; }
 #note:empty { display: none; }
+#figbtn { position: absolute; right: 6px; top: 6px; width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; background: rgba(255, 255, 255, .85); font-size: 15px; }
+body.fig { padding: 0; max-width: none; }
+body.fig #title, body.fig #text, body.fig .controls, body.fig #foot, body.fig #note { display: none !important; }
 #gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 #gallery a { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); text-decoration: none; }
 #gallery a:hover { border-color: var(--accent); }
@@ -52,7 +55,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 <h1 id="title"></h1>
 <div id="gallery" hidden></div>
 <div id="player" hidden>
-  <div class="stage"><canvas id="stage" role="img"></canvas><button type="button" id="big">▶&#xFE0E;</button></div>
+  <div class="stage"><canvas id="stage" role="img"></canvas><button type="button" id="big">▶&#xFE0E;</button><button type="button" id="figbtn" hidden></button></div>
   <p id="text" aria-live="polite"></p>
   <div class="controls">
     <button type="button" id="play" class="primary"></button>

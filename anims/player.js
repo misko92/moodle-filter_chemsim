@@ -6,16 +6,22 @@
 //   draw(g, t, say)   draws the picture at time t on a canvas context of width × height; the same t must always give the same picture
 //   (ChemAnim has shared drawing tools: panel, water, ion, attraction, atoms, pill, text, arrow, dash, box, ease, fade, drift ...)
 //   optional: note {en, es}; data "file.bin" with setup(arrayBuffer)
+//   optional: loop: true when draw works for any t (figure mode then runs on and on instead of starting over)
+//
+// figure=1 shows only the picture with a play button, then a small pause button while it runs: a moving figure for a book page.
+// draw then gets a fourth argument, true, so it can leave out step focus. It starts paused, loops once started,
+// and pauses whenever it is off screen.
 "use strict";
 const ChemAnim = (() => {
   const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), ver = q.get("v") || "";
-  const lang = /^es/i.test(q.get("lang") || "") ? "es" : "en", say = s => s[lang] || s.en;
+  const fig = q.get("figure") === "1", lang = /^es/i.test(q.get("lang") || "") ? "es" : "en", say = s => s[lang] || s.en;
   const UI = {
     play: {en: "Play", es: "Reproducir"}, pause: {en: "Pause", es: "Pausa"}, replay: {en: "Play again", es: "Repetir"},
     prev: {en: "Previous step", es: "Paso anterior"}, next: {en: "Next step", es: "Paso siguiente"},
     slow: {en: "Slow motion", es: "Cámara lenta"}, stop: {en: "Pause after each step", es: "Pausar después de cada paso"},
     pos: {en: "Position in the animation", es: "Posición en la animación"}, steps: {en: "Steps", es: "Pasos"},
     all: {en: "All animations", es: "Todas las animaciones"}, gallery: {en: "Chemistry animations", es: "Animaciones de química"},
+    pausefig: {en: "Pause the animation", es: "Pausar la animación"}, playfig: {en: "Play the animation", es: "Reproducir la animación"},
     fail: {en: "This animation could not be loaded. Check the internet connection and open the page again.", es: "No se pudo cargar la animación. Revisa la conexión a internet y vuelve a abrir la página."}
   };
   const defs = {}, S = {t: 0, playing: false, slow: false, stop: false, last: 0, step: -1};
@@ -33,12 +39,13 @@ const ChemAnim = (() => {
     const g = c.getContext("2d");
     g.setTransform(w / A.width, 0, 0, h / A.height, 0, 0);
     g.fillStyle = "#fff"; g.fillRect(0, 0, A.width, A.height);
-    A.draw(g, S.t, say);
+    A.draw(g, S.t, say, fig);
   }
   function controls() {
     const end = S.t >= A.duration, name = say(S.playing ? UI.pause : end ? UI.replay : UI.play);
     $("play").textContent = (S.playing ? "❚❚\uFE0E " : end ? "↺\uFE0E " : "▶\uFE0E ") + name;
     $("big").hidden = S.playing || S.t > 0;
+    if (fig) { const b = $("figbtn"), n = say(S.playing ? UI.pausefig : UI.playfig); b.textContent = S.playing ? "❚❚\uFE0E" : "▶\uFE0E"; b.title = n; b.setAttribute("aria-label", n); b.hidden = !$("big").hidden; }
     $("bar").value = S.t; $("bar").setAttribute("aria-valuetext", clock(S.t) + " / " + clock(A.duration));
     $("bar").style.setProperty("--done", 100 * S.t / A.duration + "%");
     $("time").textContent = clock(S.t) + " / " + clock(A.duration);
@@ -51,7 +58,7 @@ const ChemAnim = (() => {
   }
   function seek(t) { hold = false; S.t = Math.max(0, Math.min(A.duration, t)); dirty = true; controls(); }
   function play(on) {
-    if (on && S.t >= A.duration) S.t = 0;
+    if (on && S.t >= A.duration && !fig) S.t = 0;
     if (on && hold) S.t += .002;                       // step over the boundary it stopped at
     hold = false; S.playing = on; dirty = true; controls();
   }
@@ -61,7 +68,9 @@ const ChemAnim = (() => {
   }
   function frame(now) {
     const dt = Math.min(.1, (now - S.last) / 1000 || 0); S.last = now;
-    if (S.playing) {
+    if (S.playing && fig) {
+      S.t += dt; if (!A.loop && S.t >= A.duration) S.t = 0; dirty = true; controls();
+    } else if (S.playing) {
       const next = A.steps[stepAt(S.t) + 1];
       S.t += dt * (S.slow ? .4 : 1); dirty = true;
       if (S.stop && next && S.t >= next.t) { S.t = next.t - .001; S.playing = false; hold = true; }
@@ -82,7 +91,7 @@ const ChemAnim = (() => {
     const st = $("stage").parentNode, body = document.body, iw = window.innerWidth; let ih = window.innerHeight;
     if (embedded) { try { ih = window.parent.innerHeight - 80; } catch (e) { return; } }
     body.style.zoom = ""; st.style.width = "";
-    if (!A || iw < 600) return;
+    if (!A || iw < 600 || fig) return;
     const rest = $(embedded || !A.note ? "foot" : "note").getBoundingClientRect().bottom + window.scrollY - st.getBoundingClientRect().height + 6, ratio = A.width / A.height;
     let z = Math.min(iw / 1180, ih / (rest + 1148 / ratio), 2); if (z < 1.05 || embedded) z = 1;
     if (z > 1) body.style.zoom = z;
@@ -129,10 +138,21 @@ const ChemAnim = (() => {
       if (e.key === "ArrowLeft") jump(-1);
     });
     document.addEventListener("visibilitychange", () => { if (document.hidden) play(false); });
+    if (fig) figure();
     $("player").hidden = false; controls(); room();
     let wide = window.innerWidth;
     window.addEventListener("resize", () => { dirty = true; if (window.innerWidth !== wide) { wide = window.innerWidth; room(); } });
     requestAnimationFrame(frame);
+  }
+  // figure mode: plays while wanted, on screen and in a visible tab
+  function figure() {
+    document.body.classList.add("fig");
+    let want = false, seen = true;   // starts paused: the reader chooses when to watch
+    const sync = () => { const on = want && seen && !document.hidden; if (on !== S.playing) play(on); };
+    $("play").onclick = $("big").onclick = $("stage").onclick = $("figbtn").onclick = () => { want = !S.playing; if (want) seen = true; sync(); };
+    document.addEventListener("visibilitychange", sync);
+    if (window.IntersectionObserver) new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; sync(); }).observe($("stage"));
+    sync();
   }
   function gallery() {
     document.title = $("title").textContent = say(UI.gallery); $("title").hidden = q.get("title") === "0";

@@ -33,7 +33,8 @@ class anims {
         'buffer', 'catalyst', 'collisions', 'commonion', 'diffusion', 'dispersion',
         'dissolving', 'electrolytes', 'electronjump', 'electroplating', 'galvanic', 'heatflow',
         'hybrid', 'icefloats', 'limiting', 'mechanism', 'metals', 'overwater',
-        'precipitation', 'reachequil', 'sigmapi', 'sugarsalt', 'titrating', 'zinccopper',
+        'precipitation', 'reachequil', 'sigmapi', 'states', 'sugarsalt', 'titrating',
+        'zinccopper',
     ];
 
     /**
@@ -50,7 +51,7 @@ class anims {
         return [
             'file' => 'player.html',
             'height' => $name === '' ? 600 : 850,
-            'options' => ['lang', 'title'],
+            'options' => ['lang', 'title', 'figure'],
             'params' => ($name === '' ? [] : ['anim' => $name]) + ['lang' => current_language()],
             'string' => $name === '' ? 'animgallery' : 'anim_' . $name,
         ];

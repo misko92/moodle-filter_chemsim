@@ -2,6 +2,9 @@
 // an entry in classes/local/anims.php and an anim_<name> string in the language packs.
 "use strict";
 window.CHEMANIMS = [
+  {name: "states",
+    title: {en: "Solid, liquid and gas", es: "Sólido, líquido y gas"},
+    about: {en: "The same particles packed in place, sliding, and flying apart.", es: "Las mismas partículas fijas, deslizándose y separadas."}},
   {name: "balancing",
     title: {en: "Balancing equations", es: "Balancear ecuaciones"},
     about: {en: "Add whole molecules until every atom matches.", es: "Agrega moléculas enteras hasta que todos los átomos coincidan."}},

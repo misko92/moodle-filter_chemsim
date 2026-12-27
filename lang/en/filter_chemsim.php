@@ -51,6 +51,7 @@ $string['anim_overwater'] = 'Collecting a gas over water';
 $string['anim_precipitation'] = 'Precipitation: AgNO₃ + NaCl';
 $string['anim_reachequil'] = 'Reaching equilibrium';
 $string['anim_sigmapi'] = 'Sigma and pi bonds';
+$string['anim_states'] = 'Solid, liquid and gas';
 $string['anim_sugarsalt'] = 'Dissolving sugar vs salt';
 $string['anim_titrating'] = 'Titration, particle by particle';
 $string['anim_zinccopper'] = 'Zinc in copper(II) sulfate';

@@ -135,6 +135,16 @@ final class text_filter_test extends \advanced_testcase {
         $this->assertStringContainsString('lang=es&amp;', $this->run_filter('[chemanim dissolving lang=es]'));
     }
 
+    public function test_animation_figure(): void {
+        $out = $this->run_filter('[chemanim states figure=1]');
+        $this->assertStringContainsString('anims/player.html?anim=states&amp;lang=en&amp;figure=1&amp;v=', $out);
+        $this->assertStringContainsString('height:420px', $out);
+        // The full-screen link shows the whole player.
+        $this->assertMatchesRegularExpression('~filter-chemsim-open[^>]*>|href="[^"]*anim=states&amp;lang=en&amp;v=~', $out);
+        $this->assertSame(1, substr_count($out, 'figure=1'));
+        $this->assertStringContainsString('height:500px', $this->run_filter('[chemanim states figure=1 height=500]'));
+    }
+
     public function test_animation_gallery(): void {
         $out = $this->run_filter('[chemanim] and [chemanim height=500]');
         $this->assertSame(2, preg_match_all('~<iframe[^>]*anims/player\.html\?lang=en&amp;v=~', $out));

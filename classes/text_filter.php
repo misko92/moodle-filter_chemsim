@@ -96,6 +96,11 @@ class text_filter extends \core_filters\text_filter {
                 $params[$key] = $value;
             }
         }
+        // An animation as a figure (figure=1) is only the picture, so it starts shorter.
+        $figure = $isanim && ($params['figure'] ?? '') === '1';
+        if ($figure && !preg_match('/\bheight=\d/', $m[3])) {
+            $height = 420;
+        }
         $params['v'] = get_config('filter_chemsim', 'version');
         if ($isanim || $name === '') {
             // Purging the caches also makes browsers fetch changed files.
@@ -115,6 +120,7 @@ class text_filter extends \core_filters\text_filter {
         // Full screen opens in the same tab; the simulation shows a "Back to FHSChem" bar
         // that returns to the page the shortcode was on.
         $fullurl = new \moodle_url($url);
+        $fullurl->remove_params('figure');    // Full screen shows the whole player, with its steps.
         $back = $this->back_url();
         if ($back) {
             $fullurl->param('back', $back);
@@ -154,7 +160,7 @@ class text_filter extends \core_filters\text_filter {
         return '<script>(function(){if(window.filterChemsimResize)return;window.filterChemsimResize=1;' .
             'window.addEventListener("message",function(e){var d=e.data;if(!d||d.chemsim!=="height")return;' .
             'document.querySelectorAll("iframe.filter-chemsim-frame").forEach(function(f){' .
-            'if(f.contentWindow===e.source){var h=Math.max(200,Math.min(4000,Math.ceil(+d.h||0)+4));' .
+            'if(f.contentWindow===e.source){var h=Math.max(100,Math.min(4000,Math.ceil(+d.h||0)+4));' .
             'f.style.height=h+"px";' .
             // Keep the full-screen link on what the frame shows now: in a gallery that is the chosen item.
             'try{var a=f.parentNode.querySelector("a.filter-chemsim-open"),' .
