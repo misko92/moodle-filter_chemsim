@@ -110,29 +110,41 @@ left/right arrow keys change step.
 | `boiling` | Boiling water: which bonds break?: Hydrogen bonds break. O–H bonds do not. |
 | `bondenergy` | Breaking and forming bonds: Breaking takes energy in, forming gives energy off. |
 | `bonding` | Ionic and covalent bonds: Na gives an electron to Cl; two Cl atoms share a pair. |
+| `boyle` | Boyle's law: Half the volume, twice the hits on the walls, twice the pressure. |
 | `buffer` | How a buffer works: Add acid or base to water and to a buffer. |
 | `catalyst` | Catalyst surface: C₂H₄ and H₂ react on nickel, and the nickel is not used up. |
+| `charles` | Charles's law: Heat the gas: faster particles push the piston up until V doubles. |
 | `collisions` | Collision theory: Enough energy and the right orientation, matched to the energy diagram. |
 | `commonion` | Common ion effect: Adding NaCl makes AgCl even less soluble. |
+| `cusilver` | Copper in silver nitrate: Copper replaces silver: each Ag⁺ takes one electron, silver crystals grow, and the solution turns blue as Cu²⁺ forms. |
 | `diffusion` | Diffusion: light gas vs heavy gas: NH₃ and HCl race through a tube and form a white ring. |
 | `dispersion` | How London dispersion forces start: A temporary dipole induces one in its neighbor. |
 | `dissolving` | Dissolving an ionic compound: Water pulls a NaCl crystal apart, one ion at a time. |
 | `electrolytes` | Electrolytes and the light bulb: NaCl, sugar and acetic acid in the same circuit. |
 | `electronjump` | Electrons jump and give off light: Absorb a photon, jump up, fall back, give off color. |
 | `electroplating` | Electroplating a key: A battery moves copper from a bar onto a key. |
+| `endpoint` | End point of a titration: NaOH drops use up the H⁺ in HCl; one extra drop turns phenolphthalein faint pink. |
+| `exoendo` | Exothermic and endothermic: Heat flows out of a hand warmer and into a cold pack. |
 | `galvanic` | Galvanic cell: Electrons go through the wire, ions through the salt bridge. |
+| `gaylussac` | Gay-Lussac's law: Heat a rigid container: faster, harder hits double the pressure. |
 | `heatflow` | Heat flow: hot metal in cold water: Heat moves from iron to water until both are at 27.8 °C. |
 | `hybrid` | Hybrid orbitals: sp³, sp² and sp: Mix one s with three, two or one p orbitals. |
 | `icefloats` | Why ice floats: Hydrogen bonds hold ice in open rings. |
+| `leadiodide` | Precipitation: KI + Pb(NO₃)₂: Two solutions mix, yellow PbI₂(s) forms with two I⁻ for every Pb²⁺, and the spectator ions keep floating. |
+| `leadiodideshort` | Precipitation: KI + Pb(NO₃)₂ (short): Two solutions mix and the ions meet: Pb²⁺ and I⁻ form yellow PbI₂(s), while K⁺ and NO₃⁻ stay dissolved. |
 | `limiting` | Limiting reactant: 6 H₂ and 4 O₂ react until one runs out. |
+| `lonepairs` | Lone pairs change the shape: CH₄, NH₃ and H₂O: 4 electron groups, three different shapes. |
 | `mechanism` | Two-step mechanism: NO₃ is made in the slow step and used up in the fast one. |
 | `metals` | Why metals bend and salts shatter: Hit a metal and a salt, then connect a battery. |
+| `no2temp` | Temperature shifts an equilibrium: 2 NO₂ ⇌ N₂O₄ + heat in ice water and hot water. |
 | `overwater` | Collecting a gas over water: The tube holds H₂ and a little water vapor. |
 | `precipitation` | Precipitation: AgNO₃ + NaCl: Two solutions mix, AgCl(s) forms, and the spectator ions keep floating. |
 | `reachequil` | Reaching equilibrium: The rates become equal, but both directions keep going. |
 | `sigmapi` | Sigma and pi bonds: End-to-end and side-by-side overlap in C₂H₄. |
 | `states` | Solid, liquid and gas: The same particles packed in place, sliding, and flying apart. |
 | `sugarsalt` | Dissolving sugar vs salt: Salt splits into ions. Sugar stays as whole molecules. |
+| `temprate` | Temperature and reaction rate: Hotter particles collide more often, and far more collisions get past Ea. |
+| `thermaleq` | Thermal equilibrium: A hotter and a colder object touch: heat flows from hot to cold until both reach the same temperature. |
 | `titrating` | Titration, particle by particle: Each OH⁻ turns one CH₃COOH into CH₃COO⁻. |
 | `zinccopper` | Zinc in copper(II) sulfate: Watch each electron go from Zn to Cu²⁺. |
 
