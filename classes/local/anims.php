@@ -30,13 +30,13 @@ class anims {
     /** @var string[] animation names; each has a <name>.js and <name>.jpg file and an entry in anims/index.js */
     private const ANIMS = [
         'acids', 'atomsize', 'balancing', 'boiling', 'bondenergy', 'bonding',
-        'boyle', 'buffer', 'catalyst', 'charles', 'collisions', 'commonion',
+        'boyle', 'buffer', 'carbonforms', 'catalyst', 'charles', 'collisions', 'commonion',
         'cusilver', 'diffusion', 'dispersion', 'dissolving', 'electrolytes', 'electronjump',
         'electroplating', 'endpoint', 'exoendo', 'galvanic', 'gaylussac', 'heatflow',
         'hybrid', 'icefloats', 'leadiodide', 'leadiodideshort', 'limiting', 'lonepairs',
         'mechanism', 'metals', 'no2temp', 'overwater', 'precipitation', 'reachequil',
         'sigmapi', 'states', 'sugarsalt', 'temprate', 'thermaleq', 'titrating',
-        'zinccopper',
+        'vsepr34', 'vsepr56', 'vseprdomains', 'zinccopper',
     ];
 
     /**

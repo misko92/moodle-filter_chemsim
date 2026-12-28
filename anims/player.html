@@ -40,9 +40,15 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 #note { font-size: 13px; color: var(--muted); line-height: 1.4; margin: 6px 0 0; }
 #note:empty { display: none; }
 #figbtn { position: absolute; right: 6px; top: 6px; width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; background: rgba(255, 255, 255, .85); font-size: 15px; }
-body.fig { padding: 0; max-width: none; }
+body.fig { padding: 0; max-width: none; overflow: hidden; }
 body.fig #title, body.fig #text, body.fig .controls, body.fig #foot, body.fig #note { display: none !important; }
 body.fig #big { width: 68px; height: 68px; margin: -34px 0 0 -34px; font-size: 26px; padding: 0 0 0 6px; border-width: 3px; opacity: .85; }
+body.dark { --ink: #e4e8ec; --muted: #a9b4bd; --line: #3a444d; --card: #232a31; --accent: #6fb3e0; }
+html:has(body.dark), body.dark { background: #1c2126; }
+body.dark button { background: #232a31; border-color: #3a444d; color: var(--ink); }
+body.dark button:hover { background: #2c343c; }
+body.dark button.on, body.dark button.primary { background: #1d6fa5; border-color: #1d6fa5; color: #fff; }
+body.dark #figbtn { background: rgba(35, 42, 49, .85); }
 #gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 #gallery a { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); text-decoration: none; }
 #gallery a:hover { border-color: var(--accent); }

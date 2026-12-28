@@ -159,10 +159,12 @@ final class text_filter_test extends \advanced_testcase {
 
     public function test_every_animation_is_complete(): void {
         $index = file_get_contents(__DIR__ . '/../anims/index.js');
-        preg_match_all('/name: "([a-z0-9_]+)"/', $index, $m);
+        preg_match_all('/name: "([a-z0-9_]+)"(?:, file: "([a-z0-9_]+)")?/', $index, $m);
         $this->assertEqualsCanonicalizing(\filter_chemsim\local\anims::names(), $m[1]);
+        $files = array_combine($m[1], $m[2]);
         foreach (\filter_chemsim\local\anims::names() as $name) {
-            $this->assertFileExists(__DIR__ . '/../anims/' . $name . '.js');
+            // Several animations can share one file (file: "..." in index.js).
+            $this->assertFileExists(__DIR__ . '/../anims/' . ($files[$name] ?: $name) . '.js');
             $this->assertFileExists(__DIR__ . '/../anims/' . $name . '.jpg');
             $this->assertTrue(get_string_manager()->string_exists('anim_' . $name, 'filter_chemsim'));
         }

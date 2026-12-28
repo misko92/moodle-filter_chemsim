@@ -128,6 +128,7 @@ left/right arrow keys change step.
 | `galvanic` | Galvanic cell: Electrons go through the wire, ions through the salt bridge. |
 | `gaylussac` | Gay-Lussac's law: Heat a rigid container: faster, harder hits double the pressure. |
 | `heatflow` | Heat flow: hot metal in cold water: Heat moves from iron to water until both are at 27.8 °C. |
+| `carbonforms` | Diamond and graphite: Turn the two models (drag or arrow keys): a 3D network of carbon, and flat sheets. |
 | `hybrid` | Hybrid orbitals: sp³, sp² and sp: Mix one s with three, two or one p orbitals. |
 | `icefloats` | Why ice floats: Hydrogen bonds hold ice in open rings. |
 | `leadiodide` | Precipitation: KI + Pb(NO₃)₂: Two solutions mix, yellow PbI₂(s) forms with two I⁻ for every Pb²⁺, and the spectator ions keep floating. |
